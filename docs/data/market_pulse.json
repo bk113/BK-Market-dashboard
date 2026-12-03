@@ -1,44 +1,44 @@
 {
   "metadata": {
-    "generated_at": "2026-12-02T17:35:56Z",
-    "price_as_of_date": "2026-12-01",
+    "generated_at": "2026-12-03T21:40:38Z",
+    "price_as_of_date": "2026-12-03",
     "fresh": true,
-    "instrument_count": 114,
+    "instrument_count": 115,
     "source": "Yahoo Finance"
   },
   "fear_greed": {
-    "score": 28.4,
+    "score": 27.7,
     "label": "Fear",
     "components": {
-      "Volatility": 18.75,
-      "Momentum": 17.04,
-      "Breadth": 32.41,
-      "Safe Haven": 38.61,
-      "Junk Bonds": 41.08,
-      "Strength": 24.07,
-      "Term Structure": 26.98
+      "Volatility": 23.02,
+      "Momentum": 17.13,
+      "Breadth": 35.19,
+      "Safe Haven": 24.18,
+      "Junk Bonds": 31.86,
+      "Strength": 28.7,
+      "Term Structure": 33.93
     },
-    "score_1d_ago": 19.6,
-    "score_5d_ago": 12.7,
+    "score_1d_ago": 28.9,
+    "score_5d_ago": 11.6,
     "components_used": 7,
     "breadth_n_instruments": 108,
     "strength_n_instruments": 108
   },
   "breadth": {
     "overall": {
-      "n_instruments": 107,
-      "above_50dma_n": 34,
-      "above_50dma_pct": 31.78,
-      "above_200dma_n": 27,
-      "above_200dma_pct": 25.23
+      "n_instruments": 108,
+      "above_50dma_n": 38,
+      "above_50dma_pct": 35.19,
+      "above_200dma_n": 31,
+      "above_200dma_pct": 28.7
     },
     "by_asset_class": {
       "CMD": {
         "n_instruments": 18,
         "above_50dma_n": 1,
         "above_50dma_pct": 5.56,
-        "above_200dma_n": 3,
-        "above_200dma_pct": 16.67
+        "above_200dma_n": 2,
+        "above_200dma_pct": 11.11
       },
       "CRYPTO": {
         "n_instruments": 3,
@@ -48,11 +48,11 @@
         "above_200dma_pct": 0.0
       },
       "EQ": {
-        "n_instruments": 54,
-        "above_50dma_n": 19,
-        "above_50dma_pct": 35.19,
-        "above_200dma_n": 14,
-        "above_200dma_pct": 25.93
+        "n_instruments": 55,
+        "above_50dma_n": 23,
+        "above_50dma_pct": 41.82,
+        "above_200dma_n": 19,
+        "above_200dma_pct": 34.55
       },
       "FI": {
         "n_instruments": 21,
@@ -79,591 +79,591 @@
       "name": "Nasdaq 100",
       "ticker": "QQQ",
       "asset_class": "EQ_US",
-      "close": 670.01,
+      "close": 672.16,
       "unit": "%",
-      "chg_1d": 1.8,
-      "chg_5d": 2.92,
-      "chg_mtd": 1.8
+      "chg_1d": 0.89,
+      "chg_5d": 6.03,
+      "chg_mtd": 2.13
     },
     {
       "name": "Russell 2000",
       "ticker": "IWM",
       "asset_class": "EQ_US",
-      "close": 275.52,
+      "close": 276.71,
       "unit": "%",
-      "chg_1d": 0.7,
-      "chg_5d": 3.68,
-      "chg_mtd": 0.7
+      "chg_1d": -0.09,
+      "chg_5d": 2.92,
+      "chg_mtd": 1.14
     },
     {
       "name": "S&P 500",
       "ticker": "SPY",
       "asset_class": "EQ_US",
-      "close": 739.05,
+      "close": 739.18,
       "unit": "%",
-      "chg_1d": 0.84,
-      "chg_5d": 2.32,
-      "chg_mtd": 0.84
+      "chg_1d": 0.04,
+      "chg_5d": 3.14,
+      "chg_mtd": 0.85
     },
     {
       "name": "World (ACWI)",
       "ticker": "ACWI",
       "asset_class": "EQ_US",
-      "close": 152.93,
+      "close": 153.35,
       "unit": "%",
-      "chg_1d": 0.91,
-      "chg_5d": 2.68,
-      "chg_mtd": 0.91
+      "chg_1d": 0.16,
+      "chg_5d": 3.61,
+      "chg_mtd": 1.19
     },
     {
       "name": "Energy",
       "ticker": "XLE",
       "asset_class": "EQ_SECT",
-      "close": 63.09,
+      "close": 62.83,
       "unit": "%",
-      "chg_1d": 1.4,
-      "chg_5d": 5.38,
-      "chg_mtd": 1.4
+      "chg_1d": -1.27,
+      "chg_5d": 3.17,
+      "chg_mtd": 0.98
     },
     {
       "name": "Financials",
       "ticker": "XLF",
       "asset_class": "EQ_SECT",
-      "close": 56.84,
+      "close": 56.6,
       "unit": "%",
-      "chg_1d": -0.05,
-      "chg_5d": 2.14,
-      "chg_mtd": -0.05
+      "chg_1d": -1.07,
+      "chg_5d": 0.16,
+      "chg_mtd": -0.47
     },
     {
       "name": "Real Estate (REITs)",
       "ticker": "VNQ",
       "asset_class": "EQ_SECT",
-      "close": 94.98,
+      "close": 95.72,
       "unit": "%",
-      "chg_1d": -0.18,
-      "chg_5d": 1.4,
-      "chg_mtd": -0.18
+      "chg_1d": 0.31,
+      "chg_5d": 0.06,
+      "chg_mtd": 0.6
     },
     {
       "name": "Utilities",
       "ticker": "XLU",
       "asset_class": "EQ_SECT",
-      "close": null,
+      "close": 44.65,
       "unit": "%",
-      "chg_1d": null,
-      "chg_5d": null,
-      "chg_mtd": null
+      "chg_1d": 0.34,
+      "chg_5d": 2.38,
+      "chg_mtd": 2.5
     },
     {
       "name": "Healthcare",
       "ticker": "XLV",
       "asset_class": "EQ_SECT",
-      "close": 180.79,
+      "close": 182.52,
       "unit": "%",
-      "chg_1d": -1.37,
-      "chg_5d": 0.76,
-      "chg_mtd": -1.37
+      "chg_1d": -0.72,
+      "chg_5d": -0.63,
+      "chg_mtd": -0.43
     },
     {
       "name": "Technology",
       "ticker": "XLK",
       "asset_class": "EQ_SECT",
-      "close": 165.54,
+      "close": 167.09,
       "unit": "%",
-      "chg_1d": 2.28,
-      "chg_5d": 1.95,
-      "chg_mtd": 2.28
+      "chg_1d": 1.84,
+      "chg_5d": 7.25,
+      "chg_mtd": 3.24
     },
     {
       "name": "Consumer Staples",
       "ticker": "XLP",
       "asset_class": "EQ_SECT",
-      "close": 90.52,
+      "close": 91.7,
       "unit": "%",
-      "chg_1d": -0.76,
-      "chg_5d": 0.15,
-      "chg_mtd": -0.76
+      "chg_1d": 0.03,
+      "chg_5d": -0.65,
+      "chg_mtd": 0.54
     },
     {
       "name": "Consumer Discretionary",
       "ticker": "XLY",
       "asset_class": "EQ_SECT",
-      "close": 121.41,
+      "close": 120.77,
       "unit": "%",
-      "chg_1d": 0.93,
-      "chg_5d": 3.83,
-      "chg_mtd": 0.93
+      "chg_1d": -0.49,
+      "chg_5d": 2.79,
+      "chg_mtd": 0.4
     },
     {
       "name": "Industrials",
       "ticker": "XLI",
       "asset_class": "EQ_SECT",
-      "close": 170.02,
+      "close": 172.3,
       "unit": "%",
-      "chg_1d": 1.84,
-      "chg_5d": 4.65,
-      "chg_mtd": 1.84
+      "chg_1d": 0.83,
+      "chg_5d": 5.74,
+      "chg_mtd": 3.2
     },
     {
       "name": "Materials",
       "ticker": "XLB",
       "asset_class": "EQ_SECT",
-      "close": 51.7,
+      "close": 52.2,
       "unit": "%",
-      "chg_1d": -0.27,
-      "chg_5d": 3.61,
-      "chg_mtd": -0.27
+      "chg_1d": 1.24,
+      "chg_5d": 1.93,
+      "chg_mtd": 0.69
     },
     {
       "name": "Communications",
       "ticker": "XLC",
       "asset_class": "EQ_SECT",
-      "close": 110.89,
+      "close": 108.63,
       "unit": "%",
-      "chg_1d": 1.49,
-      "chg_5d": 7.04,
-      "chg_mtd": 1.49
+      "chg_1d": -1.75,
+      "chg_5d": 3.08,
+      "chg_mtd": -0.58
     },
     {
       "name": "Australia",
       "ticker": "EWA",
       "asset_class": "EQ_DM",
-      "close": 28.26,
+      "close": 28.68,
       "unit": "%",
-      "chg_1d": 1.18,
-      "chg_5d": 3.82,
-      "chg_mtd": 1.18
+      "chg_1d": -0.24,
+      "chg_5d": 4.79,
+      "chg_mtd": 2.69
     },
     {
       "name": "Europe Dev (EFA)",
       "ticker": "EFA",
       "asset_class": "EQ_DM",
-      "close": 101.0,
+      "close": 102.01,
       "unit": "%",
-      "chg_1d": 0.57,
-      "chg_5d": 2.27,
-      "chg_mtd": 0.57
+      "chg_1d": 0.15,
+      "chg_5d": 2.85,
+      "chg_mtd": 1.57
     },
     {
       "name": "Eurozone",
       "ticker": "EZU",
       "asset_class": "EQ_DM",
-      "close": 63.99,
+      "close": 64.57,
       "unit": "%",
-      "chg_1d": 0.38,
-      "chg_5d": 0.91,
-      "chg_mtd": 0.38
+      "chg_1d": 0.03,
+      "chg_5d": 2.05,
+      "chg_mtd": 1.29
     },
     {
       "name": "Germany",
       "ticker": "EWG",
       "asset_class": "EQ_DM",
-      "close": 40.42,
+      "close": 40.55,
       "unit": "%",
-      "chg_1d": 0.5,
-      "chg_5d": 0.82,
-      "chg_mtd": 0.5
+      "chg_1d": 0.02,
+      "chg_5d": 1.17,
+      "chg_mtd": 0.82
     },
     {
       "name": "Japan",
       "ticker": "EWJ",
       "asset_class": "EQ_DM",
-      "close": 90.89,
+      "close": 91.87,
       "unit": "%",
-      "chg_1d": 1.07,
-      "chg_5d": 4.59,
-      "chg_mtd": 1.07
+      "chg_1d": 0.71,
+      "chg_5d": 5.3,
+      "chg_mtd": 2.16
     },
     {
       "name": "Singapore",
       "ticker": "EWS",
       "asset_class": "EQ_DM",
-      "close": 28.48,
+      "close": 28.49,
       "unit": "%",
-      "chg_1d": 0.35,
-      "chg_5d": 0.14,
-      "chg_mtd": 0.35
+      "chg_1d": 0.18,
+      "chg_5d": 1.39,
+      "chg_mtd": 0.39
     },
     {
       "name": "UK",
       "ticker": "EWU",
       "asset_class": "EQ_DM",
-      "close": 46.76,
+      "close": 47.39,
       "unit": "%",
-      "chg_1d": 0.26,
-      "chg_5d": 2.72,
-      "chg_mtd": 0.26
+      "chg_1d": -0.21,
+      "chg_5d": 2.75,
+      "chg_mtd": 1.61
     },
     {
       "name": "FTSE 100 (UK)",
       "ticker": "FLGB",
       "asset_class": "EQ_DM",
-      "close": 35.99,
+      "close": 36.52,
       "unit": "%",
-      "chg_1d": 0.12,
-      "chg_5d": 2.45,
-      "chg_mtd": 0.12
+      "chg_1d": 0.03,
+      "chg_5d": 2.61,
+      "chg_mtd": 1.6
     },
     {
       "name": "Global X Guru ETF",
       "ticker": "GURU",
       "asset_class": "EQ_IDX",
-      "close": 66.28,
+      "close": 66.93,
       "unit": "%",
-      "chg_1d": 1.41,
-      "chg_5d": 6.78,
-      "chg_mtd": 1.41
+      "chg_1d": -0.08,
+      "chg_5d": 6.24,
+      "chg_mtd": 2.41
     },
     {
       "name": "ARK Innovation",
       "ticker": "ARKK",
       "asset_class": "EQ_IDX",
-      "close": 73.81,
+      "close": 74.61,
       "unit": "%",
-      "chg_1d": 3.27,
-      "chg_5d": 6.42,
-      "chg_mtd": 3.27
+      "chg_1d": -0.24,
+      "chg_5d": 10.76,
+      "chg_mtd": 4.39
     },
     {
       "name": "Cloud Computing",
       "ticker": "SKYY",
       "asset_class": "EQ_IDX",
-      "close": 150.32,
+      "close": 154.82,
       "unit": "%",
-      "chg_1d": 1.5,
-      "chg_5d": 3.52,
-      "chg_mtd": 1.5
+      "chg_1d": 2.77,
+      "chg_5d": 8.88,
+      "chg_mtd": 4.54
     },
     {
       "name": "Clean Energy",
       "ticker": "ICLN",
       "asset_class": "EQ_IDX",
-      "close": 15.39,
+      "close": 15.42,
       "unit": "%",
-      "chg_1d": 3.36,
-      "chg_5d": 8.15,
-      "chg_mtd": 3.36
+      "chg_1d": 0.46,
+      "chg_5d": 8.59,
+      "chg_mtd": 3.56
     },
     {
       "name": "Smart Grid Infra",
       "ticker": "GRID",
       "asset_class": "EQ_IDX",
-      "close": 161.2,
+      "close": 164.68,
       "unit": "%",
-      "chg_1d": 3.1,
-      "chg_5d": 4.44,
-      "chg_mtd": 3.1
+      "chg_1d": 1.8,
+      "chg_5d": 9.77,
+      "chg_mtd": 5.32
     },
     {
       "name": "Semiconductors",
       "ticker": "SOXX",
       "asset_class": "EQ_IDX",
-      "close": 144.86,
+      "close": 147.3,
       "unit": "%",
-      "chg_1d": 5.04,
-      "chg_5d": 3.31,
-      "chg_mtd": 5.04
+      "chg_1d": 4.35,
+      "chg_5d": 15.1,
+      "chg_mtd": 6.81
     },
     {
       "name": "Brazil",
       "ticker": "EWZ",
       "asset_class": "EQ_EM",
-      "close": 32.61,
+      "close": 31.36,
       "unit": "%",
-      "chg_1d": -1.98,
-      "chg_5d": 11.53,
-      "chg_mtd": -1.98
+      "chg_1d": -2.64,
+      "chg_5d": 3.98,
+      "chg_mtd": -5.74
     },
     {
       "name": "China",
       "ticker": "FXI",
       "asset_class": "EQ_EM",
-      "close": 31.75,
+      "close": 31.23,
       "unit": "%",
-      "chg_1d": -0.09,
-      "chg_5d": 0.38,
-      "chg_mtd": -0.09
+      "chg_1d": -1.67,
+      "chg_5d": -0.22,
+      "chg_mtd": -1.73
     },
     {
       "name": "EM Broad",
       "ticker": "EEM",
       "asset_class": "EQ_EM",
-      "close": 60.42,
+      "close": 60.55,
       "unit": "%",
-      "chg_1d": 1.1,
-      "chg_5d": 4.48,
-      "chg_mtd": 1.1
+      "chg_1d": 0.98,
+      "chg_5d": 7.36,
+      "chg_mtd": 1.32
     },
     {
       "name": "India",
       "ticker": "INDA",
       "asset_class": "EQ_EM",
-      "close": 52.97,
+      "close": 52.52,
       "unit": "%",
-      "chg_1d": -0.86,
-      "chg_5d": 1.59,
-      "chg_mtd": -0.86
+      "chg_1d": -0.53,
+      "chg_5d": -1.28,
+      "chg_mtd": -1.7
     },
     {
       "name": "Korea",
       "ticker": "EWY",
       "asset_class": "EQ_EM",
-      "close": 149.04,
+      "close": 155.19,
       "unit": "%",
-      "chg_1d": 2.96,
-      "chg_5d": 9.81,
-      "chg_mtd": 2.96
+      "chg_1d": 4.65,
+      "chg_5d": 20.13,
+      "chg_mtd": 7.21
     },
     {
       "name": "South Africa",
       "ticker": "EZA",
       "asset_class": "EQ_EM",
-      "close": 60.4,
+      "close": 61.26,
       "unit": "%",
-      "chg_1d": -0.28,
-      "chg_5d": 2.27,
-      "chg_mtd": -0.28
+      "chg_1d": 0.23,
+      "chg_5d": 3.78,
+      "chg_mtd": 1.14
     },
     {
       "name": "Taiwan",
       "ticker": "EWT",
       "asset_class": "EQ_EM",
-      "close": 94.06,
+      "close": 93.79,
       "unit": "%",
-      "chg_1d": 3.46,
-      "chg_5d": 6.63,
-      "chg_mtd": 3.46
+      "chg_1d": 2.82,
+      "chg_5d": 12.35,
+      "chg_mtd": 3.17
     },
     {
       "name": "Mexico",
       "ticker": "EWW",
       "asset_class": "EQ_EM",
-      "close": 73.24,
+      "close": 73.03,
       "unit": "%",
-      "chg_1d": -0.35,
-      "chg_5d": 0.69,
-      "chg_mtd": -0.35
+      "chg_1d": -1.6,
+      "chg_5d": -0.42,
+      "chg_mtd": -0.64
     },
     {
       "name": "Indonesia",
       "ticker": "EIDO",
       "asset_class": "EQ_EM",
-      "close": 11.01,
+      "close": 10.68,
       "unit": "%",
-      "chg_1d": 1.57,
-      "chg_5d": 3.67,
-      "chg_mtd": 1.57
+      "chg_1d": -2.38,
+      "chg_5d": 1.71,
+      "chg_mtd": -1.48
     },
     {
       "name": "Vietnam",
       "ticker": "VNM",
       "asset_class": "EQ_EM",
-      "close": 16.39,
+      "close": 15.74,
       "unit": "%",
-      "chg_1d": 1.17,
-      "chg_5d": -1.92,
-      "chg_mtd": 1.17
+      "chg_1d": -2.3,
+      "chg_5d": -5.07,
+      "chg_mtd": -2.84
     },
     {
       "name": "Saudi Arabia",
       "ticker": "KSA",
       "asset_class": "EQ_EM",
-      "close": 35.53,
+      "close": 35.78,
       "unit": "%",
-      "chg_1d": 0.25,
-      "chg_5d": 1.66,
-      "chg_mtd": 0.25
+      "chg_1d": 0.2,
+      "chg_5d": 2.46,
+      "chg_mtd": 0.96
     },
     {
       "name": "India Small Cap",
       "ticker": "SMIN",
       "asset_class": "EQ_EM",
-      "close": 71.92,
+      "close": 71.65,
       "unit": "%",
-      "chg_1d": -0.68,
-      "chg_5d": 0.78,
-      "chg_mtd": -0.68
+      "chg_1d": -0.35,
+      "chg_5d": 0.34,
+      "chg_mtd": -1.05
     },
     {
       "name": "Asia ex-Japan",
       "ticker": "AAXJ",
       "asset_class": "EQ_APAC",
-      "close": 104.46,
+      "close": 104.83,
       "unit": "%",
-      "chg_1d": 1.21,
-      "chg_5d": 4.62,
-      "chg_mtd": 1.21
+      "chg_1d": 1.18,
+      "chg_5d": 7.86,
+      "chg_mtd": 1.57
     },
     {
       "name": "Hang Seng / HK",
       "ticker": "EWH",
       "asset_class": "EQ_APAC",
-      "close": 22.5,
+      "close": 22.54,
       "unit": "%",
-      "chg_1d": 0.63,
-      "chg_5d": 1.08,
-      "chg_mtd": 0.63
+      "chg_1d": -0.57,
+      "chg_5d": 1.76,
+      "chg_mtd": 0.81
     },
     {
       "name": "Asia Pacific",
       "ticker": "VPL",
       "asset_class": "EQ_APAC",
-      "close": 105.59,
+      "close": 107.63,
       "unit": "%",
-      "chg_1d": 1.44,
-      "chg_5d": 4.76,
-      "chg_mtd": 1.44
+      "chg_1d": 1.32,
+      "chg_5d": 7.91,
+      "chg_mtd": 3.4
     },
     {
       "name": "China A-Shares",
       "ticker": "CNYA",
       "asset_class": "EQ_APAC",
-      "close": 31.48,
+      "close": 31.3,
       "unit": "%",
-      "chg_1d": -0.1,
-      "chg_5d": 3.79,
-      "chg_mtd": -0.1
+      "chg_1d": -0.79,
+      "chg_5d": 5.07,
+      "chg_mtd": -0.67
     },
     {
       "name": "ASEAN",
       "ticker": "ASEA",
       "asset_class": "EQ_APAC",
-      "close": 19.07,
+      "close": 19.08,
       "unit": "%",
-      "chg_1d": 0.37,
-      "chg_5d": 1.6,
-      "chg_mtd": 0.37
+      "chg_1d": -0.05,
+      "chg_5d": 2.03,
+      "chg_mtd": 0.42
     },
     {
       "name": "Thailand",
       "ticker": "THD",
       "asset_class": "EQ_APAC",
-      "close": 66.48,
+      "close": 66.88,
       "unit": "%",
-      "chg_1d": 0.08,
-      "chg_5d": 0.71,
-      "chg_mtd": 0.08
+      "chg_1d": 1.67,
+      "chg_5d": 3.69,
+      "chg_mtd": 0.68
     },
     {
       "name": "Philippines",
       "ticker": "EPHE",
       "asset_class": "EQ_APAC",
-      "close": 21.71,
+      "close": 21.67,
       "unit": "%",
-      "chg_1d": -0.05,
-      "chg_5d": 2.21,
-      "chg_mtd": -0.05
+      "chg_1d": 0.84,
+      "chg_5d": 0.65,
+      "chg_mtd": -0.23
     },
     {
       "name": "BAE Aerospace & Defence",
       "ticker": "XAR",
       "asset_class": "DEFENCE",
-      "close": 227.62,
+      "close": 235.29,
       "unit": "%",
-      "chg_1d": 1.67,
-      "chg_5d": 6.13,
-      "chg_mtd": 1.67
+      "chg_1d": 2.34,
+      "chg_5d": 9.99,
+      "chg_mtd": 5.1
     },
     {
       "name": "US Aerospace & Defence",
       "ticker": "ITA",
       "asset_class": "DEFENCE",
-      "close": 72.13,
+      "close": 73.74,
       "unit": "%",
-      "chg_1d": 1.32,
-      "chg_5d": 5.33,
-      "chg_mtd": 1.32
+      "chg_1d": 1.42,
+      "chg_5d": 7.23,
+      "chg_mtd": 3.58
     },
     {
       "name": "Cash (T-Bills)",
       "ticker": "BIL",
       "asset_class": "FI",
-      "close": 91.39,
+      "close": 91.41,
       "unit": "%",
-      "chg_1d": -0.31,
-      "chg_5d": -0.23,
-      "chg_mtd": -0.31
+      "chg_1d": 0.02,
+      "chg_5d": -0.25,
+      "chg_mtd": -0.28
     },
     {
       "name": "EM Local Currency",
       "ticker": "EMLC",
       "asset_class": "FI",
-      "close": 23.99,
+      "close": 23.87,
       "unit": "%",
-      "chg_1d": -0.54,
-      "chg_5d": -0.25,
-      "chg_mtd": -0.54
+      "chg_1d": -0.42,
+      "chg_5d": -0.67,
+      "chg_mtd": -1.04
     },
     {
       "name": "EM USD Sovereign",
       "ticker": "EMB",
       "asset_class": "FI",
-      "close": 89.89,
+      "close": 89.72,
       "unit": "%",
-      "chg_1d": -1.02,
-      "chg_5d": -0.89,
-      "chg_mtd": -1.02
+      "chg_1d": -0.18,
+      "chg_5d": -1.11,
+      "chg_mtd": -1.21
     },
     {
       "name": "HY Credit",
       "ticker": "HYG",
       "asset_class": "FI",
-      "close": 76.24,
+      "close": 76.33,
       "unit": "%",
-      "chg_1d": -0.5,
-      "chg_5d": -0.37,
-      "chg_mtd": -0.5
+      "chg_1d": 0.0,
+      "chg_5d": -0.25,
+      "chg_mtd": -0.38
     },
     {
       "name": "IG Credit",
       "ticker": "LQD",
       "asset_class": "FI",
-      "close": 102.85,
+      "close": 102.97,
       "unit": "%",
-      "chg_1d": -1.08,
-      "chg_5d": -1.04,
-      "chg_mtd": -1.08
+      "chg_1d": 0.06,
+      "chg_5d": -1.27,
+      "chg_mtd": -0.96
     },
     {
       "name": "Senior Loans",
       "ticker": "BKLN",
       "asset_class": "FI",
-      "close": 20.48,
+      "close": 20.51,
       "unit": "%",
-      "chg_1d": 0.29,
-      "chg_5d": 0.15,
-      "chg_mtd": 0.29
+      "chg_1d": 0.05,
+      "chg_5d": 0.59,
+      "chg_mtd": 0.44
     },
     {
       "name": "Treasuries 0-3Y",
       "ticker": "SHY",
       "asset_class": "FI",
-      "close": 81.13,
+      "close": 81.1,
       "unit": "%",
-      "chg_1d": -0.49,
-      "chg_5d": -0.54,
-      "chg_mtd": -0.49
+      "chg_1d": -0.01,
+      "chg_5d": -0.66,
+      "chg_mtd": -0.53
     },
     {
       "name": "Treasuries 20Y+",
       "ticker": "TLT",
       "asset_class": "FI",
-      "close": 79.88,
+      "close": 79.87,
       "unit": "%",
-      "chg_1d": -2.0,
-      "chg_5d": -2.22,
-      "chg_mtd": -2.0
+      "chg_1d": 0.09,
+      "chg_5d": -2.88,
+      "chg_mtd": -2.01
     },
     {
       "name": "Treasuries 7-10Y",
       "ticker": "IEF",
       "asset_class": "FI",
-      "close": 90.52,
+      "close": 90.39,
       "unit": "%",
-      "chg_1d": -1.21,
-      "chg_5d": -1.22,
-      "chg_mtd": -1.21
+      "chg_1d": -0.02,
+      "chg_5d": -1.81,
+      "chg_mtd": -1.35
     },
     {
       "name": "US Aggregate",
@@ -671,129 +671,129 @@
       "asset_class": "FI",
       "close": 95.23,
       "unit": "%",
-      "chg_1d": -1.01,
-      "chg_5d": -1.05,
+      "chg_1d": 0.02,
+      "chg_5d": -1.37,
       "chg_mtd": -1.01
     },
     {
       "name": "US TIPS",
       "ticker": "TIP",
       "asset_class": "FI",
-      "close": 104.32,
+      "close": 103.9,
       "unit": "%",
-      "chg_1d": -1.28,
-      "chg_5d": -1.18,
-      "chg_mtd": -1.28
+      "chg_1d": -0.15,
+      "chg_5d": -1.83,
+      "chg_mtd": -1.68
     },
     {
       "name": "Municipal Bonds",
       "ticker": "MUB",
       "asset_class": "FI",
-      "close": 102.98,
+      "close": 103.39,
       "unit": "%",
-      "chg_1d": -0.94,
-      "chg_5d": -0.73,
-      "chg_mtd": -0.94
+      "chg_1d": 0.18,
+      "chg_5d": -0.77,
+      "chg_mtd": -0.55
     },
     {
       "name": "Convertible Bonds",
       "ticker": "CWB",
       "asset_class": "FI",
-      "close": 91.31,
+      "close": 92.13,
       "unit": "%",
-      "chg_1d": 0.64,
-      "chg_5d": 1.98,
-      "chg_mtd": 0.64
+      "chg_1d": 0.71,
+      "chg_5d": 3.89,
+      "chg_mtd": 1.54
     },
     {
       "name": "ST IG Corporates",
       "ticker": "VCSH",
       "asset_class": "FI",
-      "close": 77.16,
+      "close": 77.18,
       "unit": "%",
-      "chg_1d": -0.63,
-      "chg_5d": -0.64,
-      "chg_mtd": -0.63
+      "chg_1d": 0.03,
+      "chg_5d": -0.76,
+      "chg_mtd": -0.61
     },
     {
       "name": "Preferred Securities",
       "ticker": "PFF",
       "asset_class": "FI",
-      "close": 27.87,
+      "close": 27.73,
       "unit": "%",
-      "chg_1d": 0.5,
-      "chg_5d": 0.5,
-      "chg_mtd": 0.5
+      "chg_1d": -0.72,
+      "chg_5d": 1.32,
+      "chg_mtd": 0.0
     },
     {
       "name": "Municipal HY",
       "ticker": "HYD",
       "asset_class": "FI",
-      "close": 48.49,
+      "close": 48.58,
       "unit": "%",
-      "chg_1d": -1.42,
-      "chg_5d": -0.98,
-      "chg_mtd": -1.42
+      "chg_1d": 0.54,
+      "chg_5d": -1.46,
+      "chg_mtd": -1.24
     },
     {
       "name": "Global Aggregate",
       "ticker": "BNDW",
       "asset_class": "FI_INTL",
-      "close": 66.5,
+      "close": 66.53,
       "unit": "%",
-      "chg_1d": -0.85,
-      "chg_5d": -0.6,
-      "chg_mtd": -0.85
+      "chg_1d": 0.02,
+      "chg_5d": -0.76,
+      "chg_mtd": -0.81
     },
     {
       "name": "Intl High Yield",
       "ticker": "IHY",
       "asset_class": "FI_INTL",
-      "close": 20.23,
+      "close": 20.22,
       "unit": "%",
-      "chg_1d": -0.64,
-      "chg_5d": -0.34,
-      "chg_mtd": -0.64
+      "chg_1d": -0.1,
+      "chg_5d": -0.64,
+      "chg_mtd": -0.69
     },
     {
       "name": "US IG Credit (Intl)",
       "ticker": "IGIB",
       "asset_class": "FI_INTL",
-      "close": 50.58,
+      "close": 50.61,
       "unit": "%",
-      "chg_1d": -1.04,
-      "chg_5d": -0.9,
-      "chg_mtd": -1.04
+      "chg_1d": 0.02,
+      "chg_5d": -1.21,
+      "chg_mtd": -0.98
     },
     {
       "name": "Intl Bonds",
       "ticker": "BNDX",
       "asset_class": "FI_INTL",
-      "close": 47.4,
+      "close": 47.45,
       "unit": "%",
-      "chg_1d": -0.69,
-      "chg_5d": -0.23,
-      "chg_mtd": -0.69
+      "chg_1d": 0.0,
+      "chg_5d": -0.32,
+      "chg_mtd": -0.59
     },
     {
       "name": "Intl Govt Bonds",
       "ticker": "IGOV",
       "asset_class": "FI_INTL",
-      "close": 39.37,
+      "close": 39.3,
       "unit": "%",
-      "chg_1d": -0.83,
-      "chg_5d": -0.15,
-      "chg_mtd": -0.83
+      "chg_1d": -0.38,
+      "chg_5d": -1.26,
+      "chg_mtd": -1.01
     },
     {
       "name": "10Y Treasury Yield",
       "ticker": "^TNX",
       "asset_class": "RATES",
-      "close": 5.05,
+      "close": 5.08,
       "unit": "bp",
-      "chg_1d": 13.1,
-      "chg_5d": 13.6,
-      "chg_mtd": 13.1
+      "chg_1d": -0.0,
+      "chg_5d": 22.8,
+      "chg_mtd": 15.3
     },
     {
       "name": "13-week T-bill",
@@ -801,219 +801,219 @@
       "asset_class": "RATES",
       "close": 4.21,
       "unit": "bp",
-      "chg_1d": 6.0,
-      "chg_5d": 6.0,
-      "chg_mtd": 6.0
+      "chg_1d": -0.2,
+      "chg_5d": 5.8,
+      "chg_mtd": 6.6
     },
     {
       "name": "5Y Treasury Yield",
       "ticker": "^FVX",
       "asset_class": "RATES",
-      "close": 4.89,
+      "close": 4.92,
       "unit": "bp",
-      "chg_1d": 13.1,
-      "chg_5d": 15.9,
-      "chg_mtd": 13.1
+      "chg_1d": 0.4,
+      "chg_5d": 26.3,
+      "chg_mtd": 16.7
     },
     {
       "name": "30Y Treasury Yield",
       "ticker": "^TYX",
       "asset_class": "RATES",
-      "close": 5.41,
+      "close": 5.42,
       "unit": "bp",
-      "chg_1d": 11.4,
-      "chg_5d": 12.1,
-      "chg_mtd": 11.4
+      "chg_1d": -0.7,
+      "chg_5d": 18.3,
+      "chg_mtd": 11.7
     },
     {
       "name": "Agriculture",
       "ticker": "DBA",
       "asset_class": "CMD",
-      "close": 26.7,
+      "close": 26.6,
       "unit": "%",
-      "chg_1d": 0.87,
-      "chg_5d": 1.75,
-      "chg_mtd": 0.87
+      "chg_1d": -0.11,
+      "chg_5d": 0.99,
+      "chg_mtd": 0.49
     },
     {
       "name": "Broad Commodities",
       "ticker": "DBC",
       "asset_class": "CMD",
-      "close": 29.92,
+      "close": 29.96,
       "unit": "%",
-      "chg_1d": 1.87,
-      "chg_5d": 2.78,
-      "chg_mtd": 1.87
+      "chg_1d": -0.79,
+      "chg_5d": 2.36,
+      "chg_mtd": 2.01
     },
     {
       "name": "Copper Miners",
       "ticker": "COPX",
       "asset_class": "CMD",
-      "close": 63.3,
+      "close": 64.39,
       "unit": "%",
-      "chg_1d": 1.39,
-      "chg_5d": 5.24,
-      "chg_mtd": 1.39
+      "chg_1d": 1.08,
+      "chg_5d": 9.77,
+      "chg_mtd": 3.14
     },
     {
       "name": "Gold",
       "ticker": "GLD",
       "asset_class": "CMD",
-      "close": 330.62,
+      "close": 342.82,
       "unit": "%",
-      "chg_1d": -0.46,
-      "chg_5d": -0.72,
-      "chg_mtd": -0.46
+      "chg_1d": 2.21,
+      "chg_5d": 4.69,
+      "chg_mtd": 3.21
     },
     {
       "name": "Natural Gas",
       "ticker": "UNG",
       "asset_class": "CMD",
-      "close": 9.86,
+      "close": 10.31,
       "unit": "%",
-      "chg_1d": 3.57,
-      "chg_5d": 0.0,
-      "chg_mtd": 3.57
+      "chg_1d": 4.46,
+      "chg_5d": 0.1,
+      "chg_mtd": 8.3
     },
     {
       "name": "Silver",
       "ticker": "SLV",
       "asset_class": "CMD",
-      "close": 39.02,
+      "close": 41.53,
       "unit": "%",
-      "chg_1d": 0.57,
-      "chg_5d": 0.28,
-      "chg_mtd": 0.57
+      "chg_1d": 3.18,
+      "chg_5d": 11.94,
+      "chg_mtd": 7.04
     },
     {
       "name": "Brent (BNO)",
       "ticker": "BNO",
       "asset_class": "CMD",
-      "close": 61.96,
+      "close": 60.72,
       "unit": "%",
-      "chg_1d": 4.29,
-      "chg_5d": 9.35,
-      "chg_mtd": 4.29
+      "chg_1d": -3.07,
+      "chg_5d": 2.22,
+      "chg_mtd": 2.21
     },
     {
       "name": "Platinum",
       "ticker": "PPLT",
       "asset_class": "CMD",
-      "close": 11.86,
+      "close": 12.35,
       "unit": "%",
-      "chg_1d": 0.0,
-      "chg_5d": -1.33,
-      "chg_mtd": 0.0
+      "chg_1d": 1.9,
+      "chg_5d": 6.83,
+      "chg_mtd": 4.13
     },
     {
       "name": "Uranium",
       "ticker": "URA",
       "asset_class": "CMD",
-      "close": 30.49,
+      "close": 31.29,
       "unit": "%",
-      "chg_1d": 2.18,
-      "chg_5d": 7.47,
-      "chg_mtd": 2.18
+      "chg_1d": 2.05,
+      "chg_5d": 12.92,
+      "chg_mtd": 4.86
     },
     {
       "name": "Wheat",
       "ticker": "WEAT",
       "asset_class": "CMD",
-      "close": 21.51,
+      "close": 21.45,
       "unit": "%",
-      "chg_1d": 0.56,
-      "chg_5d": -0.05,
-      "chg_mtd": 0.56
+      "chg_1d": -0.92,
+      "chg_5d": 0.7,
+      "chg_mtd": 0.28
     },
     {
       "name": "Lithium",
       "ticker": "LIT",
       "asset_class": "CMD",
-      "close": 56.81,
+      "close": 57.42,
       "unit": "%",
-      "chg_1d": 1.16,
-      "chg_5d": 3.86,
-      "chg_mtd": 1.16
+      "chg_1d": 1.57,
+      "chg_5d": 8.63,
+      "chg_mtd": 2.24
     },
     {
       "name": "Iron Ore (VALE)",
       "ticker": "VALE",
       "asset_class": "CMD",
-      "close": 10.17,
+      "close": 10.23,
       "unit": "%",
-      "chg_1d": -1.55,
-      "chg_5d": 3.78,
-      "chg_mtd": -1.55
+      "chg_1d": 0.29,
+      "chg_5d": 4.28,
+      "chg_mtd": -0.97
     },
     {
       "name": "Corn",
       "ticker": "CORN",
       "asset_class": "CMD",
-      "close": 17.41,
+      "close": 17.55,
       "unit": "%",
-      "chg_1d": 0.87,
-      "chg_5d": 2.47,
-      "chg_mtd": 0.87
+      "chg_1d": -0.28,
+      "chg_5d": 1.92,
+      "chg_mtd": 1.68
     },
     {
       "name": "Soybeans",
       "ticker": "SOYB",
       "asset_class": "CMD",
-      "close": 26.62,
+      "close": 26.29,
       "unit": "%",
-      "chg_1d": 1.02,
-      "chg_5d": 3.42,
-      "chg_mtd": 1.02
+      "chg_1d": -1.5,
+      "chg_5d": 1.19,
+      "chg_mtd": -0.23
     },
     {
       "name": "Palladium",
       "ticker": "PALL",
       "asset_class": "CMD",
-      "close": 16.29,
+      "close": 17.25,
       "unit": "%",
-      "chg_1d": 1.37,
-      "chg_5d": 0.43,
-      "chg_mtd": 1.37
+      "chg_1d": -1.48,
+      "chg_5d": 9.87,
+      "chg_mtd": 7.34
     },
     {
       "name": "Copper ETF",
       "ticker": "CPER",
       "asset_class": "CMD",
-      "close": 33.15,
+      "close": 33.76,
       "unit": "%",
-      "chg_1d": 0.52,
-      "chg_5d": -1.95,
-      "chg_mtd": 0.52
+      "chg_1d": 0.33,
+      "chg_5d": 3.84,
+      "chg_mtd": 2.37
     },
     {
       "name": "Bitcoin",
       "ticker": "BTC-USD",
       "asset_class": "CRYPTO",
-      "close": 59621.58,
+      "close": 53940.2,
       "unit": "%",
-      "chg_1d": 0.14,
-      "chg_5d": -2.6,
-      "chg_mtd": 0.14
+      "chg_1d": -8.37,
+      "chg_5d": -10.66,
+      "chg_mtd": -9.4
     },
     {
       "name": "Ethereum",
       "ticker": "ETH-USD",
       "asset_class": "CRYPTO",
-      "close": 1661.65,
+      "close": 1638.57,
       "unit": "%",
-      "chg_1d": -0.09,
-      "chg_5d": -2.76,
-      "chg_mtd": -0.09
+      "chg_1d": -0.39,
+      "chg_5d": -3.09,
+      "chg_mtd": -1.47
     },
     {
       "name": "Solana",
       "ticker": "SOL-USD",
       "asset_class": "CRYPTO",
-      "close": 72.41,
+      "close": 69.39,
       "unit": "%",
-      "chg_1d": -0.08,
-      "chg_5d": 0.6,
-      "chg_mtd": -0.08
+      "chg_1d": -1.49,
+      "chg_5d": -1.43,
+      "chg_mtd": -4.25
     },
     {
       "name": "AUD/USD",
@@ -1021,19 +1021,19 @@
       "asset_class": "FX",
       "close": 0.66,
       "unit": "%",
-      "chg_1d": -0.51,
-      "chg_5d": -0.41,
-      "chg_mtd": -0.51
+      "chg_1d": 0.07,
+      "chg_5d": -0.09,
+      "chg_mtd": -0.3
     },
     {
       "name": "EUR/USD",
       "ticker": "EURUSD=X",
       "asset_class": "FX",
-      "close": 1.09,
+      "close": 1.08,
       "unit": "%",
-      "chg_1d": -0.46,
-      "chg_5d": -0.81,
-      "chg_mtd": -0.46
+      "chg_1d": -0.34,
+      "chg_5d": -1.29,
+      "chg_mtd": -1.02
     },
     {
       "name": "GBP/USD",
@@ -1041,39 +1041,39 @@
       "asset_class": "FX",
       "close": 1.3,
       "unit": "%",
-      "chg_1d": -0.42,
-      "chg_5d": -0.41,
-      "chg_mtd": -0.42
+      "chg_1d": -0.36,
+      "chg_5d": -1.09,
+      "chg_mtd": -0.97
     },
     {
       "name": "US Dollar Index",
       "ticker": "DX-Y.NYB",
       "asset_class": "FX",
-      "close": 104.72,
+      "close": 105.05,
       "unit": "%",
-      "chg_1d": 0.32,
-      "chg_5d": 0.38,
-      "chg_mtd": 0.32
+      "chg_1d": 0.2,
+      "chg_5d": 1.33,
+      "chg_mtd": 0.63
     },
     {
       "name": "USD/CHF",
       "ticker": "CHF=X",
       "asset_class": "FX",
-      "close": 0.84,
+      "close": 0.85,
       "unit": "%",
-      "chg_1d": 0.58,
-      "chg_5d": 0.06,
-      "chg_mtd": 0.58
+      "chg_1d": 0.63,
+      "chg_5d": 1.98,
+      "chg_mtd": 1.89
     },
     {
       "name": "USD/JPY",
       "ticker": "JPY=X",
       "asset_class": "FX",
-      "close": 159.61,
+      "close": 160.87,
       "unit": "%",
-      "chg_1d": 0.03,
-      "chg_5d": 0.43,
-      "chg_mtd": 0.03
+      "chg_1d": 0.1,
+      "chg_5d": 1.01,
+      "chg_mtd": 0.82
     },
     {
       "name": "USD/SGD",
@@ -1081,9 +1081,9 @@
       "asset_class": "FX",
       "close": 1.29,
       "unit": "%",
-      "chg_1d": -0.02,
-      "chg_5d": 0.05,
-      "chg_mtd": -0.02
+      "chg_1d": 0.12,
+      "chg_5d": 0.4,
+      "chg_mtd": 0.32
     },
     {
       "name": "Canadian Dollar",
@@ -1091,9 +1091,9 @@
       "asset_class": "FX",
       "close": 1.43,
       "unit": "%",
-      "chg_1d": 0.2,
-      "chg_5d": -0.4,
-      "chg_mtd": 0.2
+      "chg_1d": -0.04,
+      "chg_5d": -0.04,
+      "chg_mtd": 0.1
     },
     {
       "name": "Mexican Peso",
@@ -1101,129 +1101,129 @@
       "asset_class": "FX",
       "close": 19.68,
       "unit": "%",
-      "chg_1d": 0.2,
-      "chg_5d": 3.16,
-      "chg_mtd": 0.2
+      "chg_1d": 0.14,
+      "chg_5d": 1.23,
+      "chg_mtd": 0.22
     },
     {
       "name": "Korean Won",
       "ticker": "KRW=X",
       "asset_class": "FX",
-      "close": 1323.98,
+      "close": 1318.05,
       "unit": "%",
-      "chg_1d": -0.56,
-      "chg_5d": -1.51,
-      "chg_mtd": -0.56
+      "chg_1d": -0.71,
+      "chg_5d": -1.83,
+      "chg_mtd": -1.01
     },
     {
       "name": "Brazilian Real",
       "ticker": "BRL=X",
       "asset_class": "FX",
-      "close": 5.57,
+      "close": 5.66,
       "unit": "%",
-      "chg_1d": 0.18,
-      "chg_5d": -6.4,
-      "chg_mtd": 0.18
+      "chg_1d": 1.24,
+      "chg_5d": -4.13,
+      "chg_mtd": 1.84
     },
     {
       "name": "VIX Index",
       "ticker": "^VIX",
       "asset_class": "VOL",
-      "close": 19.26,
+      "close": 18.46,
       "unit": "pts",
-      "chg_1d": -2.7,
-      "chg_5d": -7.36,
-      "chg_mtd": -2.7
+      "chg_1d": 0.08,
+      "chg_5d": -9.83,
+      "chg_mtd": -3.5
     },
     {
       "name": "VIX Futures ETN",
       "ticker": "VXX",
       "asset_class": "VOL",
-      "close": 19.6,
+      "close": 19.13,
       "unit": "pts",
-      "chg_1d": -1.61,
-      "chg_5d": -4.0,
-      "chg_mtd": -1.61
+      "chg_1d": 0.05,
+      "chg_5d": -5.2,
+      "chg_mtd": -2.08
     },
     {
       "name": "ST VIX ETF",
       "ticker": "VIXY",
       "asset_class": "VOL",
-      "close": 18.71,
+      "close": 18.29,
       "unit": "pts",
-      "chg_1d": -1.52,
-      "chg_5d": -3.87,
-      "chg_mtd": -1.52
+      "chg_1d": 0.05,
+      "chg_5d": -4.99,
+      "chg_mtd": -1.94
     },
     {
       "name": "US Infrastructure",
       "ticker": "IFRA",
       "asset_class": "ALT",
-      "close": 58.45,
+      "close": 59.42,
       "unit": "%",
-      "chg_1d": 1.88,
-      "chg_5d": 3.73,
-      "chg_mtd": 1.88
+      "chg_1d": 0.68,
+      "chg_5d": 4.63,
+      "chg_mtd": 3.57
     },
     {
       "name": "Listed Private Equity",
       "ticker": "PSP",
       "asset_class": "ALT",
-      "close": 59.75,
+      "close": 60.09,
       "unit": "%",
-      "chg_1d": -0.17,
-      "chg_5d": 5.03,
-      "chg_mtd": -0.17
+      "chg_1d": 0.38,
+      "chg_5d": 3.46,
+      "chg_mtd": 0.4
     },
     {
       "name": "Energy Infrastructure",
       "ticker": "AMLP",
       "asset_class": "ALT",
-      "close": 50.24,
+      "close": 49.93,
       "unit": "%",
-      "chg_1d": 1.89,
-      "chg_5d": 3.61,
-      "chg_mtd": 1.89
+      "chg_1d": -1.62,
+      "chg_5d": 2.15,
+      "chg_mtd": 1.26
     },
     {
       "name": "Global REITs",
       "ticker": "REET",
       "asset_class": "ALT",
-      "close": 26.65,
+      "close": 26.88,
       "unit": "%",
-      "chg_1d": -0.07,
-      "chg_5d": 0.87,
-      "chg_mtd": -0.07
+      "chg_1d": 0.22,
+      "chg_5d": -0.07,
+      "chg_mtd": 0.79
     },
     {
       "name": "Commodities Index",
       "ticker": "BCI",
       "asset_class": "ALT",
-      "close": 23.86,
+      "close": 23.85,
       "unit": "%",
-      "chg_1d": 2.14,
-      "chg_5d": 2.98,
-      "chg_mtd": 2.14
+      "chg_1d": -0.62,
+      "chg_5d": 1.84,
+      "chg_mtd": 2.1
     },
     {
       "name": "Diversified Commodity",
       "ticker": "PDBC",
       "asset_class": "ALT",
-      "close": 17.83,
+      "close": 13.38,
       "unit": "%",
-      "chg_1d": 1.94,
-      "chg_5d": 2.89,
-      "chg_mtd": 1.94
+      "chg_1d": -25.46,
+      "chg_5d": -23.32,
+      "chg_mtd": -23.5
     },
     {
       "name": "High Yield REIT",
       "ticker": "KBWY",
       "asset_class": "ALT",
-      "close": 16.11,
+      "close": 16.06,
       "unit": "%",
       "chg_1d": -0.12,
-      "chg_5d": 1.13,
-      "chg_mtd": -0.12
+      "chg_5d": -1.17,
+      "chg_mtd": -0.43
     }
   ],
   "headline_moves": [
@@ -1233,234 +1233,234 @@
       "asset_class": "RATES",
       "close": 4.21,
       "unit": "bp",
-      "chg_1d": 6.0,
-      "chg_5d": 6.0,
-      "chg_mtd": 6.0
+      "chg_1d": -0.2,
+      "chg_5d": 5.8,
+      "chg_mtd": 6.6
     },
     {
       "name": "10Y Treasury Yield",
       "ticker": "^TNX",
       "asset_class": "RATES",
-      "close": 5.05,
+      "close": 5.08,
       "unit": "bp",
-      "chg_1d": 13.1,
-      "chg_5d": 13.6,
-      "chg_mtd": 13.1
+      "chg_1d": -0.0,
+      "chg_5d": 22.8,
+      "chg_mtd": 15.3
     },
     {
       "name": "HY Credit",
       "ticker": "HYG",
       "asset_class": "FI",
-      "close": 76.24,
+      "close": 76.33,
       "unit": "%",
-      "chg_1d": -0.5,
-      "chg_5d": -0.37,
-      "chg_mtd": -0.5
+      "chg_1d": 0.0,
+      "chg_5d": -0.25,
+      "chg_mtd": -0.38
     },
     {
       "name": "IG Credit",
       "ticker": "LQD",
       "asset_class": "FI",
-      "close": 102.85,
+      "close": 102.97,
       "unit": "%",
-      "chg_1d": -1.08,
-      "chg_5d": -1.04,
-      "chg_mtd": -1.08
+      "chg_1d": 0.06,
+      "chg_5d": -1.27,
+      "chg_mtd": -0.96
     },
     {
       "name": "US Dollar Index",
       "ticker": "DX-Y.NYB",
       "asset_class": "FX",
-      "close": 104.72,
+      "close": 105.05,
       "unit": "%",
-      "chg_1d": 0.32,
-      "chg_5d": 0.38,
-      "chg_mtd": 0.32
+      "chg_1d": 0.2,
+      "chg_5d": 1.33,
+      "chg_mtd": 0.63
     },
     {
       "name": "USD/JPY",
       "ticker": "JPY=X",
       "asset_class": "FX",
-      "close": 159.61,
+      "close": 160.87,
       "unit": "%",
-      "chg_1d": 0.03,
-      "chg_5d": 0.43,
-      "chg_mtd": 0.03
+      "chg_1d": 0.1,
+      "chg_5d": 1.01,
+      "chg_mtd": 0.82
     },
     {
       "name": "Gold",
       "ticker": "GLD",
       "asset_class": "CMD",
-      "close": 330.62,
+      "close": 342.82,
       "unit": "%",
-      "chg_1d": -0.46,
-      "chg_5d": -0.72,
-      "chg_mtd": -0.46
+      "chg_1d": 2.21,
+      "chg_5d": 4.69,
+      "chg_mtd": 3.21
     },
     {
       "name": "Brent (BNO)",
       "ticker": "BNO",
       "asset_class": "CMD",
-      "close": 61.96,
+      "close": 60.72,
       "unit": "%",
-      "chg_1d": 4.29,
-      "chg_5d": 9.35,
-      "chg_mtd": 4.29
+      "chg_1d": -3.07,
+      "chg_5d": 2.22,
+      "chg_mtd": 2.21
     },
     {
       "name": "VIX Index",
       "ticker": "^VIX",
       "asset_class": "VOL",
-      "close": 19.26,
+      "close": 18.46,
       "unit": "pts",
-      "chg_1d": -2.7,
-      "chg_5d": -7.36,
-      "chg_mtd": -2.7
+      "chg_1d": 0.08,
+      "chg_5d": -9.83,
+      "chg_mtd": -3.5
     },
     {
       "name": "S&P 500",
       "ticker": "SPY",
       "asset_class": "EQ_US",
-      "close": 739.05,
+      "close": 739.18,
       "unit": "%",
-      "chg_1d": 0.84,
-      "chg_5d": 2.32,
-      "chg_mtd": 0.84
+      "chg_1d": 0.04,
+      "chg_5d": 3.14,
+      "chg_mtd": 0.85
     },
     {
       "name": "Nasdaq 100",
       "ticker": "QQQ",
       "asset_class": "EQ_US",
-      "close": 670.01,
+      "close": 672.16,
       "unit": "%",
-      "chg_1d": 1.8,
-      "chg_5d": 2.92,
-      "chg_mtd": 1.8
+      "chg_1d": 0.89,
+      "chg_5d": 6.03,
+      "chg_mtd": 2.13
     },
     {
       "name": "Semiconductors",
       "ticker": "SOXX",
       "asset_class": "EQ_IDX",
-      "close": 144.86,
+      "close": 147.3,
       "unit": "%",
-      "chg_1d": 5.04,
-      "chg_5d": 3.31,
-      "chg_mtd": 5.04
+      "chg_1d": 4.35,
+      "chg_5d": 15.1,
+      "chg_mtd": 6.81
     },
     {
       "name": "Bitcoin",
       "ticker": "BTC-USD",
       "asset_class": "CRYPTO",
-      "close": 59621.58,
+      "close": 53940.2,
       "unit": "%",
-      "chg_1d": 0.14,
-      "chg_5d": -2.6,
-      "chg_mtd": 0.14
+      "chg_1d": -8.37,
+      "chg_5d": -10.66,
+      "chg_mtd": -9.4
     }
   ],
   "top_movers": {
     "losers": [
       {
-        "name": "Treasuries 20Y+",
-        "ticker": "TLT",
-        "asset_class": "FI",
-        "close": 79.88,
+        "name": "Diversified Commodity",
+        "ticker": "PDBC",
+        "asset_class": "ALT",
+        "close": 13.38,
         "unit": "%",
-        "chg_1d": -2.0,
-        "chg_5d": -2.22,
-        "chg_mtd": -2.0
+        "chg_1d": -25.46,
+        "chg_5d": -23.32,
+        "chg_mtd": -23.5
       },
       {
-        "name": "Brazil",
-        "ticker": "EWZ",
-        "asset_class": "EQ_EM",
-        "close": 32.61,
+        "name": "Bitcoin",
+        "ticker": "BTC-USD",
+        "asset_class": "CRYPTO",
+        "close": 53940.2,
         "unit": "%",
-        "chg_1d": -1.98,
-        "chg_5d": 11.53,
-        "chg_mtd": -1.98
-      },
-      {
-        "name": "Iron Ore (VALE)",
-        "ticker": "VALE",
-        "asset_class": "CMD",
-        "close": 10.17,
-        "unit": "%",
-        "chg_1d": -1.55,
-        "chg_5d": 3.78,
-        "chg_mtd": -1.55
-      },
-      {
-        "name": "Municipal HY",
-        "ticker": "HYD",
-        "asset_class": "FI",
-        "close": 48.49,
-        "unit": "%",
-        "chg_1d": -1.42,
-        "chg_5d": -0.98,
-        "chg_mtd": -1.42
-      },
-      {
-        "name": "Healthcare",
-        "ticker": "XLV",
-        "asset_class": "EQ_SECT",
-        "close": 180.79,
-        "unit": "%",
-        "chg_1d": -1.37,
-        "chg_5d": 0.76,
-        "chg_mtd": -1.37
-      }
-    ],
-    "gainers": [
-      {
-        "name": "Semiconductors",
-        "ticker": "SOXX",
-        "asset_class": "EQ_IDX",
-        "close": 144.86,
-        "unit": "%",
-        "chg_1d": 5.04,
-        "chg_5d": 3.31,
-        "chg_mtd": 5.04
+        "chg_1d": -8.37,
+        "chg_5d": -10.66,
+        "chg_mtd": -9.4
       },
       {
         "name": "Brent (BNO)",
         "ticker": "BNO",
         "asset_class": "CMD",
-        "close": 61.96,
+        "close": 60.72,
         "unit": "%",
-        "chg_1d": 4.29,
-        "chg_5d": 9.35,
-        "chg_mtd": 4.29
+        "chg_1d": -3.07,
+        "chg_5d": 2.22,
+        "chg_mtd": 2.21
+      },
+      {
+        "name": "Brazil",
+        "ticker": "EWZ",
+        "asset_class": "EQ_EM",
+        "close": 31.36,
+        "unit": "%",
+        "chg_1d": -2.64,
+        "chg_5d": 3.98,
+        "chg_mtd": -5.74
+      },
+      {
+        "name": "Indonesia",
+        "ticker": "EIDO",
+        "asset_class": "EQ_EM",
+        "close": 10.68,
+        "unit": "%",
+        "chg_1d": -2.38,
+        "chg_5d": 1.71,
+        "chg_mtd": -1.48
+      }
+    ],
+    "gainers": [
+      {
+        "name": "Korea",
+        "ticker": "EWY",
+        "asset_class": "EQ_EM",
+        "close": 155.19,
+        "unit": "%",
+        "chg_1d": 4.65,
+        "chg_5d": 20.13,
+        "chg_mtd": 7.21
       },
       {
         "name": "Natural Gas",
         "ticker": "UNG",
         "asset_class": "CMD",
-        "close": 9.86,
+        "close": 10.31,
         "unit": "%",
-        "chg_1d": 3.57,
-        "chg_5d": 0.0,
-        "chg_mtd": 3.57
+        "chg_1d": 4.46,
+        "chg_5d": 0.1,
+        "chg_mtd": 8.3
+      },
+      {
+        "name": "Semiconductors",
+        "ticker": "SOXX",
+        "asset_class": "EQ_IDX",
+        "close": 147.3,
+        "unit": "%",
+        "chg_1d": 4.35,
+        "chg_5d": 15.1,
+        "chg_mtd": 6.81
+      },
+      {
+        "name": "Silver",
+        "ticker": "SLV",
+        "asset_class": "CMD",
+        "close": 41.53,
+        "unit": "%",
+        "chg_1d": 3.18,
+        "chg_5d": 11.94,
+        "chg_mtd": 7.04
       },
       {
         "name": "Taiwan",
         "ticker": "EWT",
         "asset_class": "EQ_EM",
-        "close": 94.06,
+        "close": 93.79,
         "unit": "%",
-        "chg_1d": 3.46,
-        "chg_5d": 6.63,
-        "chg_mtd": 3.46
-      },
-      {
-        "name": "Clean Energy",
-        "ticker": "ICLN",
-        "asset_class": "EQ_IDX",
-        "close": 15.39,
-        "unit": "%",
-        "chg_1d": 3.36,
-        "chg_5d": 8.15,
-        "chg_mtd": 3.36
+        "chg_1d": 2.82,
+        "chg_5d": 12.35,
+        "chg_mtd": 3.17
       }
     ]
   }
