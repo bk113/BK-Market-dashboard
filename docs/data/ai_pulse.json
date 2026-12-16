@@ -1,15 +1,15 @@
 {
-  "as_of": "2026-12-15 15:33 UTC",
-  "generated_at": "2026-12-15T15:33:51Z",
+  "as_of": "2026-12-16 09:33 UTC",
+  "generated_at": "2026-12-16T09:33:47Z",
   "price_as_of_date": "2026-12-14",
-  "fresh": true,
+  "fresh": false,
   "basket_n_equity_names": 27,
   "basket_missing_tickers": [],
   "basket_breadth_above_50dma_pct": 11.1,
-  "basket_avg_ann_vol_21d_pct": 74.15,
-  "basket_median_pe_ttm": 21.5,
-  "basket_median_beta": 1.26,
-  "basket_concentration_top3_pct": 43.7,
+  "basket_avg_ann_vol_21d_pct": 73.97,
+  "basket_median_pe_ttm": 21.4,
+  "basket_median_beta": 1.27,
+  "basket_concentration_top3_pct": 43.6,
   "basket_concentration_top3_names": [
     "GOOGL",
     "MSFT",
@@ -20,35 +20,35 @@
   "benchmarks": {
     "basket_avg": {
       "label": "AI basket (equal-wt, 27 names)",
-      "chg_1d": -0.93,
-      "chg_1m": -12.88,
-      "chg_3m": -19.06,
-      "vol_21d_ann": 69.54
+      "chg_1d": -1.2,
+      "chg_1m": -12.61,
+      "chg_3m": -19.05,
+      "vol_21d_ann": 69.35
     },
     "etfs": [
       {
         "ticker": "SOXX",
         "name": "Semiconductors (ETF)",
-        "chg_1d": 0.24,
-        "chg_1m": -13.15,
-        "chg_3m": -22.52,
-        "vol_21d_ann": 87.19
+        "chg_1d": -3.28,
+        "chg_1m": -16.54,
+        "chg_3m": -22.21,
+        "vol_21d_ann": 87.81
       },
       {
         "ticker": "IGV",
         "name": "Software (ETF)",
-        "chg_1d": 0.76,
-        "chg_1m": -4.41,
-        "chg_3m": -7.84,
-        "vol_21d_ann": 36.44
+        "chg_1d": -1.12,
+        "chg_1m": -5.37,
+        "chg_3m": -9.05,
+        "vol_21d_ann": 36.27
       },
       {
         "ticker": "QQQ",
         "name": "Nasdaq-100 (ETF)",
-        "chg_1d": 0.1,
-        "chg_1m": -6.98,
-        "chg_3m": -10.16,
-        "vol_21d_ann": 40.98
+        "chg_1d": -1.37,
+        "chg_1m": -8.19,
+        "chg_3m": -10.23,
+        "vol_21d_ann": 41.07
       }
     ]
   },
@@ -409,9 +409,9 @@
     },
     {
       "date": "2026-12-14",
-      "as_of": "2026-12-15 15:33 UTC",
+      "as_of": "2026-12-16 09:33 UTC",
       "basket_breadth_above_50dma_pct": 11.1,
-      "basket_avg_ann_vol_21d_pct": 74.15
+      "basket_avg_ann_vol_21d_pct": 73.97
     }
   ],
   "layers": [
@@ -472,12 +472,12 @@
         "000660.KS"
       ],
       "n_names": 3,
-      "avg_chg_1d": -0.09,
-      "avg_chg_1m": -7.44,
-      "avg_chg_3m": -29.45,
-      "avg_vol_21d_ann": 94.93,
+      "avg_chg_1d": -2.48,
+      "avg_chg_1m": -5.0,
+      "avg_chg_3m": -29.32,
+      "avg_vol_21d_ann": 93.24,
       "breadth_above_50dma_pct": 0.0,
-      "blurb": "3 names (MU, 005930.KS, 000660.KS), down -7.4% over 1M, 0.0% above their 50-day average."
+      "blurb": "3 names (MU, 005930.KS, 000660.KS), down -5.0% over 1M, 0.0% above their 50-day average."
     },
     {
       "name": "Hyperscaler",
@@ -642,7 +642,7 @@
     }
   ],
   "commentary": {
-    "synthesis": "11.1% of the AI-equity basket trades above its 50-day average, with basket volatility running at 74.15% annualised. The largest single-day move was CEG (Power / Infra), up 4.3%. Layer performance diverged over the trailing month: Credit \u2014 IG (n=1) led at +1.4%, while AI Cloud Infra (public) (n=1) lagged at -30.1%. Breadth was strongest in Networking (n=1) (100.0% of names above their 50-day average) and weakest in Custom Silicon (n=1) (0.0%).",
+    "synthesis": "11.1% of the AI-equity basket trades above its 50-day average, with basket volatility running at 73.97% annualised. The largest single-day move was CEG (Power / Infra), up 4.3%. Layer performance diverged over the trailing month: Credit \u2014 IG (n=1) led at +1.4%, while AI Cloud Infra (public) (n=1) lagged at -30.1%. Breadth was strongest in Networking (n=1) (100.0% of names above their 50-day average) and weakest in Custom Silicon (n=1) (0.0%).",
     "generated_by": "fallback",
     "model": null,
     "disclaimer": "Rule-based summary computed directly from the figures on this page (no model involved). Descriptive, not a forecast, recommendation, or investment advice."
@@ -651,46 +651,46 @@
     "DGS2": {
       "label": "2Y Treasury yield",
       "unit": "%",
-      "value": 4.74,
-      "date": "2026-12-11",
-      "value_1m_ago": 4.73,
-      "chg_1m": 0.01,
+      "value": 4.72,
+      "date": "2026-12-14",
+      "value_1m_ago": 4.88,
+      "chg_1m": -0.16,
       "stale": false
     },
     "BAMLH0A0HYM2": {
       "label": "HY OAS (all)",
       "unit": "bps",
-      "value": 3.8,
-      "date": "2026-12-11",
-      "value_1m_ago": 3.3,
-      "chg_1m": 0.5,
+      "value": 3.85,
+      "date": "2026-12-14",
+      "value_1m_ago": 3.23,
+      "chg_1m": 0.62,
       "stale": false
     },
     "BAMLC0A0CM": {
       "label": "IG OAS",
       "unit": "bps",
-      "value": 0.99,
-      "date": "2026-12-11",
-      "value_1m_ago": 0.9,
-      "chg_1m": 0.09,
+      "value": 1.01,
+      "date": "2026-12-14",
+      "value_1m_ago": 0.89,
+      "chg_1m": 0.12,
       "stale": false
     },
     "BAMLH0A3HYC": {
       "label": "HY OAS (BB)",
       "unit": "bps",
-      "value": 13.8,
-      "date": "2026-12-11",
-      "value_1m_ago": 13.3,
-      "chg_1m": 0.5,
+      "value": 13.74,
+      "date": "2026-12-14",
+      "value_1m_ago": 13.16,
+      "chg_1m": 0.58,
       "stale": false
     },
     "BAMLH0A2HYB": {
       "label": "HY OAS (BB-B)",
       "unit": "bps",
-      "value": 4.21,
-      "date": "2026-12-11",
-      "value_1m_ago": 3.47,
-      "chg_1m": 0.74,
+      "value": 4.28,
+      "date": "2026-12-14",
+      "value_1m_ago": 3.44,
+      "chg_1m": 0.84,
       "stale": false
     }
   },
@@ -708,11 +708,11 @@
       "vol_21d_ann": 48.01,
       "above_50dma": false,
       "drawdown_90d": -37.68,
-      "pe_ttm": 14.5,
-      "pe_fwd": 10.1,
-      "ev_ebitda": 12.7,
+      "pe_ttm": 14.4,
+      "pe_fwd": 10.0,
+      "ev_ebitda": 12.5,
       "beta": 1.27,
-      "market_cap": 129206722560.0
+      "market_cap": 128235601920.0
     },
     {
       "ticker": "CRWD",
@@ -727,11 +727,11 @@
       "vol_21d_ann": 87.22,
       "above_50dma": false,
       "drawdown_90d": -25.06,
-      "pe_ttm": 1921.3,
-      "pe_fwd": 138.9,
-      "ev_ebitda": 1197.7,
+      "pe_ttm": 1931.2,
+      "pe_fwd": 139.7,
+      "ev_ebitda": 1221.4,
       "beta": 1.17,
-      "market_cap": 237604126720.0
+      "market_cap": 238840741888.0
     },
     {
       "ticker": "WDAY",
@@ -746,11 +746,11 @@
       "vol_21d_ann": 37.51,
       "above_50dma": false,
       "drawdown_90d": -22.31,
-      "pe_ttm": 32.6,
-      "pe_fwd": 12.2,
-      "ev_ebitda": 23.1,
+      "pe_ttm": 33.1,
+      "pe_fwd": 12.3,
+      "ev_ebitda": 22.8,
       "beta": 1.03,
-      "market_cap": 38348939264.0
+      "market_cap": 38370361344.0
     },
     {
       "ticker": "PLTR",
@@ -765,11 +765,11 @@
       "vol_21d_ann": 65.22,
       "above_50dma": false,
       "drawdown_90d": -31.36,
-      "pe_ttm": 120.2,
-      "pe_fwd": 70.4,
-      "ev_ebitda": 123.3,
+      "pe_ttm": 117.1,
+      "pe_fwd": 69.3,
+      "ev_ebitda": 124.8,
       "beta": 1.64,
-      "market_cap": 431492825088.0
+      "market_cap": 428794216448.0
     },
     {
       "ticker": "CRWV",
@@ -786,9 +786,9 @@
       "drawdown_90d": -63.32,
       "pe_ttm": null,
       "pe_fwd": null,
-      "ev_ebitda": 16.1,
+      "ev_ebitda": 16.3,
       "beta": null,
-      "market_cap": 22891061248.0
+      "market_cap": 23223304192.0
     },
     {
       "ticker": "NVDA",
@@ -803,11 +803,11 @@
       "vol_21d_ann": 133.43,
       "above_50dma": false,
       "drawdown_90d": -48.25,
-      "pe_ttm": 13.0,
-      "pe_fwd": 7.3,
-      "ev_ebitda": 12.0,
+      "pe_ttm": 12.8,
+      "pe_fwd": 7.2,
+      "ev_ebitda": 11.6,
       "beta": 2.32,
-      "market_cap": 2898719932416.0
+      "market_cap": 2861280002048.0
     },
     {
       "ticker": "AVGO",
@@ -822,11 +822,11 @@
       "vol_21d_ann": 74.76,
       "above_50dma": true,
       "drawdown_90d": -31.72,
-      "pe_ttm": 37.9,
-      "pe_fwd": 11.5,
-      "ev_ebitda": 26.5,
+      "pe_ttm": 37.6,
+      "pe_fwd": 11.4,
+      "ev_ebitda": 26.6,
       "beta": 1.5,
-      "market_cap": 1682465882112.0
+      "market_cap": 1670531907584.0
     },
     {
       "ticker": "AMD",
@@ -841,11 +841,11 @@
       "vol_21d_ann": 98.92,
       "above_50dma": false,
       "drawdown_90d": -37.73,
-      "pe_ttm": 87.2,
-      "pe_fwd": 23.2,
-      "ev_ebitda": 59.5,
+      "pe_ttm": 88.8,
+      "pe_fwd": 23.6,
+      "ev_ebitda": 60.6,
       "beta": 2.57,
-      "market_cap": 675266756608.0
+      "market_cap": 688159719424.0
     },
     {
       "ticker": "BABA",
@@ -860,11 +860,11 @@
       "vol_21d_ann": 40.9,
       "above_50dma": false,
       "drawdown_90d": -38.72,
-      "pe_ttm": 12.5,
-      "pe_fwd": 9.3,
+      "pe_ttm": 12.3,
+      "pe_fwd": 9.1,
       "ev_ebitda": 0.8,
       "beta": 0.43,
-      "market_cap": 209318854656.0
+      "market_cap": 206381219840.0
     },
     {
       "ticker": "BIDU",
@@ -879,11 +879,11 @@
       "vol_21d_ann": 56.02,
       "above_50dma": false,
       "drawdown_90d": -43.88,
-      "pe_ttm": 19.4,
-      "pe_fwd": 11.0,
-      "ev_ebitda": -1.0,
+      "pe_ttm": 19.7,
+      "pe_fwd": 10.8,
+      "ev_ebitda": -1.1,
       "beta": 0.62,
-      "market_cap": 21505499136.0
+      "market_cap": 21172502528.0
     },
     {
       "ticker": "TCEHY",
@@ -898,11 +898,11 @@
       "vol_21d_ann": 36.67,
       "above_50dma": false,
       "drawdown_90d": -31.36,
-      "pe_ttm": 12.0,
-      "pe_fwd": 9.8,
+      "pe_ttm": 11.9,
+      "pe_fwd": 9.7,
       "ev_ebitda": 1.9,
       "beta": 0.76,
-      "market_cap": 394942087168.0
+      "market_cap": 390709903360.0
     },
     {
       "ticker": "ORCL",
@@ -917,11 +917,11 @@
       "vol_21d_ann": 73.47,
       "above_50dma": false,
       "drawdown_90d": -41.45,
-      "pe_ttm": 18.4,
-      "pe_fwd": 9.9,
-      "ev_ebitda": 11.2,
-      "beta": null,
-      "market_cap": 336260399104.0
+      "pe_ttm": 16.8,
+      "pe_fwd": 10.0,
+      "ev_ebitda": 12.0,
+      "beta": 1.81,
+      "market_cap": 337710120960.0
     },
     {
       "ticker": "HYG",
@@ -974,11 +974,11 @@
       "vol_21d_ann": 106.3,
       "above_50dma": false,
       "drawdown_90d": -57.39,
-      "pe_ttm": 94.9,
-      "pe_fwd": 17.5,
-      "ev_ebitda": 41.5,
+      "pe_ttm": 46.3,
+      "pe_fwd": 17.0,
+      "ev_ebitda": 42.0,
       "beta": 2.4,
-      "market_cap": 136634662912.0
+      "market_cap": 134240722944.0
     },
     {
       "ticker": "EQIX",
@@ -993,11 +993,11 @@
       "vol_21d_ann": 30.25,
       "above_50dma": false,
       "drawdown_90d": -13.15,
-      "pe_ttm": 61.4,
-      "pe_fwd": 49.5,
-      "ev_ebitda": 25.8,
+      "pe_ttm": 61.3,
+      "pe_fwd": 50.1,
+      "ev_ebitda": 26.7,
       "beta": 0.96,
-      "market_cap": 99759439872.0
+      "market_cap": 100985905152.0
     },
     {
       "ticker": "DLR",
@@ -1012,11 +1012,11 @@
       "vol_21d_ann": 38.08,
       "above_50dma": false,
       "drawdown_90d": -19.07,
-      "pe_ttm": 70.5,
-      "pe_fwd": 55.2,
-      "ev_ebitda": 24.9,
+      "pe_ttm": 69.5,
+      "pe_fwd": 55.1,
+      "ev_ebitda": 25.3,
       "beta": 1.02,
-      "market_cap": 63521566720.0
+      "market_cap": 63442644992.0
     },
     {
       "ticker": "TSM",
@@ -1031,11 +1031,11 @@
       "vol_21d_ann": 77.43,
       "above_50dma": false,
       "drawdown_90d": -34.39,
-      "pe_ttm": 20.7,
+      "pe_ttm": 20.9,
       "pe_fwd": 13.6,
       "ev_ebitda": 2.9,
       "beta": 1.24,
-      "market_cap": 1653862563840.0
+      "market_cap": 1646238367744.0
     },
     {
       "ticker": "MSFT",
@@ -1050,11 +1050,11 @@
       "vol_21d_ann": 32.67,
       "above_50dma": false,
       "drawdown_90d": -22.81,
-      "pe_ttm": 22.4,
-      "pe_fwd": 17.7,
-      "ev_ebitda": 15.8,
+      "pe_ttm": 22.0,
+      "pe_fwd": 17.4,
+      "ev_ebitda": 15.6,
       "beta": 1.06,
-      "market_cap": 3191815536640.0
+      "market_cap": 3135933251584.0
     },
     {
       "ticker": "GOOGL",
@@ -1069,11 +1069,11 @@
       "vol_21d_ann": 45.98,
       "above_50dma": false,
       "drawdown_90d": -25.75,
-      "pe_ttm": 13.9,
-      "pe_fwd": 17.3,
-      "ev_ebitda": 17.1,
+      "pe_ttm": 13.7,
+      "pe_fwd": 17.0,
+      "ev_ebitda": 16.9,
       "beta": 1.2,
-      "market_cap": 3276473892864.0
+      "market_cap": 3228035448832.0
     },
     {
       "ticker": "AMZN",
@@ -1089,10 +1089,10 @@
       "above_50dma": false,
       "drawdown_90d": -13.57,
       "pe_ttm": 20.3,
-      "pe_fwd": 23.3,
-      "ev_ebitda": 15.9,
+      "pe_fwd": 22.9,
+      "ev_ebitda": 15.8,
       "beta": 1.46,
-      "market_cap": 2757566398464.0
+      "market_cap": 2712691802112.0
     },
     {
       "ticker": "META",
@@ -1107,11 +1107,11 @@
       "vol_21d_ann": 51.52,
       "above_50dma": true,
       "drawdown_90d": -27.87,
-      "pe_ttm": 22.8,
-      "pe_fwd": 18.8,
-      "ev_ebitda": 14.8,
+      "pe_ttm": 22.4,
+      "pe_fwd": 18.5,
+      "ev_ebitda": 14.7,
       "beta": 1.26,
-      "market_cap": 1710278705152.0
+      "market_cap": 1681290821632.0
     },
     {
       "ticker": "MU",
@@ -1126,11 +1126,11 @@
       "vol_21d_ann": 122.94,
       "above_50dma": false,
       "drawdown_90d": -45.82,
-      "pe_ttm": 10.2,
-      "pe_fwd": 3.7,
-      "ev_ebitda": 7.3,
+      "pe_ttm": 10.0,
+      "pe_fwd": 3.6,
+      "ev_ebitda": 7.4,
       "beta": 2.46,
-      "market_cap": 860473065472.0
+      "market_cap": 843551277056.0
     },
     {
       "ticker": "005930.KS",
@@ -1138,18 +1138,18 @@
       "etf": "\u2014",
       "currency": "KRW",
       "non_us_session": true,
-      "last": 175500.0,
-      "chg_1d": -0.23,
-      "chg_1m": -14.81,
-      "chg_3m": -33.63,
-      "vol_21d_ann": 70.71,
+      "last": 171700.0,
+      "chg_1d": -2.17,
+      "chg_1m": -12.75,
+      "chg_3m": -32.69,
+      "vol_21d_ann": 69.59,
       "above_50dma": false,
       "drawdown_90d": -39.17,
       "pe_ttm": null,
       "pe_fwd": 2.3,
-      "ev_ebitda": 3.0,
+      "ev_ebitda": 2.9,
       "beta": 1.62,
-      "market_cap": 1118097897422848.0
+      "market_cap": 1133075320799232.0
     },
     {
       "ticker": "000660.KS",
@@ -1157,18 +1157,18 @@
       "etf": "\u2014",
       "currency": "KRW",
       "non_us_session": true,
-      "last": 1191000.0,
-      "chg_1d": 2.23,
-      "chg_1m": -0.16,
-      "chg_3m": -34.48,
-      "vol_21d_ann": 91.13,
+      "last": 1155000.0,
+      "chg_1d": -3.02,
+      "chg_1m": 5.12,
+      "chg_3m": -35.02,
+      "vol_21d_ann": 87.19,
       "above_50dma": false,
       "drawdown_90d": -44.86,
       "pe_ttm": null,
       "pe_fwd": 2.2,
-      "ev_ebitda": 3.5,
+      "ev_ebitda": 3.4,
       "beta": 2.48,
-      "market_cap": 814475183652864.0
+      "market_cap": 829283828236288.0
     },
     {
       "ticker": "ANET",
@@ -1183,11 +1183,11 @@
       "vol_21d_ann": 73.38,
       "above_50dma": true,
       "drawdown_90d": -26.57,
-      "pe_ttm": 51.3,
-      "pe_fwd": 31.7,
-      "ev_ebitda": 42.4,
+      "pe_ttm": 51.1,
+      "pe_fwd": 31.6,
+      "ev_ebitda": 42.7,
       "beta": 1.6,
-      "market_cap": 241587798016.0
+      "market_cap": 240652877824.0
     },
     {
       "ticker": "VRT",
@@ -1202,11 +1202,11 @@
       "vol_21d_ann": 91.9,
       "above_50dma": false,
       "drawdown_90d": -43.41,
-      "pe_ttm": 32.3,
-      "pe_fwd": 17.5,
-      "ev_ebitda": 20.5,
+      "pe_ttm": 31.4,
+      "pe_fwd": 17.0,
+      "ev_ebitda": 20.2,
       "beta": 2.16,
-      "market_cap": 66546143232.0
+      "market_cap": 64774864896.0
     },
     {
       "ticker": "CEG",
@@ -1223,9 +1223,9 @@
       "drawdown_90d": -24.68,
       "pe_ttm": 19.5,
       "pe_fwd": 18.1,
-      "ev_ebitda": 11.2,
+      "ev_ebitda": 11.4,
       "beta": 1.15,
-      "market_cap": 85381095424.0
+      "market_cap": 85187706880.0
     },
     {
       "ticker": "GEV",
@@ -1240,11 +1240,11 @@
       "vol_21d_ann": 69.66,
       "above_50dma": false,
       "drawdown_90d": -36.48,
-      "pe_ttm": 19.0,
-      "pe_fwd": 27.2,
-      "ev_ebitda": 34.6,
+      "pe_ttm": 18.5,
+      "pe_fwd": 26.6,
+      "ev_ebitda": 34.8,
       "beta": 1.19,
-      "market_cap": 191065079808.0
+      "market_cap": 186904346624.0
     }
   ],
   "methodology": "1M/3M returns are trailing 21/63 trading-day price changes. Vol (per name) = annualised stdev of that name's own trailing 21-day daily returns. Basket vol = same calculation pooled across the equity subset. Breadth = % of equity subset trading above its own 50-day moving average. Drawdown = max peak-to-trough over trailing 90 sessions per name. Layer aggregates are simple, equal-weighted means across that layer's names -- not market-cap-weighted, so a smaller name carries the same influence on a layer average as a mega-cap one. A layer backed by only one or two names is labelled (n=1)/(n=2) wherever cited in the synthesis below, since its 'breadth' figure is really just that name's own number, not a breadth statistic. Samsung Electronics (005930.KS) and SK Hynix (000660.KS) trade in KRW on the Korea Exchange, on a trading session that closes hours before the US session even opens -- their 1-day changes are not on the same clock as the rest of the basket, shown for completeness, not for direct day-over-day comparison. 'history' holds up to the trailing 60 days of basket breadth/vol, appended once per run, so the page can show a trend rather than a single snapshot. The synthesis paragraph above is LLM-generated only when commentary.generated_by = 'llm'; when it reads 'fallback' (as it does whenever no API key is configured), that paragraph is template arithmetic like everything else on this page, not a model output. Descriptive only; not a signal or recommendation. P/E (ttm) and EV/EBITDA are from yfinance's own reported fields, best-effort -- a name shows '-' when the field is missing, the company is loss-making (a negative P/E is dropped rather than shown, since it isn't a valuation multiple), or it's one of the two credit ETFs (LQD/HYG), which are skipped entirely -- a bond ETF has no earnings, and Yahoo's fields for one aren't a real multiple. The basket-wide P/E figure is a MEDIAN, not a mean: trailing P/E is right-skewed by nature (a name near breakeven GAAP earnings can print a P/E in the thousands) and a simple average lets one such name single-handedly set the headline number -- the per-name table still shows that name's actual reported figure, unrounded down, so nothing is hidden, just not allowed to distort the summary stat. Beta is Yahoo's standard 5-year monthly beta versus each name's home-market index, not a figure BK/IQ computes; the basket figure is also a median for the same reason. Concentration = top-3-by-market-cap share of the basket, USD-denominated names only (Samsung and SK Hynix excluded from this one stat specifically, to avoid mixing KRW and USD market caps without an FX conversion). Avg pairwise correlation is computed over the trailing 63 trading days across the equity subset (a longer window than the 21D vol figure, deliberately, since correlation on 21 days alone is noisy) -- a rising number here means names are moving together regardless of layer, independent of the fragility engine's own correlation pillar. The benchmark block compares the basket's own equal-weighted average against SOXX/IGV/QQQ using the identical calculation, so any gap reflects the basket's different membership, not a different formula."
