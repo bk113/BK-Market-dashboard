@@ -1,8 +1,8 @@
 {
   "metadata": {
-    "generated_at": "2026-12-17T02:35:12Z",
+    "generated_at": "2026-12-18T01:36:28Z",
     "price_as_of_date": "2026-12-16",
-    "fresh": true,
+    "fresh": false,
     "instrument_count": 115,
     "source": "Yahoo Finance"
   },
@@ -989,31 +989,31 @@
       "name": "Bitcoin",
       "ticker": "BTC-USD",
       "asset_class": "CRYPTO",
-      "close": 43836.27,
+      "close": 43988.54,
       "unit": "%",
-      "chg_1d": -0.9,
-      "chg_5d": -13.06,
-      "chg_mtd": -26.37
+      "chg_1d": -0.56,
+      "chg_5d": -12.76,
+      "chg_mtd": -26.11
     },
     {
       "name": "Ethereum",
       "ticker": "ETH-USD",
       "asset_class": "CRYPTO",
-      "close": 1368.49,
+      "close": 1358.84,
       "unit": "%",
-      "chg_1d": -0.8,
-      "chg_5d": -9.35,
-      "chg_mtd": -17.71
+      "chg_1d": -1.5,
+      "chg_5d": -9.99,
+      "chg_mtd": -18.29
     },
     {
       "name": "Solana",
       "ticker": "SOL-USD",
       "asset_class": "CRYPTO",
-      "close": 55.19,
+      "close": 54.15,
       "unit": "%",
-      "chg_1d": 0.59,
-      "chg_5d": -11.53,
-      "chg_mtd": -23.84
+      "chg_1d": -1.3,
+      "chg_5d": -13.19,
+      "chg_mtd": -25.27
     },
     {
       "name": "AUD/USD",
@@ -1049,11 +1049,11 @@
       "name": "US Dollar Index",
       "ticker": "DX-Y.NYB",
       "asset_class": "FX",
-      "close": 106.46,
+      "close": 106.62,
       "unit": "%",
-      "chg_1d": 0.7,
-      "chg_5d": 1.73,
-      "chg_mtd": 1.98
+      "chg_1d": 0.85,
+      "chg_5d": 1.88,
+      "chg_mtd": 2.14
     },
     {
       "name": "USD/CHF",
@@ -1271,11 +1271,11 @@
       "name": "US Dollar Index",
       "ticker": "DX-Y.NYB",
       "asset_class": "FX",
-      "close": 106.46,
+      "close": 106.62,
       "unit": "%",
-      "chg_1d": 0.7,
-      "chg_5d": 1.73,
-      "chg_mtd": 1.98
+      "chg_1d": 0.85,
+      "chg_5d": 1.88,
+      "chg_mtd": 2.14
     },
     {
       "name": "USD/JPY",
@@ -1351,11 +1351,11 @@
       "name": "Bitcoin",
       "ticker": "BTC-USD",
       "asset_class": "CRYPTO",
-      "close": 43836.27,
+      "close": 43988.54,
       "unit": "%",
-      "chg_1d": -0.9,
-      "chg_5d": -13.06,
-      "chg_mtd": -26.37
+      "chg_1d": -0.56,
+      "chg_5d": -12.76,
+      "chg_mtd": -26.11
     }
   ],
   "top_movers": {
@@ -1401,14 +1401,14 @@
         "chg_mtd": -1.37
       },
       {
-        "name": "Palladium",
-        "ticker": "PALL",
-        "asset_class": "CMD",
-        "close": 15.96,
+        "name": "Ethereum",
+        "ticker": "ETH-USD",
+        "asset_class": "CRYPTO",
+        "close": 1358.84,
         "unit": "%",
-        "chg_1d": -1.42,
-        "chg_5d": -7.42,
-        "chg_mtd": -0.68
+        "chg_1d": -1.5,
+        "chg_5d": -9.99,
+        "chg_mtd": -18.29
       }
     ],
     "gainers": [
