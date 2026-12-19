@@ -1,0 +1,36 @@
+# CLAUDE.md — BK-Market-dashboard
+
+## Session start
+1. Read the section headers of `CODE_MAP.md` (`grep -n "^## \|^### " CODE_MAP.md`), then `README.md` and `PROJECT_STATE.md`.
+2. Run `git status` and `git branch`.
+3. Before starting any branch: `git checkout main && git pull --ff-only`, then branch from main.
+
+## Repo map
+- `bk_market_dashboard.py` → `docs/index.html`, `data/prices_cache.csv`, `docs/data/market_pulse.json`
+  (run daily by `.github/workflows/daily_dashboard.yml`).
+- `scripts/fetch_ai_pulse.py` → `docs/data/ai_pulse.json`; with `docs/data/manual_indicators.json`
+  feeds `docs/ai.html` (run by `.github/workflows/update-ai-pulse.yml`).
+- FRED CSVs: `tools/fragility_migration/fred_manual/<ID>.csv` (header `observation_date,<ID>`).
+- Function-level detail: `CODE_MAP.md` (§13 = AI Pulse).
+
+## Rules
+- Never merge. Push the branch and report the compare link.
+- Never run the dashboard locally into the repo's data dirs. Use `--out-dir` to a scratch folder,
+  and `git restore` any tracked data/docs files a test run touches before committing.
+- Workflows: one `git add` per path.
+- Official closes only. Never publish intraday values with `fresh: true`.
+- JSON output: no NaN (`allow_nan=False`) and atomic writes (temp file + `os.replace`).
+- Basket aggregates use the median, not the mean.
+- FRED OAS series are published in percent; show them in bps (x100).
+- In `print()`, keep ASCII `->`; do not replace it with Unicode arrows (the Windows console
+  codepage cannot encode them).
+- Do not remove any page or data file without asking.
+- Do not change Fragility, regime or RAG logic unless asked.
+- Strict scope: note adjacent issues in the report; do not fix them unasked.
+
+## End of every task
+1. Update `CODE_MAP.md` for what changed (sections + §12 update log).
+2. Update `PROJECT_STATE.md`.
+3. Report: branch, commit hash, files changed, compare link
+   (`https://github.com/bk113/BK-Market-dashboard/compare/main...<branch>`),
+   what was verified, and what was NOT run.
