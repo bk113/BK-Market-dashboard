@@ -15,8 +15,9 @@
 
 ## Rules
 - Never merge. Push the branch and report the compare link.
-- Never run the dashboard locally into the repo's data dirs. Use `--out-dir` to a scratch folder,
-  and `git restore` any tracked data/docs files a test run touches before committing.
+- Test runs: never run the dashboard in the main checkout. Use a throwaway worktree
+  (`git worktree add ../md_scratch main`), run there, delete it after. If a tracked file is
+  modified by a test run, `git restore` it before committing.
 - Workflows: one `git add` per path.
 - Official closes only. Never publish intraday values with `fresh: true`.
 - JSON output: no NaN (`allow_nan=False`) and atomic writes (temp file + `os.replace`).
