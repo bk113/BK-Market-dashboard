@@ -106,3 +106,25 @@ Each entry has the same fields as `moves`. Yield indices, vol indices, non-inves
 | Breadth percentages | 2 dp |
 
 `null` in JSON means the value was unavailable (NaN, missing close, insufficient history). There are no `NaN` literals in the file.
+
+---
+
+## Monthly FRED refresh
+
+The AI Pulse credit panel (`docs/ai.html`, written by `scripts/fetch_ai_pulse.py`) reads five FRED series from manually downloaded CSVs in:
+
+`tools/fragility_migration/fred_manual/<ID>.csv`
+
+| Series ID | Panel label | Unit shown |
+|---|---|---|
+| `DGS2` | 2Y Treasury yield | % |
+| `BAMLC0A0CM` | IG OAS | bps |
+| `BAMLH0A0HYM2` | HY OAS | bps |
+| `BAMLH0A3HYC` | CCC OAS | bps |
+| `BAMLH0A2HYB` | Single-B OAS | bps |
+
+Once a month, download each series from its FRED page (`https://fred.stlouisfed.org/series/<ID>`, Download → CSV) and save it as `<ID>.csv` in that folder, keeping FRED's header `observation_date,<ID>`. Commit the files.
+
+Each run also tries FRED's live endpoint (3 attempts, 20 s timeout) and uses whichever source has the later observation date. The JSON records which one was used (`source`: `live` or `manual`) and `age_days`. A series is marked stale (amber on the page) when its latest observation is more than 7 days old. All 1M changes are in bp.
+
+`DGS2` and `BAMLH0A0HYM2` are also refreshed daily by `tools/refresh_fred_manual.py`, which only covers the series the Fragility panel uses. The other three are manual only. The Fragility panel builder reads only its own series list, so the extra CSVs don't change `panel_v22_*` or any Fragility output.

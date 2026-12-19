@@ -108,16 +108,28 @@ LAYER_GROUPS = {
     },
 }
 
-# FRED keyless series for the credit/funding panel. Fetched via
-# https://fred.stlouisfed.org/graph/fredgraph.csv?id=<SERIES>
-# Failure on any individual series is non-fatal: skip + mark stale.
+# FRED series for the credit/funding panel. Each series is read from the
+# manually downloaded CSV in FRED_MANUAL_DIR (<ID>.csv, header
+# observation_date,<ID>) and also fetched live from
+# https://fred.stlouisfed.org/graph/fredgraph.csv?id=<SERIES>; whichever
+# source has the later observation date is used. A series missing from both
+# sources is non-fatal: it is written with value=None and stale=True.
+# "scale" converts FRED's published unit to the displayed unit: the ICE BofA
+# OAS series are published in percent and shown in bps (x100).
 FRED_SERIES = {
-    "DGS2":         {"label": "2Y Treasury yield",           "unit": "%"},
-    "BAMLH0A0HYM2": {"label": "HY OAS (all)",                "unit": "bps"},
-    "BAMLC0A0CM":   {"label": "IG OAS",                      "unit": "bps"},
-    "BAMLH0A3HYC":  {"label": "HY OAS (BB)",                 "unit": "bps"},
-    "BAMLH0A2HYB":  {"label": "HY OAS (BB-B)",               "unit": "bps"},
+    "DGS2":         {"label": "2Y Treasury yield", "unit": "%",   "scale": 1},
+    "BAMLH0A0HYM2": {"label": "HY OAS",            "unit": "bps", "scale": 100},
+    "BAMLC0A0CM":   {"label": "IG OAS",            "unit": "bps", "scale": 100},
+    "BAMLH0A3HYC":  {"label": "CCC OAS",           "unit": "bps", "scale": 100},
+    "BAMLH0A2HYB":  {"label": "Single-B OAS",      "unit": "bps", "scale": 100},
 }
+FRED_MANUAL_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "tools", "fragility_migration", "fred_manual",
+)
+FRED_LIVE_TIMEOUT_S = 20
+FRED_LIVE_ATTEMPTS = 3
+FRED_STALE_DAYS = 7  # latest observation older than this vs. generated_at -> stale
 
 # Tickers priced in a currency other than USD -- everything else defaults to
 # USD. Only affects the displayed "last" price; % changes are ratios and
@@ -225,76 +237,126 @@ def is_already_captured(json_path):
 # FRED credit series
 # ---------------------------------------------------------------------------
 
-def fetch_fred_series():
-    """Fetch the five FRED credit/rate series via the keyless CSV endpoint.
-    Returns a dict keyed by series ID. Any individual fetch failure is
-    silently skipped and flagged with stale=True rather than failing the run.
+def _parse_fred_csv(text):
+    """[(date, float)] sorted by date from a FRED two-column CSV
+    (observation_date,<ID> or DATE,<ID>). The header row, blank rows, '.'
+    (FRED's missing-value marker) and unparseable rows are skipped."""
+    import datetime as _fdt
+    rows = {}
+    for line in text.splitlines()[1:]:
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) < 2 or not parts[0] or parts[1] in ("", "."):
+            continue
+        try:
+            rows[_fdt.date.fromisoformat(parts[0])] = float(parts[1])
+        except ValueError:
+            continue
+    return sorted(rows.items())
 
-    Each successful series also includes value_1m_ago and chg_1m (absolute
-    change in the series' own unit, latest minus ~30-calendar-days-prior row)
-    computed from the same CSV response — no second request. If the 1m-ago
-    row cannot be found (sparse history, holiday gaps), chg_1m is null."""
+
+def _read_fred_manual(series_id):
+    """Rows from FRED_MANUAL_DIR/<ID>.csv, or None if the file does not exist."""
+    path = os.path.join(FRED_MANUAL_DIR, f"{series_id}.csv")
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as fh:
+        return _parse_fred_csv(fh.read())
+
+
+def _fetch_fred_live(series_id):
+    """Rows from FRED's keyless fredgraph.csv endpoint. Up to
+    FRED_LIVE_ATTEMPTS attempts, FRED_LIVE_TIMEOUT_S each. Raises the last
+    error if every attempt fails."""
+    import time
     import requests
-    import csv
-    import io
+    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
+    last_err = None
+    for attempt in range(1, FRED_LIVE_ATTEMPTS + 1):
+        try:
+            resp = requests.get(url, timeout=FRED_LIVE_TIMEOUT_S)
+            resp.raise_for_status()
+            rows = _parse_fred_csv(resp.text)
+            if not rows:
+                raise ValueError("no numeric observations")
+            return rows
+        except Exception as e:
+            last_err = e
+            if attempt < FRED_LIVE_ATTEMPTS:
+                time.sleep(2 * attempt)
+    raise last_err
+
+
+def fetch_fred_series(generated_at):
+    """Build the fred_credit block for the five FRED credit/rate series.
+
+    For each series, reads the manual CSV (FRED_MANUAL_DIR/<ID>.csv; skipped
+    if the file does not exist) and tries the live fredgraph.csv fetch, then
+    uses whichever source has the later observation date (live on a tie).
+    value, value_1m_ago and chg_1m all come from that one chosen series.
+
+    Units: `unit` is the unit of value/value_1m_ago -- "%" for DGS2, "bps"
+    for the OAS series (FRED publishes those in percent; converted x100).
+    chg_1m is always in basis points (chg_unit "bp"), for all five series.
+    value_1m_ago is the observation closest to 30 calendar days before the
+    latest one, within +/-10 days; otherwise value_1m_ago and chg_1m are null.
+
+    source is "live" or "manual" (null if neither had data). age_days is the
+    number of days from the latest observation date to generated_at's date.
+    stale is true if age_days > FRED_STALE_DAYS or neither source had data.
+    No failure here fails the run."""
     import datetime as _fdt
 
+    gen_date = _fdt.datetime.strptime(generated_at, "%Y-%m-%dT%H:%M:%SZ").date()
     results = {}
     for series_id, meta in FRED_SERIES.items():
-        url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
         try:
-            resp = requests.get(url, timeout=20)
-            resp.raise_for_status()
-            reader = csv.reader(io.StringIO(resp.text))
-            next(reader)  # skip header
-            rows = [(r[0], r[1]) for r in reader if r and r[1] not in ("", ".")]
-            if not rows:
-                raise ValueError("empty series")
-            date_str, val_str = rows[-1]
-            latest_val = round(float(val_str), 4)
-
-            # 1-month change: find the row closest to 30 calendar days before
-            # the latest date, within a ±10-day tolerance. Uses the already-
-            # fetched row list — no second network request.
-            value_1m_ago = None
-            chg_1m = None
-            try:
-                latest_date = _fdt.date.fromisoformat(date_str)
-                target = latest_date - _fdt.timedelta(days=30)
-                parsed = []
-                for rd, rv in rows[:-1]:  # exclude latest itself
-                    try:
-                        parsed.append((_fdt.date.fromisoformat(rd), float(rv)))
-                    except (ValueError, TypeError):
-                        pass
-                if parsed:
-                    closest = min(parsed, key=lambda x: abs((x[0] - target).days))
-                    if abs((closest[0] - target).days) <= 10:
-                        value_1m_ago = round(closest[1], 4)
-                        chg_1m = round(latest_val - value_1m_ago, 4)
-            except Exception:
-                pass  # leave value_1m_ago / chg_1m as None
-
-            results[series_id] = {
-                "label": meta["label"],
-                "unit": meta["unit"],
-                "value": latest_val,
-                "date": date_str,
-                "value_1m_ago": value_1m_ago,
-                "chg_1m": chg_1m,
-                "stale": False,
-            }
+            manual_rows = _read_fred_manual(series_id)
         except Exception as e:
-            print(f"WARNING: FRED fetch failed for {series_id}: {e}")
-            results[series_id] = {
-                "label": meta["label"],
-                "unit": meta["unit"],
-                "value": None,
-                "date": None,
-                "value_1m_ago": None,
-                "chg_1m": None,
-                "stale": True,
-            }
+            print(f"WARNING: FRED manual CSV unreadable for {series_id}: {e}")
+            manual_rows = None
+        if manual_rows is None:
+            print(f"  FRED {series_id}: no manual CSV in {FRED_MANUAL_DIR}, live only")
+        try:
+            live_rows = _fetch_fred_live(series_id)
+        except Exception as e:
+            print(f"WARNING: FRED live fetch failed for {series_id} "
+                  f"after {FRED_LIVE_ATTEMPTS} attempts: {e}")
+            live_rows = None
+
+        candidates = [(src, rows) for src, rows in (("live", live_rows), ("manual", manual_rows))
+                      if rows]
+        entry = {
+            "label": meta["label"],
+            "unit": meta["unit"],
+            "value": None,
+            "date": None,
+            "value_1m_ago": None,
+            "chg_1m": None,
+            "chg_unit": "bp",
+            "source": None,
+            "age_days": None,
+            "stale": True,
+        }
+        if candidates:
+            # max() keeps the first of equal keys, so live wins a tie.
+            source, rows = max(candidates, key=lambda c: c[1][-1][0])
+            latest_date, latest_raw = rows[-1]
+            scale = meta["scale"]
+            entry["value"] = round(latest_raw * scale, 4)
+            entry["date"] = latest_date.isoformat()
+            entry["source"] = source
+            entry["age_days"] = (gen_date - latest_date).days
+            entry["stale"] = entry["age_days"] > FRED_STALE_DAYS
+
+            target = latest_date - _fdt.timedelta(days=30)
+            prior = rows[:-1]
+            if prior:
+                ago_date, ago_raw = min(prior, key=lambda r: abs((r[0] - target).days))
+                if abs((ago_date - target).days) <= 10:
+                    entry["value_1m_ago"] = round(ago_raw * scale, 4)
+                    # Both % and OAS series are in percent at source: x100 -> bp.
+                    entry["chg_1m"] = round((latest_raw - ago_raw) * 100, 1)
+        results[series_id] = entry
     return results
 
 SYNTHESIS_SYSTEM_PROMPT = """You write ONE short paragraph (3-5 sentences, plain text, no markdown, no bullet points) summarising today's AI-markets basket data for a personal, non-commercial research page.
@@ -811,7 +873,7 @@ def main():
         },
     )
 
-    fred_credit = fetch_fred_series()
+    fred_credit = fetch_fred_series(generated_at)
 
     out = {
         "as_of": as_of,

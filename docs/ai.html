@@ -202,7 +202,12 @@
   .credit-val { font-family: var(--font-mono); font-size: 20px; color: var(--ink); }
   .credit-label { font-size: 11px; color: var(--ink-faint); margin-top: 3px; }
   .credit-chg { font-family: var(--font-mono); font-size: 11px; margin-top: 2px; }
-  .credit-date { font-family: var(--font-mono); font-size: 10px; color: var(--ink-faint); }
+  .credit-obs { font-family: var(--font-mono); font-size: 12px; color: var(--ink-dim); margin-top: 4px; }
+  .credit-obs-date { font-weight: 600; color: var(--ink); }
+  .credit-src { font-size: 10px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: .04em; }
+  .credit-cell.is-stale { border-left: 3px solid var(--amber-border); background: var(--amber-bg); padding-left: 8px; }
+  .credit-cell.is-stale .credit-obs-date { color: var(--amber); }
+  .credit-stale-note { font-size: 11px; color: var(--amber); margin-top: 3px; }
 
   /* ---- Manual indicators panel ---- */
   .manual-grid {
@@ -424,11 +429,13 @@
 
     <h3>Credit and funding</h3>
     <p class="section-note" style="margin-top:0;">
-      FRED keyless series — 2Y Treasury yield and four ICE BofA OAS indices
+      FRED series — 2Y Treasury yield and four ICE BofA OAS indices
       tracking IG and HY spread levels. A widening in HY vs. IG while AI
       capex commentary intensifies is the kind of divergence worth noting.
-      Updated each run; individual series marked stale when the FRED endpoint
-      fails rather than failing the whole workflow.
+      Each run reads the manually downloaded FRED file and tries the live
+      FRED endpoint, and shows whichever has the later observation date.
+      OAS levels are in bps; all 1M changes are in bp. A series is marked
+      amber when its latest observation is more than 7 days old.
     </p>
     <div class="credit-grid" id="fredGrid">
       <div class="credit-cell"><div class="credit-val">—</div><div class="credit-label">Loading…</div></div>
@@ -730,29 +737,36 @@ function renderFredCredit(fredCredit) {
     grid.innerHTML = '<div class="credit-cell"><div class="credit-stale">Credit data unavailable this run.</div></div>';
     return;
   }
+  const fmtDate = (iso) => {
+    const d = new Date(iso + 'T00:00:00Z');
+    return isNaN(d) ? iso : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  };
   grid.innerHTML = Object.entries(fredCredit).map(([id, s]) => {
-    if (s.stale) {
-      return `<div class="credit-cell">
-        <div class="credit-val">—</div>
-        <div class="credit-label">${s.label}</div>
-        <div class="credit-stale">stale</div>
-      </div>`;
-    }
     const isBps = s.unit === 'bps';
     const unit = isBps ? ' <span style="font-size:12px">bps</span>' : '%';
-    const valStr = s.value != null ? s.value.toFixed(isBps ? 0 : 2) : '—';
+    const hasVal = s.value != null;
+    const valStr = hasVal ? s.value.toFixed(isBps ? 0 : 2) + unit : '—';
+    const obsHtml = s.date
+      ? `<div class="credit-obs"><span class="credit-obs-date">${fmtDate(s.date)}</span>${s.source ? ` <span class="credit-src">· ${s.source}</span>` : ''}</div>`
+      : `<div class="credit-obs">no data</div>`;
     let chgHtml = '';
     if (s.chg_1m != null) {
       const sign = s.chg_1m >= 0 ? '+' : '';
       const chgCls = s.chg_1m >= 0 ? 'up' : 'down';
-      const chgFmt = isBps ? s.chg_1m.toFixed(0) : s.chg_1m.toFixed(2);
-      chgHtml = `<div class="credit-chg ${chgCls}">${sign}${chgFmt} 1M</div>`;
+      chgHtml = `<div class="credit-chg ${chgCls}">${sign}${s.chg_1m.toFixed(0)} ${s.chg_unit || 'bp'} 1M</div>`;
     }
-    return `<div class="credit-cell">
-      <div class="credit-val">${valStr}${unit}</div>
+    let staleHtml = '';
+    if (s.stale) {
+      staleHtml = s.age_days != null
+        ? `<div class="credit-stale-note">stale — ${s.age_days} days old</div>`
+        : `<div class="credit-stale-note">stale — no data from FRED or manual file</div>`;
+    }
+    return `<div class="credit-cell${s.stale ? ' is-stale' : ''}" title="${id}">
+      <div class="credit-val">${valStr}</div>
+      ${obsHtml}
       <div class="credit-label">${s.label}</div>
       ${chgHtml}
-      <div class="credit-date">${s.date || ''}</div>
+      ${staleHtml}
     </div>`;
   }).join('');
 }
