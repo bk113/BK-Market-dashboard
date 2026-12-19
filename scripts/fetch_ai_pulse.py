@@ -129,7 +129,9 @@ FRED_MANUAL_DIR = os.path.join(
 )
 FRED_LIVE_TIMEOUT_S = 20
 FRED_LIVE_ATTEMPTS = 3
-FRED_STALE_DAYS = 7  # latest observation older than this vs. generated_at -> stale
+# Latest observation older than this many days (vs. generated_at) -> stale.
+# Manual CSVs are refreshed monthly, so they get a longer allowance.
+FRED_STALE_DAYS = {"live": 7, "manual": 35}
 
 # Tickers priced in a currency other than USD -- everything else defaults to
 # USD. Only affects the displayed "last" price; % changes are ratios and
@@ -264,9 +266,10 @@ def _read_fred_manual(series_id):
 
 
 def _fetch_fred_live(series_id):
-    """Rows from FRED's keyless fredgraph.csv endpoint. Up to
-    FRED_LIVE_ATTEMPTS attempts, FRED_LIVE_TIMEOUT_S each. Raises the last
-    error if every attempt fails."""
+    """Rows from FRED's keyless fredgraph.csv endpoint, FRED_LIVE_TIMEOUT_S
+    per attempt. Only timeouts and HTTP 5xx are retried (up to
+    FRED_LIVE_ATTEMPTS attempts); an HTTP 4xx, any other error, or a response
+    with no numeric observations raises at once."""
     import time
     import requests
     url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
@@ -274,15 +277,19 @@ def _fetch_fred_live(series_id):
     for attempt in range(1, FRED_LIVE_ATTEMPTS + 1):
         try:
             resp = requests.get(url, timeout=FRED_LIVE_TIMEOUT_S)
-            resp.raise_for_status()
-            rows = _parse_fred_csv(resp.text)
-            if not rows:
-                raise ValueError("no numeric observations")
-            return rows
-        except Exception as e:
+        except requests.exceptions.Timeout as e:
             last_err = e
-            if attempt < FRED_LIVE_ATTEMPTS:
-                time.sleep(2 * attempt)
+        else:
+            if resp.status_code < 500:
+                resp.raise_for_status()  # 4xx: raise now, no retry
+                rows = _parse_fred_csv(resp.text)
+                if not rows:
+                    raise ValueError("no numeric observations")
+                return rows
+            last_err = requests.exceptions.HTTPError(
+                f"HTTP {resp.status_code}", response=resp)
+        if attempt < FRED_LIVE_ATTEMPTS:
+            time.sleep(2 * attempt)
     raise last_err
 
 
@@ -302,7 +309,8 @@ def fetch_fred_series(generated_at):
 
     source is "live" or "manual" (null if neither had data). age_days is the
     number of days from the latest observation date to generated_at's date.
-    stale is true if age_days > FRED_STALE_DAYS or neither source had data.
+    stale is true if age_days exceeds FRED_STALE_DAYS[source] (7 for live,
+    35 for manual) or neither source had data.
     No failure here fails the run."""
     import datetime as _fdt
 
@@ -319,8 +327,7 @@ def fetch_fred_series(generated_at):
         try:
             live_rows = _fetch_fred_live(series_id)
         except Exception as e:
-            print(f"WARNING: FRED live fetch failed for {series_id} "
-                  f"after {FRED_LIVE_ATTEMPTS} attempts: {e}")
+            print(f"WARNING: FRED live fetch failed for {series_id}: {e}")
             live_rows = None
 
         candidates = [(src, rows) for src, rows in (("live", live_rows), ("manual", manual_rows))
@@ -346,7 +353,7 @@ def fetch_fred_series(generated_at):
             entry["date"] = latest_date.isoformat()
             entry["source"] = source
             entry["age_days"] = (gen_date - latest_date).days
-            entry["stale"] = entry["age_days"] > FRED_STALE_DAYS
+            entry["stale"] = entry["age_days"] > FRED_STALE_DAYS[source]
 
             target = latest_date - _fdt.timedelta(days=30)
             prior = rows[:-1]

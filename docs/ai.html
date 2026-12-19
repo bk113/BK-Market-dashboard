@@ -435,7 +435,8 @@
       Each run reads the manually downloaded FRED file and tries the live
       FRED endpoint, and shows whichever has the later observation date.
       OAS levels are in bps; all 1M changes are in bp. A series is marked
-      amber when its latest observation is more than 7 days old.
+      amber when its latest observation is more than 7 days old
+      (live source) or more than 35 days old (manual file, refreshed monthly).
     </p>
     <div class="credit-grid" id="fredGrid">
       <div class="credit-cell"><div class="credit-val">—</div><div class="credit-label">Loading…</div></div>

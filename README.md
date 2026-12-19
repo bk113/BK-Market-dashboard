@@ -125,6 +125,6 @@ The AI Pulse credit panel (`docs/ai.html`, written by `scripts/fetch_ai_pulse.py
 
 Once a month, download each series from its FRED page (`https://fred.stlouisfed.org/series/<ID>`, Download → CSV) and save it as `<ID>.csv` in that folder, keeping FRED's header `observation_date,<ID>`. Commit the files.
 
-Each run also tries FRED's live endpoint (3 attempts, 20 s timeout) and uses whichever source has the later observation date. The JSON records which one was used (`source`: `live` or `manual`) and `age_days`. A series is marked stale (amber on the page) when its latest observation is more than 7 days old. All 1M changes are in bp.
+Each run also tries FRED's live endpoint (20 s timeout; up to 3 attempts, retrying only timeouts and HTTP 5xx, not 4xx) and uses whichever source has the later observation date. The JSON records which one was used (`source`: `live` or `manual`) and `age_days`. A series is marked stale (amber on the page) when its latest observation is more than 35 days old if it came from the manual file, or more than 7 days old if it came from the live fetch. All 1M changes are in bp.
 
 `DGS2` and `BAMLH0A0HYM2` are also refreshed daily by `tools/refresh_fred_manual.py`, which only covers the series the Fragility panel uses. The other three are manual only. The Fragility panel builder reads only its own series list, so the extra CSVs don't change `panel_v22_*` or any Fragility output.
