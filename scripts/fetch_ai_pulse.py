@@ -705,12 +705,69 @@ def _closes_with_retry(raw, ticker, attempts=2):
     return closes
 
 
+def _write_json_atomic(path, obj):
+    """Write obj as UTF-8 JSON via a temp file in the same folder + os.replace,
+    so a failed write never leaves a truncated file. allow_nan=False makes a
+    NaN/inf raise instead of producing invalid JSON."""
+    import tempfile
+    folder = os.path.dirname(os.path.abspath(path))
+    fd, tmp = tempfile.mkstemp(dir=folder, prefix=".ai_pulse_", suffix=".json.tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(obj, fh, indent=2, allow_nan=False)
+        os.replace(tmp, path)
+    except Exception:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+
+
+def refresh_fred_only(json_path):
+    """Refresh-only path, used when prices are already captured: load the
+    existing ai_pulse.json, replace ONLY its "fred_credit" key, set
+    "fred_credit_checked_at" to the same UTC timestamp passed to
+    fetch_fred_series(), and write the file back atomically. Every other
+    key (prices, generated_at, as_of, fresh, history, layers, commentary...)
+    is left as loaded. Returns False if the existing file is missing or
+    unreadable (the caller then runs the full refresh); otherwise True. If
+    the write itself fails, the old file is kept and True is still returned."""
+    try:
+        with open(json_path, encoding="utf-8") as f:
+            existing = json.load(f)
+        if not isinstance(existing, dict):
+            raise ValueError("top level is not a JSON object")
+    except Exception as e:
+        print(f"WARNING: could not load {json_path} for FRED-only refresh ({e}) "
+              f"-- running the full refresh instead.")
+        return False
+
+    checked_at = dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    existing["fred_credit"] = fetch_fred_series(checked_at)
+    existing["fred_credit_checked_at"] = checked_at
+    try:
+        _write_json_atomic(json_path, existing)
+    except Exception as e:
+        # Same outcome as the old early exit: existing file kept as it was.
+        print(f"WARNING: FRED-only refresh could not write {json_path} ({e}) "
+              f"-- existing file kept unchanged.")
+        return True
+
+    fc = existing["fred_credit"]
+    stale = [k for k, v in fc.items() if v.get("stale")]
+    summary = ", ".join(f"{k}={v.get('source') or 'none'}@{v.get('date') or '-'}" for k, v in fc.items())
+    print(f"Price data already reflects the most recent NYSE close -- FRED-only refresh: "
+          f"replaced fred_credit in {json_path} (fred_credit_checked_at={checked_at}); "
+          f"all other keys unchanged.")
+    print(f"  FRED: {summary}; stale={stale or 'none'}")
+    return True
+
+
 def main():
     out_path = "docs/data/ai_pulse.json"
 
     if is_already_captured(out_path):
-        print("Price data already reflects the most recent NYSE close — skipping refresh.")
-        sys.exit(0)
+        if refresh_fred_only(out_path):
+            sys.exit(0)
 
     tickers = list(BASKET.keys())
     raw = yf.download(

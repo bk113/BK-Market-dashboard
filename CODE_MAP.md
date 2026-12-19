@@ -2661,7 +2661,7 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-11-13 | §13 corrected against final PR#1 code. `scripts/fetch_ai_pulse.py`: `is_already_captured()` (line 208) now also requires `fresh == true`; `.github/workflows/update-ai-pulse.yml`: `concurrency` group `update-ai-pulse` added (lines 20–25). §13.2 `BASKET` membership, `BENCHMARK_TICKERS` and `ANTHROPIC_MODEL` default corrected; §13.3 `get_latest_nyse_close_date()` (market_close-aware, 21:00 UTC fallback), `build_layers(rows)` signature and `main()` flow (open-bar trim, timestamp formats) corrected; §13.4 contract: added `basket_n_equity_names`, `basket_avg_pairwise_corr_window_days`, `methodology`, fixed `as_of`/`generated_at` formats, `commentary.generated_by` values, layer/constituent/history fields; §13.8 concurrency. `docs/ai.html`: added `fmtGeneratedAt()` (line 701) and `renderFreshness()` (line 710) now shows the generation time as "13 Nov 2026 08:52 UTC" instead of the raw ISO string followed by "UTC" (§13.7). No change to `bk_market_dashboard.py` (still 6850 lines). | Claude Code |
 | 2026-11-13 | PR #2 (`feature/market-pulse-json`), source 6850 → 7287 lines. Added `_last_completed_nyse_session()` (line 6698), `_panel_price_as_of()` (6725), `_market_pulse_is_fresh()` (6732), `export_market_pulse()` (6744) with nested `_write_pulse` (6766), `_jv` (6794), `_has_close` (6846), `_unit` (6855), `_chg` (6860), `_bstat` (6978) → §3.88a–j. Changed: `_build_data_health_strip()` FRED block (lines 3386–3415, discontinued series no longer counted as stale); `build_web_html()` footer price date (lines 3475–3482, 6069); `run_once()` export call (line 7209); `__main__` `--skip-if-fresh` (lines 7268–7275). §3: all 101 existing "Defined at" lines re-checked against the source and 49 corrected (most nested-function lines were stale from before Oct 2026). Outside the main file: `tools/refresh_fred_manual.py` added (§9.5); `build_canonical_panel.py` `FRED_DISCONTINUED` and staleness `status` column (§9.2); `daily_dashboard.yml` crons `17 22 * * 1-5` and `47 22 * * 1-5`, concurrency, FRED refresh step, `fred_manual/*.csv` in git add (§9.6); `README.md` and `docs/data/market_pulse.json` (§9.7). §1, §6 and §8 updated; §5 unchanged (no yfinance call added or changed). §11: calendar-day window anomalies and FRED observations added. Not documented: eight pre-existing nested helpers (`_p` in `compute_fragility_v23`, `_x`/`_y` in `build_web_html` and again in `_build_edge_backtest`, `_fr`/`_fp`/`_fs` in `render_pptx`). | Claude Code |
 | 2026-11-13 | Branch `fix/trading-day-windows`, source 7287 → 7357 lines. Added `_breadth_universe()` (line 403, §3.3b), `_finish_price_panel()` (line 836, §3.12a, code moved out of `download()`), `load_trading_day_panel()` (line 853, §3.12b). `run_once()` now passes the trading-day panel to `compute_metrics()` (line 7178), `compute_fear_greed()` (line 7200) and `export_market_pulse()` (line 7279). `compute_fear_greed()` Breadth (lines 2350–2358) and Strength (lines 2383–2389) count `_breadth_universe()` instruments only and report `n_instruments`; the result gains `n_components`. `export_market_pulse()` uses `_breadth_universe()` and adds `components_used`, `breadth_n_instruments`, `strength_n_instruments`. §3 "Defined at" lines re-checked; inline line numbers in §1, §3.47c, §3.48, §3.88a–j, §3.89, §3.90 and §8 remapped. §5 unchanged. §8: two-panel paragraph. §11: the calendar-day items for `compute_metrics()`, `_historical_dd_percentiles()`, `compute_fear_greed()` and the export removed as fixed; remaining calendar-panel consumers, the footer suffix, the `ffill(limit=5)` comment and the yield ÷10 convention logged. §13: `scripts/fetch_ai_pulse.py` (now 924 lines) `_closes_with_retry()` (line 611) and `basket_missing_tickers`. `README.md` (108 lines) documents the new `fear_greed` fields. | Claude Code |
-| 2026-12-19 | Branch `feature/fred-manual-credit-panel`. §13.4 `fred_credit` row updated for the new fields (`chg_unit`, `source`, `age_days`, source-dependent `stale`, bps/% units). Not updated: §13.2 `FRED_SERIES` / `fetch_fred_series()` descriptions and §13.5 `renderFredCredit` still describe the pre-change behaviour. | Claude Code |
+| 2026-12-19 | Branch `feature/fred-manual-credit-panel`. §13.4 `fred_credit` row updated for the new fields (`chg_unit`, `source`, `age_days`, source-dependent `stale`, bps/% units). Source-dependent `stale` (35 days manual / 7 live) and no live retry on HTTP 4xx. Added `refresh_fred_only()` and `_write_json_atomic()`: when prices are already captured, `main()` now refreshes only `fred_credit` and adds `fred_credit_checked_at` instead of exiting. §13.2 FRED constants, §13.3 FRED functions / `is_already_captured()` / `main()` / `_closes_with_retry()` line, §13.4 `fred_credit_checked_at`, §13.7 `renderFredCredit` updated. `scripts/fetch_ai_pulse.py` now 1050 lines. (§13.5 is `manual_indicators.json`, unchanged; an earlier version of this row cited it in error.) | Claude Code |
 
 ---
 
@@ -2691,12 +2691,18 @@ This section documents the **separate** AI-equity monitoring pipeline that lives
 
 **`LAYER_GROUPS`** (`dict[str, set[str]]`): Maps group heading → set of layer names. Groups: Suppliers (AI Compute, Custom Silicon, Foundry, Memory, Networking, Power/Infra, Data Centre REIT), Builders (Hyperscaler, Cloud Compute, AI Cloud Infra (public)), Products (AI Application, China AI/Low-Cost Models), Credit (Credit—IG, Credit—HY). Controls grouping in `ai.html`'s `renderLayers()`.
 
-**`FRED_SERIES`** (`dict[str, dict]`): Five FRED series fetched via keyless CSV endpoint:
-- `DGS2` → 2Y Treasury yield (%)
-- `BAMLH0A0HYM2` → HY OAS all (bps)
-- `BAMLC0A0CM` → IG OAS (bps)
-- `BAMLH0A3HYC` → HY OAS BB (bps)
-- `BAMLH0A2HYB` → HY OAS BB-B (bps)
+**`FRED_SERIES`** (`dict[str, dict]`, line 119): the five series in the credit panel, each `{label, unit, scale}`. `scale` converts FRED's published unit to the displayed one: the ICE BofA OAS series are published in percent and shown in bps (`scale` 100).
+- `DGS2` → "2Y Treasury yield", `%`, scale 1
+- `BAMLH0A0HYM2` → "HY OAS", `bps`, scale 100
+- `BAMLC0A0CM` → "IG OAS", `bps`, scale 100
+- `BAMLH0A3HYC` → "CCC OAS", `bps`, scale 100
+- `BAMLH0A2HYB` → "Single-B OAS", `bps`, scale 100
+
+**`FRED_MANUAL_DIR`** (line 126): `tools/fragility_migration/fred_manual`, resolved from the script's own location (not the working directory). Holds the manually downloaded `<ID>.csv` files (header `observation_date,<ID>`). The same folder feeds the Fragility panel builder, which reads only the codes in its own `FRED_CODE_TO_NAME` (§9.2), so extra CSVs here do not change `panel_v22_*` or Fragility output.
+
+**`FRED_LIVE_TIMEOUT_S`** = 20, **`FRED_LIVE_ATTEMPTS`** = 3 (lines 130–131): live fredgraph.csv fetch settings.
+
+**`FRED_STALE_DAYS`** (line 134): `{"live": 7, "manual": 35}` — a series is stale when its latest observation is older than this many days, by source. Manual files are refreshed monthly, hence the longer allowance.
 
 **`ANTHROPIC_MODEL`** / **`ANTHROPIC_API_KEY`**: read from environment variables with an empty-string default (no hardcoded model fallback). If either is empty, or the API call fails, `build_synthesis()` uses `_template_synthesis()` and `commentary.generated_by` is `"fallback"`.
 
@@ -2710,20 +2716,36 @@ This section documents the **separate** AI-equity monitoring pipeline that lives
 Returns the date of the most recently completed NYSE session, using the UTC clock. With `pandas_market_calendars` (imported conditionally under the `_HAS_MCal` guard) it walks the last 14 days of the NYSE schedule backwards and returns the first session whose `market_close` is at or before now, so a session that is still open is never counted. If the library is absent or the lookup fails, the fallback treats 21:00 UTC as the close (before 21:00 UTC it steps back one day) and then skips weekends; it does not know US holidays. Used by `is_already_captured()` and by `main()` for bar trimming, `price_as_of_date` and `fresh`.
 
 #### `is_already_captured(json_path: str) → bool`
-Reads existing `ai_pulse.json` and returns `True` only if `fresh` is `true` and `price_as_of_date` equals `get_latest_nyse_close_date()`. Any read or parse error returns `False`. Called at the top of `main()`; if `True`, the script calls `sys.exit(0)` with no file write, so the primary cron, the safety cron and manual dispatches are all idempotent — the safety run is a no-op when the primary already succeeded.
+Reads existing `ai_pulse.json` and returns `True` only if `fresh` is `true` and `price_as_of_date` equals `get_latest_nyse_close_date()`. Any read or parse error returns `False`. Called at the top of `main()`; if `True`, `main()` runs `refresh_fred_only()` (FRED block only, prices untouched) and exits 0, so the primary cron, the safety cron and manual dispatches never redo the price refresh — a safety run after a successful primary only refreshes `fred_credit`.
 
 #### `_closes_with_retry(raw, ticker, attempts=2) → pd.Series`
-Defined at line 611. Returns a ticker's Close series from the batch `yf.download()` result; if the batch has fewer than 60 closes for it, re-downloads that ticker alone (`threads=False`) up to `attempts` times. Added after the 2026-11-13 run dropped MRVL with yfinance's transient `OperationalError('database is locked')` during the threaded batch download. Returns the short or empty series if every retry fails; never raises.
+Defined at line 680. Returns a ticker's Close series from the batch `yf.download()` result; if the batch has fewer than 60 closes for it, re-downloads that ticker alone (`threads=False`) up to `attempts` times. Added after the 2026-11-13 run dropped MRVL with yfinance's transient `OperationalError('database is locked')` during the threaded batch download. Returns the short or empty series if every retry fails; never raises.
 
-#### `fetch_fred_series() → dict[str, dict]`
-Fetches each series in `FRED_SERIES` from `https://fred.stlouisfed.org/graph/fredgraph.csv?id=<id>` (no API key required). Parses the CSV response in memory (`csv.reader` over `io.StringIO`). For each series:
-- Takes the final non-empty row as the latest value
-- Finds the row with date closest to 30 calendar days before the latest, within ±10 calendar days (from the same already-fetched row list — no second request)
-- Emits `value_1m_ago` and `chg_1m` (absolute change in the series' own unit)
-- If 1m-ago row cannot be found (sparse history, holiday gaps), `chg_1m` is `null`
-- Per-series failure is non-fatal: sets `stale: true`, `value: null`, `chg_1m: null` and continues
+#### `_parse_fred_csv(text) → list[tuple[date, float]]`
+Line 242. Parses a FRED two-column CSV (`observation_date,<ID>` or `DATE,<ID>`) into `(date, value)` pairs sorted by date. Skips the header, blank rows, `.` (FRED's missing marker) and unparseable rows.
 
-Output per series: `{label, unit, value, date, value_1m_ago, chg_1m, stale}`.
+#### `_read_fred_manual(series_id) → list | None`
+Line 259. Rows from `FRED_MANUAL_DIR/<ID>.csv` via `_parse_fred_csv()`, or `None` if the file does not exist.
+
+#### `_fetch_fred_live(series_id) → list`
+Line 268. Rows from `https://fred.stlouisfed.org/graph/fredgraph.csv?id=<id>` (no API key), `FRED_LIVE_TIMEOUT_S` per attempt. Retries only timeouts and HTTP 5xx, up to `FRED_LIVE_ATTEMPTS` attempts with a 2 s / 4 s pause; an HTTP 4xx (e.g. the 403s FRED returns to CI and to this machine), a connection error, or a response with no numeric rows raises at once.
+
+#### `fetch_fred_series(generated_at: str) → dict[str, dict]`
+Line 296; called from `main()` (line 940) and `refresh_fred_only()`. `generated_at` is a UTC timestamp `%Y-%m-%dT%H:%M:%SZ`. For each series in `FRED_SERIES`:
+- Reads the manual CSV (`_read_fred_manual()`; a missing file is skipped with a printed note) and tries the live fetch (`_fetch_fred_live()`; a failure is printed as a WARNING)
+- Uses whichever source has the later last observation date (live wins a tie); `value`, `value_1m_ago` and `chg_1m` all come from that one series
+- `value` / `value_1m_ago` are multiplied by the series' `scale` (OAS → bps); `value_1m_ago` is the observation closest to 30 calendar days before the latest, within ±10 days, else `null` (and `chg_1m` `null`)
+- `chg_1m` = (latest − 1m-ago) × 100 in the source's percent unit, i.e. basis points for all five series; `chg_unit` is always `"bp"`
+- `age_days` = days from the latest observation to the date of `generated_at`; `stale` = `age_days > FRED_STALE_DAYS[source]`
+- No data from either source: `value`, `date`, `value_1m_ago`, `chg_1m`, `source`, `age_days` are `null` and `stale` is `true`. Never raises.
+
+Output per series: `{label, unit, value, date, value_1m_ago, chg_1m, chg_unit, source, age_days, stale}` (see §13.4).
+
+#### `_write_json_atomic(path, obj)`
+Line 708. Writes `obj` as UTF-8 JSON (`indent=2`, `allow_nan=False`) to a temp file in the same folder, then `os.replace()` onto `path`; the temp file is removed if anything fails. Used by `refresh_fred_only()` only — the full run still writes with a plain `open(..., "w")`.
+
+#### `refresh_fred_only(json_path) → bool`
+Line 725. Refresh-only path used when `is_already_captured()` is `True`. Loads the existing `ai_pulse.json`, replaces only its `fred_credit` key with `fetch_fred_series(<now UTC>)`, sets top-level `fred_credit_checked_at` to that same timestamp (appended as the last key; the other keys keep their order), and writes via `_write_json_atomic()`. Prices, `generated_at`, `as_of`, `fresh`, `history`, `layers`, `commentary` and every other key are written back exactly as loaded. Prints what it replaced and a one-line per-series source/date summary. Returns `False` if the file is missing, not valid JSON, or not a JSON object (`main()` then runs the full refresh); otherwise `True`. If the write fails, the old file is kept, a WARNING is printed and it still returns `True`.
 
 #### `_layer_group(layer_name: str) → str`
 Looks up `layer_name` in `LAYER_GROUPS` values; returns the matching group key ("Suppliers", "Builders", "Products", "Credit") or `"Other"` if not found.
@@ -2733,14 +2755,14 @@ Builds the `layers` array in the output JSON, in `BASKET` insertion order. Each 
 
 #### `main()`
 Entry point. Flow:
-1. `is_already_captured()` → `sys.exit(0)` if the file is already fresh for the last completed session
+1. `is_already_captured()` → if the file is already fresh for the last completed session, `refresh_fred_only()`; if that returns `True`, `sys.exit(0)`. If it returns `False` (file missing/unreadable), continue with the full run below
 2. Fetch the basket via `yf.download()`; compute `latest_nyse = get_latest_nyse_close_date()` once
 3. Per ticker: get closes via `_closes_with_retry()`; drop any bar dated after `latest_nyse` (`closes.loc[:str(latest_nyse)]`) so an unfinished session never enters a calculation; a name with fewer than 60 closes is skipped, printed as a WARNING and added to `missing_tickers`; otherwise build the constituent row
 4. Basket aggregates, `fetch_benchmarks()`, `build_layers()`, then `build_synthesis()` (Anthropic API; falls back to `_template_synthesis()`)
 5. `price_as_of_date` = last trimmed close date of the first usable ticker (else `latest_nyse`); `fresh = (price_as_of_date == str(latest_nyse))`
 6. `generated_at` = `utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")`; `as_of` = `utcnow().strftime("%Y-%m-%d %H:%M UTC")`
 7. `build_history()` appends today's entry keyed on `price_as_of_date`
-8. `fetch_fred_series()` → `fred_credit`
+8. `fetch_fred_series(generated_at)` → `fred_credit` (the full run does not write `fred_credit_checked_at`)
 9. Build output dict and write `docs/data/ai_pulse.json`
 
 ---
@@ -2758,6 +2780,7 @@ Top-level fields:
 | `basket_missing_tickers` | list[str] | Basket tickers dropped from this run because fewer than 60 closes were available after retries; empty in a normal run. Added Nov 2026. |
 | `fresh` | bool | `true` if `price_as_of_date == get_latest_nyse_close_date()`. Added PR#1. |
 | `fred_credit` | dict | Keyed by FRED series ID (`DGS2`, `BAMLH0A0HYM2`, `BAMLC0A0CM`, `BAMLH0A3HYC`, `BAMLH0A2HYB`); each value: `{label, unit, value, date, value_1m_ago, chg_1m, chg_unit, source, age_days, stale}`. `label`: "2Y Treasury yield", "HY OAS", "IG OAS", "CCC OAS", "Single-B OAS". `unit` is the unit of `value` and `value_1m_ago`: `"%"` for DGS2, `"bps"` for the four OAS series (FRED publishes them in percent; converted x100). `date`: ISO date of the latest observation. `chg_1m`: latest minus the observation closest to 30 calendar days earlier (within ±10 days, else null), always in basis points; `chg_unit` is always `"bp"`. `source`: `"live"` (fredgraph.csv) or `"manual"` (`tools/fragility_migration/fred_manual/<ID>.csv`), whichever has the later observation date (live on a tie); null if neither had data. `age_days`: days from `date` to the date of `generated_at`; null if no data. `stale`: true if `age_days` > 35 for `manual` or > 7 for `live`, or if neither source had data (then `value`, `date` and `chg_1m` are null). Added PR#1; `chg_unit`, `source`, `age_days`, bps conversion and source-dependent `stale` added Dec 2026 (`feature/fred-manual-credit-panel`). |
+| `fred_credit_checked_at` | str | UTC timestamp (`YYYY-MM-DDTHH:MM:SSZ`) of the last FRED-only refresh by `refresh_fred_only()`; equals the `generated_at` passed to `fetch_fred_series()`, so `age_days` is measured from it. Present only after a refresh-only run; the full run does not write it, so a file written by a full run has no such key and `fred_credit` dates from `generated_at`. Added Dec 2026. |
 | `layers` | list | Each layer: `{name, layer_group, funding_profile, tickers, n_names, avg_chg_1d, avg_chg_1m, avg_chg_3m, avg_vol_21d_ann, breadth_above_50dma_pct, blurb}`. `layer_group` and `funding_profile` added PR#1. |
 | `constituents` | list | Per-ticker, sorted by layer: `{ticker, layer, etf, currency, non_us_session, last, chg_1d, chg_1m, chg_3m, vol_21d_ann, above_50dma, drawdown_90d, pe_ttm, pe_fwd, ev_ebitda, beta, market_cap}`. |
 | `benchmarks` | dict | `basket_avg` row + `etfs` list (SOXX, IGV, QQQ). |
@@ -2798,7 +2821,7 @@ Reads `data.fresh`, `data.price_as_of_date` and `data.generated_at`. Shows a gre
 Formats the ISO `generated_at` value as `D Mon YYYY HH:MM UTC` using UTC getters; returns the input unchanged if it does not parse. Used only by `renderFreshness()`.
 
 #### `renderFredCredit(fredCredit)`
-Renders the FRED credit grid (#fredGrid). Each cell shows value, unit, `chg_1m` delta badge (colour-coded up/down), date. Stale series show "—" and a "stale" label. `chg_1m` badge only shown when non-null.
+Renders the FRED credit grid (#fredGrid), one cell per series in JSON order (series ID as the cell's `title` tooltip). Each cell shows: the value (`toFixed(0)` + "bps" for `unit` `bps`, `toFixed(2)` + "%" otherwise; "—" if `value` is null); directly beneath it the observation date as `DD Mon YYYY` in bold (`.credit-obs-date`) followed by `· live` / `· manual` (`.credit-src`), or "no data"; the label; the `chg_1m` badge as `±N bp 1M` (`chg_unit`, colour-coded up/down; only when non-null); and, when `stale`, an amber note "stale — N days old" or "stale — no data from FRED or manual file". Stale cells get class `is-stale` (amber left border and tint from `--amber-border` / `--amber-bg`, date text in `--amber`). If `fred_credit` is empty the grid shows "Credit data unavailable this run." Does not read `fred_credit_checked_at`.
 
 #### `renderLayers(data)`
 Groups layers under GROUP_ORDER = ['Suppliers', 'Builders', 'Products', 'Credit'] using `layer.layer_group`. Funding badge (debt-funded / cash-funded) shown for Builders group. Breadth/vol/return mini-stats line above each table. Per-name columns: Ticker, ETF, Last, 1D, 1M, 3M, Vol (21D ann.), 90D DD, P/E (ttm), Beta.
