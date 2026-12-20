@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-20 (workflow git add split)
+Last updated: 2026-12-20 (Data Health clip label)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -11,15 +11,20 @@ Last updated: 2026-12-20 (workflow git add split)
   prices are already captured.
 - PR #5 `chore/claude-md`: CLAUDE.md and PROJECT_STATE.md.
 - PR #6 `chore/archive-gitignore`: ignore local report outputs, regression dumps and backups.
+- PR #7 `fix/workflow-git-add-split`: one `git add` per path in the daily_dashboard commit step.
 
 ## Open
-- fix/workflow-git-add-split (until merged)
+- fix/data-health-clip-label (until merged)
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
 - `docs/data/manual_indicators.json`: all values are null.
 - Breadth history has no marker for the basket change from 25 to 27 equity names.
 - `CODE_MAP.md` §13.x needs a review against the current code.
+- Layer 1 winsorization is OFF since 2026-10-12: build_canonical_panel.py:443 overwrites
+  winsorization_report.csv with an empty table every run; _load_winsor_bounds() treats <10 bytes
+  as missing; ClipLog.flush() and refresh_winsor_bounds() are never called. Needs BK go-ahead +
+  before/after Fragility regression.
 - Archived 2026-12-19 to C:\Users\bhave\Python trial\_archive_2026-12-19\ (outside the repo);
   refresh_volumes_cache.py still untracked, decision pending.
 

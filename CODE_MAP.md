@@ -1298,8 +1298,8 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 
 - **Signature:** `def _build_data_health_strip(data_dir: str) -> str:`
 - **Defined at:** line 3384
-- **Called from:** `build_web_html()` (line 3556, stored as `_health_strip`, injected between the tabs `</div>` and the first tab `<div>` in the return string)
-- **Purpose:** Read-only function that builds the Data Health strip HTML rendered above all tabs; surfaces five signals: last-run timestamp (from `clip_log.csv` or `panel_v22_prices.csv` mtime), clip/winsorization count (from `clip_log.csv`), FRED staleness summary (from `fred_staleness_report.csv`; rows whose `status` starts with "discontinued" are listed as "(+N discontinued)" and are not counted as stale, lines 3457–3484), excluded-instrument count (`_PANEL_EXCLUDE_UNTIL_VALIDATED`), and a mandatory partial-coverage disclaimer. No side effects; file reads only.
+- **Called from:** `build_web_html()` (line 3562, stored as `_health_strip`, injected between the tabs `</div>` and the first tab `<div>` in the return string)
+- **Purpose:** Read-only function that builds the Data Health strip HTML rendered above all tabs; surfaces five signals: last-run timestamp (from `clip_log.csv` or `panel_v22_prices.csv` mtime), clip/winsorization count (from `clip_log.csv`; when the log is missing, empty or unreadable, `clip_log_valid` is False and the cell shows a grey "clip log: not recorded" with a tooltip instead of a green "0 clipped", lines 3448–3458 — no pipeline code writes `clip_log.csv` today, see §11), FRED staleness summary (from `fred_staleness_report.csv`; rows whose `status` starts with "discontinued" are listed as "(+N discontinued)" and are not counted as stale, lines 3463–3490), excluded-instrument count (`_PANEL_EXCLUDE_UNTIL_VALIDATED`), and a mandatory partial-coverage disclaimer. No side effects; file reads only.
 - **Produces:** a `<div>` HTML string with five inline status cells and hover tooltips
 - **LLM calls:** no
 - **yfinance calls:** no
@@ -1316,7 +1316,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.48 build_web_html()
 
 - **Signature:** `def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.DataFrame = None, regime_data: dict = None, fg_data: dict = None, frag_trend: dict = None, ai_commentary: dict = None, backtest_data: dict = None, headlines_data: list = None) -> str:`
-- **Defined at:** line 3540
+- **Defined at:** line 3546
 - **Called from:** `run_once()`
 - **Purpose:** The master HTML rendering function; assembles the entire nine-tab web page (Intel, Performance, Risk, Fragility, Analysis, Regime, Edge, About, Research) plus the Data Health strip above all tabs as a single HTML string.
 - **Produces:** complete HTML document (written to `docs/index.html` by `run_once()`); calls `_build_data_health_strip(_v23_data_dir())` at line 3556; the page footer (line 6138) shows "Prices to US close YYYY-MM-DD" from `_panel_price_as_of()` on rows up to `_last_completed_nyse_session()` (lines 3544–3551), with "(plus intraday YYYY-MM-DD)" appended when the panel has later rows
@@ -1335,7 +1335,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.49 _rc() (nested inside build_web_html)
 
 - **Signature:** `def _rc(v, fmt="ret"):`
-- **Defined at:** line 3592 (nested inside `build_web_html`)
+- **Defined at:** line 3598 (nested inside `build_web_html`)
 - **Called from:** Performance, Risk tab row building inside `build_web_html`
 - **Purpose:** Builds a colored `<td>` cell for return, vol, drawdown, or Sharpe values.
 - **Produces:** HTML `<td>` string
@@ -1354,7 +1354,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.50 _sig() (nested inside build_web_html)
 
 - **Signature:** `def _sig(rl, rc_col):`
-- **Defined at:** line 3608 (nested inside `build_web_html`)
+- **Defined at:** line 3614 (nested inside `build_web_html`)
 - **Called from:** Performance and Risk tab row building inside `build_web_html`
 - **Purpose:** Builds the RAG signal `<td>` cell with colored dot and label.
 - **Produces:** HTML `<td>` string
@@ -1373,7 +1373,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.51 _srow() (nested inside build_web_html)
 
 - **Signature:** `def _srow(sec, cs=14):`
-- **Defined at:** line 3614 (nested inside `build_web_html`)
+- **Defined at:** line 3620 (nested inside `build_web_html`)
 - **Called from:** Not directly used in the main render path (accordion variant `_srow_acc` is used instead)
 - **Purpose:** Builds a flat section-header `<tr>` row (non-accordion variant).
 - **Produces:** HTML `<tr>` string
@@ -1390,7 +1390,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.52 _srow_acc() (nested inside build_web_html)
 
 - **Signature:** `def _srow_acc(sec, tab_prefix, summary, count, cs=14, first=False):`
-- **Defined at:** line 3617 (nested inside `build_web_html`)
+- **Defined at:** line 3623 (nested inside `build_web_html`)
 - **Called from:** Performance, Risk, and Fragility tab row building inside `build_web_html`
 - **Purpose:** Builds the accordion-header `<tbody>` + `<tr>` for a section divider including summary stats and instrument count.
 - **Produces:** HTML `<tbody><tr>` string
@@ -1409,7 +1409,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.53 _acc_controls() (nested inside build_web_html)
 
 - **Signature:** `def _acc_controls(tab_prefix):`
-- **Defined at:** line 3634 (nested inside `build_web_html`)
+- **Defined at:** line 3640 (nested inside `build_web_html`)
 - **Called from:** Performance, Risk, Fragility tab assembly inside `build_web_html`
 - **Purpose:** Renders the "Expand All" / "Collapse All" button bar for a tab's accordion.
 - **Produces:** HTML `<div>` string with two buttons
@@ -1428,7 +1428,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.54 _bar() (nested inside build_web_html)
 
 - **Signature:** `def _bar(nm, val, mx, color):`
-- **Defined at:** line 3640 (nested inside `build_web_html`)
+- **Defined at:** line 3646 (nested inside `build_web_html`)
 - **Called from:** Performance tab Top 5 Gainers/Losers bars inside `build_web_html`
 - **Purpose:** Renders a single horizontal bar for the Top 5 Gainers/Losers panels with proportional scaling.
 - **Produces:** HTML `<div>` string representing one bar row
@@ -1447,7 +1447,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.55 _sparkline() (nested inside build_web_html)
 
 - **Signature:** `def _sparkline(spark_data, width=80, height=24):`
-- **Defined at:** line 3681 (nested inside `build_web_html`)
+- **Defined at:** line 3687 (nested inside `build_web_html`)
 - **Called from:** Performance tab row building inside `build_web_html`
 - **Purpose:** Generates an inline SVG sparkline from 20-day normalised return data; returns an HTML `<td>` containing the SVG.
 - **Produces:** HTML `<td>` with embedded SVG
@@ -1466,7 +1466,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.56 _varrow() (nested inside build_web_html)
 
 - **Signature:** `def _varrow(now_v, ago_v):`
-- **Defined at:** line 3777 (nested inside `build_web_html`)
+- **Defined at:** line 3783 (nested inside `build_web_html`)
 - **Called from:** Risk tab row building inside `build_web_html`
 - **Purpose:** Returns (CSS class, arrow HTML entity, percentage string) for the vol change column in the Risk tab.
 - **Produces:** tuple used to build Risk tab table cells
@@ -1485,7 +1485,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.57 _arc() (nested inside build_web_html, Fragility tab)
 
 - **Signature:** `def _arc(deg,r=75,cx=100,cy=100):`
-- **Defined at:** line 3967 (nested inside `build_web_html`)
+- **Defined at:** line 3973 (nested inside `build_web_html`)
 - **Called from:** `build_web_html()` for fragility gauge SVG construction
 - **Purpose:** Converts a degree value to SVG arc (x, y) coordinates for the semicircular fragility gauge.
 - **Produces:** (x, y) coordinate tuple for SVG path
@@ -1503,7 +1503,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.58 _build_edge_backtest() (nested inside build_web_html)
 
 - **Signature:** `def _build_edge_backtest(bt):`
-- **Defined at:** line 4100 (nested inside `build_web_html`)
+- **Defined at:** line 4106 (nested inside `build_web_html`)
 - **Called from:** `build_web_html()` Edge tab assembly (line 4797)
 - **Purpose:** Builds the full backtest section HTML for the Edge tab including SVG chart, stats table, methodology disclosure, regime weights table, and monthly returns grid.
 - **Produces:** HTML string for the Edge tab backtest panel
@@ -1522,7 +1522,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.59 _build_monthly_returns_grid() (nested inside build_web_html)
 
 - **Signature:** `def _build_monthly_returns_grid(daily_bk_series):`
-- **Defined at:** line 4246 (nested inside `build_web_html`)
+- **Defined at:** line 4252 (nested inside `build_web_html`)
 - **Called from:** `_build_edge_backtest()` at line 3430
 - **Purpose:** Builds the monthly returns heatmap table for the backtest section of the Edge tab.
 - **Produces:** HTML string with a colour-coded year × month returns table
@@ -1541,7 +1541,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.60 _build_rsr() (nested inside build_web_html)
 
 - **Signature:** `def _build_rsr(df_in):`
-- **Defined at:** line 4307 (nested inside `build_web_html`)
+- **Defined at:** line 4313 (nested inside `build_web_html`)
 - **Called from:** not called in the main render path (function is defined but the PCA placeholder has replaced it per the `_pca_placeholder` comment at line 3551)
 - **Purpose:** Builds the Relative Strength Rankings grid sorted by 1-month return within each asset class.
 - **Produces:** HTML string with a grid of per-section ranking cards
@@ -1560,7 +1560,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.61 _build_heatmap() (nested inside build_web_html)
 
 - **Signature:** `def _build_heatmap(prices_df):`
-- **Defined at:** line 4404 (nested inside `build_web_html`)
+- **Defined at:** line 4410 (nested inside `build_web_html`)
 - **Called from:** `build_web_html()` at line 3615
 - **Purpose:** Computes the 60-day rolling Pearson correlation matrix for the 20 heatmap tickers.
 - **Produces:** (corr_df, tickers_list) tuple; no direct HTML
@@ -1579,7 +1579,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.62 _corr_cell_style() (nested inside build_web_html)
 
 - **Signature:** `def _corr_cell_style(v):`
-- **Defined at:** line 4412 (nested inside `build_web_html`)
+- **Defined at:** line 4418 (nested inside `build_web_html`)
 - **Called from:** `build_web_html()` during heatmap SVG cell rendering
 - **Purpose:** Returns (bg_color, text_color, display_string) for a correlation value using a red/white/blue diverging scale.
 - **Produces:** tuple for SVG rect and text elements
@@ -1615,7 +1615,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.64 _factor_bars() (nested inside build_web_html)
 
 - **Signature:** `def _factor_bars(tk: str) -> str:`
-- **Defined at:** line 5289 (nested inside `build_web_html`)
+- **Defined at:** line 5295 (nested inside `build_web_html`)
 - **Called from:** `build_web_html()` Intel tab INCREASE card rendering
 - **Purpose:** Builds inline factor decomposition bars (Mom, Frag Inv, Fit, Signal, Vol) for a single ticker's BK Opp Score card.
 - **Produces:** HTML `<div>` string with five stacked bar rows
@@ -1634,7 +1634,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.65 _pillar_bars() (nested inside build_web_html)
 
 - **Signature:** `def _pillar_bars(row) -> str:`
-- **Defined at:** line 5335 (nested inside `build_web_html`)
+- **Defined at:** line 5341 (nested inside `build_web_html`)
 - **Called from:** `build_web_html()` Intel tab TOP RISKS card rendering
 - **Purpose:** Builds inline fragility pillar decomposition bars (DD, CVaR, Contagion, Vol, Trend, Liq) for a risk instrument card.
 - **Produces:** HTML `<div>` string with six stacked pillar bar rows
@@ -1653,7 +1653,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.66 send_email()
 
 - **Signature:** `def send_email(html_body: str) -> bool:`
-- **Defined at:** line 6187
+- **Defined at:** line 6193
 - **Called from:** `run_once()` (when `send_email_flag=True`)
 - **Purpose:** Sends the HTML email brief via Gmail SMTP SSL using the configured credentials.
 - **Produces:** no HTML output; sends email and returns True/False
@@ -1672,7 +1672,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.67 render_pptx()
 
 - **Signature:** `def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str) -> str:`
-- **Defined at:** line 6216
+- **Defined at:** line 6222
 - **Called from:** `run_once()` (when `pptx_flag=True`)
 - **Purpose:** Renders a multi-slide PowerPoint deck with cover, returns tables, risk scatter, and YTD performance charts; saves to disk and returns path.
 - **Produces:** PPTX file on disk (not HTML)
@@ -1691,7 +1691,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.68 _rgb() (nested inside render_pptx)
 
 - **Signature:** `def _rgb(h: str) -> RGBColor:`
-- **Defined at:** line 6234 (nested inside `render_pptx`)
+- **Defined at:** line 6240 (nested inside `render_pptx`)
 - **Called from:** various PPTX helper functions inside `render_pptx`
 - **Purpose:** Converts a hex color string to a python-pptx RGBColor object.
 - **Produces:** RGBColor object
@@ -1709,7 +1709,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.69 _set_bg() (nested inside render_pptx)
 
 - **Signature:** `def _set_bg(slide, h: str):`
-- **Defined at:** line 6238 (nested inside `render_pptx`)
+- **Defined at:** line 6244 (nested inside `render_pptx`)
 - **Called from:** slide construction inside `render_pptx`
 - **Purpose:** Sets the slide background to a solid hex color.
 - **Produces:** modifies slide object in-place
@@ -1728,7 +1728,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.70 _rect() (nested inside render_pptx)
 
 - **Signature:** `def _rect(slide, l, t, w, h, fill_h: str):`
-- **Defined at:** line 6243 (nested inside `render_pptx`)
+- **Defined at:** line 6249 (nested inside `render_pptx`)
 - **Called from:** slide construction inside `render_pptx`
 - **Purpose:** Adds a filled rectangle shape to a PPTX slide.
 - **Produces:** shape object added to slide
@@ -1747,7 +1747,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.71 _txbox() (nested inside render_pptx)
 
 - **Signature:** `def _txbox(slide, text, l, t, w, h, size=14, bold=False, color="e6edf3", align=PP_ALIGN.LEFT, italic=False):`
-- **Defined at:** line 6250 (nested inside `render_pptx`)
+- **Defined at:** line 6256 (nested inside `render_pptx`)
 - **Called from:** slide construction inside `render_pptx`
 - **Purpose:** Adds a styled text box to a PPTX slide.
 - **Produces:** shape added to slide
@@ -1766,7 +1766,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.72 _set_cell() (nested inside render_pptx)
 
 - **Signature:** `def _set_cell(cell, text, bg_h="0d1117", fg_h="e6edf3", size=10, bold=False, align=PP_ALIGN.CENTER):`
-- **Defined at:** line 6266 (nested inside `render_pptx`)
+- **Defined at:** line 6272 (nested inside `render_pptx`)
 - **Called from:** `_add_grouped_table()`, `_render_page()` inside `render_pptx`
 - **Purpose:** Sets text, background color, font size/weight/color, and alignment on a PPTX table cell.
 - **Produces:** modifies cell in-place
@@ -1785,7 +1785,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.73 _cc_ret() (nested inside render_pptx)
 
 - **Signature:** `def _cc_ret(v):`
-- **Defined at:** line 6291 (nested inside `render_pptx`)
+- **Defined at:** line 6297 (nested inside `render_pptx`)
 - **Called from:** column definition lambdas inside `render_pptx`
 - **Purpose:** Returns (bg_hex, fg_hex) tuple for a return value in the PPTX table.
 - **Produces:** color pair tuple
@@ -1804,7 +1804,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.74 _cc_vol() (nested inside render_pptx)
 
 - **Signature:** `def _cc_vol(v):`
-- **Defined at:** line 6301 (nested inside `render_pptx`)
+- **Defined at:** line 6307 (nested inside `render_pptx`)
 - **Called from:** column definition lambdas inside `render_pptx`
 - **Purpose:** Returns (bg_hex, fg_hex) tuple for a volatility value in the PPTX table.
 - **Produces:** color pair tuple
@@ -1823,7 +1823,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.75 _cc_dd() (nested inside render_pptx)
 
 - **Signature:** `def _cc_dd(v):`
-- **Defined at:** line 6308 (nested inside `render_pptx`)
+- **Defined at:** line 6314 (nested inside `render_pptx`)
 - **Called from:** column definition lambdas inside `render_pptx`
 - **Purpose:** Returns (bg_hex, fg_hex) tuple for a drawdown value in the PPTX table.
 - **Produces:** color pair tuple
@@ -1842,7 +1842,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.76 _cc_sharpe() (nested inside render_pptx)
 
 - **Signature:** `def _cc_sharpe(v):`
-- **Defined at:** line 6315 (nested inside `render_pptx`)
+- **Defined at:** line 6321 (nested inside `render_pptx`)
 - **Called from:** column definition lambdas inside `render_pptx`
 - **Purpose:** Returns (bg_hex, fg_hex) tuple for a Sharpe ratio in the PPTX table.
 - **Produces:** color pair tuple
@@ -1861,7 +1861,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.77 _cc_rag() (nested inside render_pptx)
 
 - **Signature:** `def _cc_rag(label):`
-- **Defined at:** line 6321 (nested inside `render_pptx`)
+- **Defined at:** line 6327 (nested inside `render_pptx`)
 - **Called from:** column definition lambdas inside `render_pptx`
 - **Purpose:** Returns (bg_hex, fg_hex) tuple for a RAG signal label in the PPTX table.
 - **Produces:** color pair tuple
@@ -1899,7 +1899,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.79 _sparkline_img() (nested inside render_pptx)
 
 - **Signature:** `def _sparkline_img(spark: list, rag_label: str, w_in=1.0, h_in=0.28) -> BytesIO | None:`
-- **Defined at:** line 6333 (nested inside `render_pptx`)
+- **Defined at:** line 6339 (nested inside `render_pptx`)
 - **Called from:** `_render_page()` inside `_add_grouped_table()` for the Trend column
 - **Purpose:** Renders a tiny sparkline as a PNG BytesIO buffer for embedding in a PPTX table cell.
 - **Produces:** BytesIO PNG or None
@@ -1918,7 +1918,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.80 _slide_header() (nested inside render_pptx)
 
 - **Signature:** `def _slide_header(slide, title, subtitle):`
-- **Defined at:** line 6368 (nested inside `render_pptx`)
+- **Defined at:** line 6374 (nested inside `render_pptx`)
 - **Called from:** slide creation inside `render_pptx` and `_add_grouped_table()`
 - **Purpose:** Adds the standard BK dashboard slide header (blue accent bar, title text box, subtitle, timestamp) to a PPTX slide.
 - **Produces:** shapes added to slide
@@ -1937,7 +1937,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.81 _ytd_chart_img() (nested inside render_pptx)
 
 - **Signature:** `def _ytd_chart_img(ytd_slice: pd.DataFrame) -> BytesIO:`
-- **Defined at:** line 6379 (nested inside `render_pptx`)
+- **Defined at:** line 6385 (nested inside `render_pptx`)
 - **Called from:** `render_pptx()` YTD performance slides
 - **Purpose:** Renders a horizontal bar chart of YTD returns for a subset of instruments as a PNG BytesIO.
 - **Produces:** BytesIO PNG
@@ -1956,7 +1956,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.82 _risk_scatter_img() (nested inside render_pptx)
 
 - **Signature:** `def _risk_scatter_img():`
-- **Defined at:** line 6406 (nested inside `render_pptx`)
+- **Defined at:** line 6412 (nested inside `render_pptx`)
 - **Called from:** `render_pptx()` Risk Snapshot slide
 - **Purpose:** Renders a vol-vs-Sharpe scatter plot with bubble size proportional to max drawdown as a PNG BytesIO.
 - **Produces:** BytesIO PNG
@@ -1975,7 +1975,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.83 _add_grouped_table() (nested inside render_pptx)
 
 - **Signature:** `def _add_grouped_table(slide, sec_keys, col_defs, spark_col_idx=None, slide_title="", slide_subtitle="", rows_per_slide=10):`
-- **Defined at:** line 6459 (nested inside `render_pptx`)
+- **Defined at:** line 6465 (nested inside `render_pptx`)
 - **Called from:** `render_pptx()` for Equities and FI/CMD slides
 - **Purpose:** Builds a paginated PPTX table with section headers, data rows, and optional sparkline images at 10 rows per slide, auto-creating overflow slides.
 - **Produces:** table shapes added to slides
@@ -1994,7 +1994,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.84 _render_page() (nested inside _add_grouped_table)
 
 - **Signature:** `def _render_page(sl, page_specs, page_num):`
-- **Defined at:** line 6504 (nested inside `_add_grouped_table`)
+- **Defined at:** line 6510 (nested inside `_add_grouped_table`)
 - **Called from:** `_add_grouped_table()` for each page
 - **Purpose:** Renders one page of the paginated PPTX table including column headers, section headers, data cells, and optional sparkline images.
 - **Produces:** table and picture shapes added to slide
@@ -2013,7 +2013,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.85 _fv() (nested inside render_pptx)
 
 - **Signature:** `def _fv(v):`
-- **Defined at:** line 6639 (nested inside `render_pptx`, after slide 1)
+- **Defined at:** line 6645 (nested inside `render_pptx`, after slide 1)
 - **Called from:** column definition lambdas inside `render_pptx`
 - **Purpose:** Formats vol as unsigned `XX.X%` string.
 - **Produces:** formatted string
@@ -2030,7 +2030,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.86 _cc_vol_chg() (nested inside render_pptx)
 
 - **Signature:** `def _cc_vol_chg(now, ago):`
-- **Defined at:** line 6643 (nested inside `render_pptx`)
+- **Defined at:** line 6649 (nested inside `render_pptx`)
 - **Called from:** column definition lambda inside `render_pptx`
 - **Purpose:** Returns (bg_hex, fg_hex) for the vol change arrow cell — red if vol rose, green if fell.
 - **Produces:** color pair tuple
@@ -2048,7 +2048,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.87 _vol_chg_str() (nested inside render_pptx)
 
 - **Signature:** `def _vol_chg_str(now, ago):`
-- **Defined at:** line 6648 (nested inside `render_pptx`)
+- **Defined at:** line 6654 (nested inside `render_pptx`)
 - **Called from:** column definition lambda inside `render_pptx`
 - **Purpose:** Formats the vol now + direction arrow as a display string.
 - **Produces:** formatted string
@@ -2067,7 +2067,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.88 _now_sgt()
 
 - **Signature:** `def _now_sgt() -> str:`
-- **Defined at:** line 6759
+- **Defined at:** line 6765
 - **Called from:** `run_once()`, `run_scheduler()`
 - **Purpose:** Returns the current Singapore time as a formatted HH:MM:SS SGT string.
 - **Produces:** formatted timestamp string; no HTML output
@@ -2084,7 +2084,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.88a _last_completed_nyse_session()
 
 - **Signature:** `def _last_completed_nyse_session(now_utc=None):`
-- **Defined at:** line 6767
+- **Defined at:** line 6773
 - **Called from:** `_market_pulse_is_fresh()`, `export_market_pulse()` (line 6877), `build_web_html()` (line 3546)
 - **Purpose:** Returns the date of the latest NYSE session whose `market_close` is at or before now (UTC), so an open session is never counted. Uses `pandas_market_calendars` when importable; otherwise a weekday fallback that treats 21:00 UTC as the close and does not know US holidays.
 - **Produces:** `datetime.date`; no HTML output
@@ -2102,7 +2102,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.88b _panel_price_as_of()
 
 - **Signature:** `def _panel_price_as_of(prices: pd.DataFrame):`
-- **Defined at:** line 6794
+- **Defined at:** line 6800
 - **Called from:** `build_web_html()` (line 3547, footer), `export_market_pulse()` (line 6910, fallback only)
 - **Purpose:** Returns the latest index date on which at least half of the panel's columns are non-NaN; falls back to the last index value.
 - **Produces:** `pd.Timestamp`; no HTML output
@@ -2120,7 +2120,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.88c _market_pulse_is_fresh()
 
 - **Signature:** `def _market_pulse_is_fresh() -> bool:`
-- **Defined at:** line 6801
+- **Defined at:** line 6807
 - **Called from:** `__main__` block (line 7343) when `--skip-if-fresh` is passed
 - **Purpose:** Returns True if `docs/data/market_pulse.json` has `metadata.fresh == true` and `metadata.price_as_of_date` equal to `_last_completed_nyse_session()`; any read or parse error returns False.
 - **Produces:** bool; no HTML output
@@ -2138,7 +2138,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.88d export_market_pulse()
 
 - **Signature:** `def export_market_pulse(prices: pd.DataFrame, df: pd.DataFrame, fg_data: dict | None = None) -> None:`
-- **Defined at:** line 6813
+- **Defined at:** line 6819
 - **Called from:** `run_once()` (line 7279), which passes the trading-day panel
 - **Purpose:** Writes `docs/data/market_pulse.json` atomically. Sections: `metadata` (line 6969), `fear_greed` (line 7011), `breadth` (line 7069), `moves` and `headline_moves` (line 7137), `top_movers` (line 7153). Each section has its own try/except; a failed section is set to null and named in an `errors` list. Works on official closes only: rows after `_last_completed_nyse_session()` are dropped (line 6877) and the raw cache is read (line 6903) to tell a real close from a carried-forward one. Row offsets are NYSE sessions because the caller passes the trading-day panel. Breadth uses `_breadth_universe()`, the same universe as the F&G Breadth component. `fear_greed` also carries `components_used`, `breadth_n_instruments` and `strength_n_instruments`. Yields are multiplied back by 10 for this export only. Units: `%` prices, `bp` yields, `pts` VOL-section instruments. Rounding: closes and % 2 dp, bp 1 dp, pts 2 dp. Deliberately contains no Fragility score, Fragility instruments, regime, market tone or BK Composite.
 - **Produces:** `docs/data/market_pulse.json`; no HTML output
@@ -2156,7 +2156,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.88e _write_pulse() (nested inside export_market_pulse)
 
 - **Signature:** `def _write_pulse(payload: dict) -> None:`
-- **Defined at:** line 6835
+- **Defined at:** line 6841
 - **Called from:** `export_market_pulse()` (setup-failure path and final write)
 - **Purpose:** Serialises the payload with `allow_nan=False` and a local `_NpEncoder` class (its `default()` at line 6842 converts numpy scalars and maps non-finite floats to null), writes to a temp file in `docs/data/`, then renames it over `market_pulse.json` (line 6856). Catches and prints any write error.
 - **Produces:** `docs/data/market_pulse.json`
@@ -2174,7 +2174,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.88f _jv() (nested inside export_market_pulse)
 
 - **Signature:** `def _jv(v, dp: int = 2):`
-- **Defined at:** line 6863
+- **Defined at:** line 6869
 - **Called from:** throughout `export_market_pulse()` and by `_chg()`
 - **Purpose:** Null-safe rounding: returns None for None, NaN, infinity or a non-numeric value, else `round(float(v), dp)`.
 - **Produces:** float or None
@@ -2192,7 +2192,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.88g _has_close() (nested inside export_market_pulse)
 
 - **Signature:** `def _has_close(ticker: str) -> bool:`
-- **Defined at:** line 6915
+- **Defined at:** line 6921
 - **Called from:** `export_market_pulse()` — metadata `instrument_count`, `_bstat()`, the moves loop
 - **Purpose:** True if the ticker has a real (not forward-filled) close on `price_as_of_date` according to the raw cache; True for tickers not in the cache (synthetic proxies) or when the cache could not be read.
 - **Produces:** bool
@@ -2210,7 +2210,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.88h _unit() (nested inside export_market_pulse)
 
 - **Signature:** `def _unit(ticker: str) -> str:`
-- **Defined at:** line 6924
+- **Defined at:** line 6930
 - **Called from:** `export_market_pulse()` moves loop
 - **Purpose:** Returns the change unit for a ticker: `"bp"` for `YIELD_TICKERS`, `"pts"` for VOL-section tickers, otherwise `"%"`.
 - **Produces:** str
@@ -2228,7 +2228,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.88i _chg() (nested inside export_market_pulse)
 
 - **Signature:** `def _chg(curr_v, prev_v, unit: str) -> float | None:`
-- **Defined at:** line 6929
+- **Defined at:** line 6935
 - **Called from:** `export_market_pulse()` moves loop (chg_1d, chg_5d, chg_mtd)
 - **Purpose:** Unit-aware change: percentage change to 2 dp for `%`, difference × 100 to 1 dp for `bp`, plain difference to 2 dp for `pts`; None if either input is missing or non-finite, or the base is zero for `%`.
 - **Produces:** float or None
@@ -2246,7 +2246,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.88j _bstat() (nested inside export_market_pulse)
 
 - **Signature:** `def _bstat(tks):`
-- **Defined at:** line 7045
+- **Defined at:** line 7051
 - **Called from:** `export_market_pulse()` breadth section (overall and per asset class)
 - **Purpose:** Counts instruments with a real close that are above their 50-row and 200-row moving averages (weekday rows, so trading days; lines 7042–7043) and returns counts and percentages.
 - **Produces:** dict with `n_instruments`, `above_50dma_n`, `above_50dma_pct`, `above_200dma_n`, `above_200dma_pct`
@@ -2265,7 +2265,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.89 run_once()
 
 - **Signature:** `def run_once(send_email_flag: bool = False, pptx_flag: bool = False, html_flag: bool = False, out_dir: str = OUT_DIR, lookback_days: int = 2520) -> None:`
-- **Defined at:** line 7167
+- **Defined at:** line 7173
 - **Called from:** `run_scheduler()` (as scheduled job), `__main__` block (line 7348)
 - **Purpose:** Main orchestration function; coordinates data download, metric computation, fragility/regime/F&G analysis, AI commentary, backtest, news fetching, HTML/PNG/PDF/PPTX generation, email sending, disk writes, and finally the `export_market_pulse()` call (line 7279, wrapped in its own try/except so it can never fail the run). Builds two price panels: the calendar panel from `download()` (line 7174) for fragility, regime, stress ranking, backtest, PPTX and `build_web_html()`, and the trading-day panel from `load_trading_day_panel()` (line 7177) for `compute_metrics()`, `compute_fear_greed()` and `export_market_pulse()`.
 - **Produces:** orchestrates all outputs; writes `docs/index.html` to disk (line 7261); `docs/data/market_pulse.json` via `export_market_pulse()` on every invocation, with or without `--html`
@@ -2284,7 +2284,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.90 run_scheduler()
 
 - **Signature:** `def run_scheduler(out_dir: str = OUT_DIR) -> None:`
-- **Defined at:** line 7286
+- **Defined at:** line 7292
 - **Called from:** `__main__` block (line 7346) when `--schedule` flag is set
 - **Purpose:** Sets up a `schedule` library daily job at SEND_TIME_SGT on weekdays and enters an infinite loop checking for pending jobs every 30 seconds.
 - **Produces:** no output files directly; calls `run_once()` on schedule
@@ -2628,6 +2628,12 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 - **line 3505, `_build_data_health_strip()`:** `_excluded = {"SOXX", "SMIN"}` is still hardcoded to mirror `layer1_data._PANEL_EXCLUDE_UNTIL_VALIDATED`.
 - **This map, §6, §7 and the older §11 items:** their inline line numbers predate the Oct 2026 regeneration (for example §6 cites `run_once` at line 5857). Only §3 "Defined at" lines are verified against the 7,287-line source.
 
+**Added 2026-12-20 — Layer 1 winsorization and clip log (not fixed; needs BK go-ahead and a before/after Fragility regression).**
+
+- **`tools/fragility_migration/build_canonical_panel.py` line 443:** `main()` writes `l1_panel["winsor_report"]`, which `build_panel_from_layer1()` always returns empty (`layer1_data.py` line 814), so every daily run overwrites `data/winsorization_report.csv` with a 1-byte file. Last populated version: 2026-10-12 01:59 UTC (112 rows); empty since daily commit `f2e391f` (2026-10-12 07:24 UTC).
+- **`layer1_data.py` lines 440–444, `_load_winsor_bounds()`:** a file under 10 bytes is treated as missing, so `clip_daily_returns()` returns the prices unclipped: Layer 1 daily-return winsorization has been off in the Fragility v2.3 inputs since 2026-10-12.
+- **`ClipLog.flush()` (`layer1_data.py` line 404) and `refresh_winsor_bounds()` (line 818) have no callers**; `build_canonical_panel.py` line 359 passes no `clip_log`. `data/clip_log.csv` has never existed, so the workflow's `git add data/clip_log.csv || true` adds nothing and the Data Health strip shows "clip log: not recorded" (§3.47c).
+
 ---
 
 ## 12. Update log
@@ -2663,6 +2669,7 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-11-13 | Branch `fix/trading-day-windows`, source 7287 → 7357 lines. Added `_breadth_universe()` (line 403, §3.3b), `_finish_price_panel()` (line 836, §3.12a, code moved out of `download()`), `load_trading_day_panel()` (line 853, §3.12b). `run_once()` now passes the trading-day panel to `compute_metrics()` (line 7178), `compute_fear_greed()` (line 7200) and `export_market_pulse()` (line 7279). `compute_fear_greed()` Breadth (lines 2350–2358) and Strength (lines 2383–2389) count `_breadth_universe()` instruments only and report `n_instruments`; the result gains `n_components`. `export_market_pulse()` uses `_breadth_universe()` and adds `components_used`, `breadth_n_instruments`, `strength_n_instruments`. §3 "Defined at" lines re-checked; inline line numbers in §1, §3.47c, §3.48, §3.88a–j, §3.89, §3.90 and §8 remapped. §5 unchanged. §8: two-panel paragraph. §11: the calendar-day items for `compute_metrics()`, `_historical_dd_percentiles()`, `compute_fear_greed()` and the export removed as fixed; remaining calendar-panel consumers, the footer suffix, the `ffill(limit=5)` comment and the yield ÷10 convention logged. §13: `scripts/fetch_ai_pulse.py` (now 924 lines) `_closes_with_retry()` (line 611) and `basket_missing_tickers`. `README.md` (108 lines) documents the new `fear_greed` fields. | Claude Code |
 | 2026-12-19 | Branch `feature/fred-manual-credit-panel`. §13.4 `fred_credit` row updated for the new fields (`chg_unit`, `source`, `age_days`, source-dependent `stale`, bps/% units). Source-dependent `stale` (35 days manual / 7 live) and no live retry on HTTP 4xx. Added `refresh_fred_only()` and `_write_json_atomic()`: when prices are already captured, `main()` now refreshes only `fred_credit` and adds `fred_credit_checked_at` instead of exiting. §13.2 FRED constants, §13.3 FRED functions / `is_already_captured()` / `main()` / `_closes_with_retry()` line, §13.4 `fred_credit_checked_at`, §13.7 `renderFredCredit` updated. `scripts/fetch_ai_pulse.py` now 1050 lines. (§13.5 is `manual_indicators.json`, unchanged; an earlier version of this row cited it in error.) | Claude Code |
 | 2026-12-20 | Branch `fix/workflow-git-add-split`. `daily_dashboard.yml` "Commit and push" step: the three multi-path `git add` lines (index + caches, the five `panel_v22_*.csv`, the two reports) split into one `git add <path> || true` per path, same paths, same order; file 62 → 69 lines (§9.6). No other line of the workflow changed. | Claude Code |
+| 2026-12-20 | Branch `fix/data-health-clip-label`, source 7357 → 7363 lines. `_build_data_health_strip()` (§3.47c, lines 3448–3458): when `clip_log_valid` is False the clip cell shows a grey (`#8b949e`) "clip log: not recorded" with tooltip "No clip log is written by the pipeline; winsorization status unknown" instead of a green "0 clipped"; the valid-log branch is unchanged (strip HTML byte-identical to main on a test clip log). §3 "Defined at" lines after line 3448 shifted +6 (51 entries, each re-checked against its `def`); §3.47c call-site line 3556 → 3562. Inline line numbers outside §3 not remapped. §11: winsorization / clip-log observations added. No change to `layer1_data.py`, `build_canonical_panel.py` or Fragility/regime logic. | Claude Code |
 
 ---
 
