@@ -3445,11 +3445,17 @@ def _build_data_health_strip(data_dir: str) -> str:
         except Exception:
             pass
 
-    clip_col = "#3fb950" if n_clips == 0 else ("#e3b341" if n_clips <= 5 else "#f85149")
-    clip_lbl = "0 clipped" if n_clips == 0 else f"{n_clips} clipped"
-    clip_h   = f'<span style="color:{clip_col};">{clip_lbl}</span>'
-    if clip_tip_txt:
-        clip_h += f'&nbsp;<span style="color:#444d56;cursor:help;" title="{clip_tip_txt}">[details]</span>'
+    if clip_log_valid:
+        clip_col = "#3fb950" if n_clips == 0 else ("#e3b341" if n_clips <= 5 else "#f85149")
+        clip_lbl = "0 clipped" if n_clips == 0 else f"{n_clips} clipped"
+        clip_h   = f'<span style="color:{clip_col};">{clip_lbl}</span>'
+        if clip_tip_txt:
+            clip_h += f'&nbsp;<span style="color:#444d56;cursor:help;" title="{clip_tip_txt}">[details]</span>'
+    else:
+        # No clip log on disk: do not imply a green "0 clipped".
+        clip_h = ('<span style="color:#8b949e;cursor:help;" '
+                  'title="No clip log is written by the pipeline; winsorization status unknown">'
+                  'clip log: not recorded</span>')
 
     # ── 3. FRED staleness ─────────────────────────────────────────────────────
     fred_path    = data_dir / "fred_staleness_report.csv"
