@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-20 (Data Health clip label)
+Last updated: 2026-12-20 (ITA/SOXX split repair)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -12,9 +12,11 @@ Last updated: 2026-12-20 (Data Health clip label)
 - PR #5 `chore/claude-md`: CLAUDE.md and PROJECT_STATE.md.
 - PR #6 `chore/archive-gitignore`: ignore local report outputs, regression dumps and backups.
 - PR #7 `fix/workflow-git-add-split`: one `git add` per path in the daily_dashboard commit step.
+- PR #8 `fix/data-health-clip-label`: Data Health strip shows "clip log: not recorded" when no
+  clip log exists.
 
 ## Open
-- fix/data-health-clip-label (until merged)
+- fix/split-repair-ita-soxx (until merged)
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
@@ -25,6 +27,10 @@ Last updated: 2026-12-20 (Data Health clip label)
   winsorization_report.csv with an empty table every run; _load_winsor_bounds() treats <10 bytes
   as missing; ClipLog.flush() and refresh_winsor_bounds() are never called. Needs BK go-ahead +
   before/after Fragility regression.
+- No split guard yet: on a cache hit `download()` re-fetches only the last 60 days
+  (bk_market_dashboard.py:727) and `update()`s them into the cache (:758); older rows are never
+  re-adjusted, so a split leaves a step in the cache (ITA and SOXX 3:1 on 2026-09-08, repaired
+  by hand in fix/split-repair-ita-soxx). Guard planned as PR C2.
 - Archived 2026-12-19 to C:\Users\bhave\Python trial\_archive_2026-12-19\ (outside the repo);
   refresh_volumes_cache.py still untracked, decision pending.
 
