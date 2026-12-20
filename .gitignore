@@ -3,3 +3,10 @@ market_dashboard/*.pdf
 market_dashboard/*.pptx 
 *.pyc 
 __pycache__/ 
+
+# Local report outputs and backups (archived 2026-12-19)
+market_dashboard_*.pdf
+market_dashboard_*.png
+data/_regression_*/
+*.bak
+*.local_backup

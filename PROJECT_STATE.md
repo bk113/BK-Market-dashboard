@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-19
+Last updated: 2026-12-19 (after archiving untracked files)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -11,7 +11,7 @@ Last updated: 2026-12-19
   prices are already captured.
 
 ## Open
-- Nothing.
+- chore/archive-gitignore (until merged)
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
@@ -20,7 +20,8 @@ Last updated: 2026-12-19
 - `CODE_MAP.md` §13.x needs a review against the current code.
 - `daily_dashboard.yml` has 3 multi-path `git add` lines (index+caches, panel_v22 x5, reports);
   a missing file silently aborts that whole add; needs a separate PR splitting them.
-- 45 untracked files in the local checkout, unclassified.
+- Archived 2026-12-19 to C:\Users\bhave\Python trial\_archive_2026-12-19\ (outside the repo);
+  refresh_volumes_cache.py still untracked, decision pending.
 
 ## Backlog (status not re-verified)
 - N4: Edge-tab Calm->Moderate label (verify live).
