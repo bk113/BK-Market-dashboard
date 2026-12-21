@@ -1,13 +1,13 @@
 {
   "metadata": {
-    "generated_at": "2026-12-20T02:36:08Z",
+    "generated_at": "2026-12-21T01:27:45Z",
     "price_as_of_date": "2026-12-18",
     "fresh": true,
-    "instrument_count": 114,
+    "instrument_count": 115,
     "source": "Yahoo Finance"
   },
   "fear_greed": {
-    "score": 33.2,
+    "score": 33.3,
     "label": "Fear",
     "components": {
       "Volatility": 31.76,
@@ -15,7 +15,7 @@
       "Breadth": 27.78,
       "Safe Haven": 44.87,
       "Junk Bonds": 27.62,
-      "Strength": 23.15,
+      "Strength": 24.07,
       "Term Structure": 62.9
     },
     "score_1d_ago": 20.5,
@@ -26,11 +26,11 @@
   },
   "breadth": {
     "overall": {
-      "n_instruments": 107,
+      "n_instruments": 108,
       "above_50dma_n": 30,
-      "above_50dma_pct": 28.04,
-      "above_200dma_n": 22,
-      "above_200dma_pct": 20.56
+      "above_50dma_pct": 27.78,
+      "above_200dma_n": 23,
+      "above_200dma_pct": 21.3
     },
     "by_asset_class": {
       "CMD": {
@@ -48,11 +48,11 @@
         "above_200dma_pct": 0.0
       },
       "EQ": {
-        "n_instruments": 54,
+        "n_instruments": 55,
         "above_50dma_n": 11,
-        "above_50dma_pct": 20.37,
-        "above_200dma_n": 10,
-        "above_200dma_pct": 18.52
+        "above_50dma_pct": 20.0,
+        "above_200dma_n": 11,
+        "above_200dma_pct": 20.0
       },
       "FI": {
         "n_instruments": 21,
@@ -179,11 +179,11 @@
       "name": "Consumer Staples",
       "ticker": "XLP",
       "asset_class": "EQ_SECT",
-      "close": null,
+      "close": 89.14,
       "unit": "%",
-      "chg_1d": null,
-      "chg_5d": null,
-      "chg_mtd": null
+      "chg_1d": 1.27,
+      "chg_5d": -0.16,
+      "chg_mtd": -2.27
     },
     {
       "name": "Consumer Discretionary",
