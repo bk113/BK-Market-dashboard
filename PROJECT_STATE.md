@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-20 (ITA/SOXX split repair)
+Last updated: 2026-12-21 (Risk tab vol window fix)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -17,6 +17,8 @@ Last updated: 2026-12-20 (ITA/SOXX split repair)
 
 ## Open
 - fix/split-repair-ita-soxx (until merged)
+- fix/vol-trading-day-returns: Risk tab "Vol 20D" shows `vol_20d`; every comparison with
+  `vol_1m_ago` uses `vol_20d` (21 vs 21 returns), not `vol_now` (6 returns).
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
@@ -31,6 +33,16 @@ Last updated: 2026-12-20 (ITA/SOXX split repair)
   (bk_market_dashboard.py:727) and `update()`s them into the cache (:758); older rows are never
   re-adjusted, so a split leaves a step in the cache (ITA and SOXX 3:1 on 2026-09-08, repaired
   by hand in fix/split-repair-ita-soxx). Guard planned as PR C2.
+- Calendar-panel vol (weekend rows forward-filled, so 0% filler returns dilute 20-row vol): Fragility
+  legacy pillars (~1631), `compute_stress_contributors()` (~2074), `compute_regime()` ACWI vol20
+  (~2122), `compute_fragility_trend_legacy()` (~2451), RAS median vol percentile (~3573). Not fixed.
+- Trading-day panel drops weekend rows for 24/7 tickers (BTC/ETH/SOL), so their weekend moves fold
+  into Monday returns (BTC-USD vol_20d 75.8% trading-day vs 80.5% calendar on 2026-12-18 data).
+- `compute_metrics()` vol/Sharpe have no min_periods: a ticker with 3 returns gets a vol from 3
+  returns and Sharpe clipped to 5.0, not NaN.
+- Risk accordion "Avg vol" header still averages `vol_now` (mean, not median); BNO dislocation badge
+  uses `vol_now`.
+- Market tone rising-risk share is 45/115 = 39.1% after the vol window fix, just under the 40% gate.
 - Archived 2026-12-19 to C:\Users\bhave\Python trial\_archive_2026-12-19\ (outside the repo);
   refresh_volumes_cache.py still untracked, decision pending.
 
