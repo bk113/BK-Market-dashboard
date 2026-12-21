@@ -326,7 +326,7 @@
   <section id="pulse">
     <h2>AI Pulse — equities &amp; credit<span class="badge badge-live">Live · daily</span></h2>
     <p class="section-note">
-      29 instruments across 15 layers: AI compute, custom silicon, foundry,
+      <span id="pulseNameCount">29</span> instruments across <span id="pulseLayerCount">14</span> layers: AI compute, custom silicon, foundry,
       memory (Micron plus Korea's two HBM co-leaders, Samsung and SK Hynix),
       hyperscalers, networking, AI applications, power and grid infrastructure,
       cloud compute, one public AI-cloud pure-play (debt-funded), two
@@ -880,6 +880,13 @@ async function loadPulse() {
 
     // as_of line (legacy — still used as the visible timestamp)
     document.getElementById('asOf').textContent = 'As of ' + data.as_of;
+
+    // Section-note counts come from the data (static text is the fallback).
+    if (Array.isArray(data.layers) && data.layers.length) {
+      document.getElementById('pulseLayerCount').textContent = data.layers.length;
+      document.getElementById('pulseNameCount').textContent =
+        data.layers.reduce((n, l) => n + (l.n_names || 0), 0);
+    }
 
     // Basket stat tiles
     document.getElementById('breadthVal').textContent =

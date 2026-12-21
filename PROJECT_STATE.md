@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-21 (Risk tab vol window fix)
+Last updated: 2026-12-21 (copy and label fixes)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -14,11 +14,16 @@ Last updated: 2026-12-21 (Risk tab vol window fix)
 - PR #7 `fix/workflow-git-add-split`: one `git add` per path in the daily_dashboard commit step.
 - PR #8 `fix/data-health-clip-label`: Data Health strip shows "clip log: not recorded" when no
   clip log exists.
+- PR #9 `fix/split-repair-ita-soxx` (3e84a9e): ITA and SOXX history in the price and volume
+  caches repaired for the unadjusted 3:1 split of 2026-09-08 (data only).
+- PR #10 `fix/vol-trading-day-returns` (754d3c9): Risk tab "Vol 20D" column and section-header
+  "Avg vol" show `vol_20d`; every comparison with `vol_1m_ago` uses `vol_20d` (21 vs 21
+  returns), not `vol_now` (6 returns).
 
 ## Open
-- fix/split-repair-ita-soxx (until merged)
-- fix/vol-trading-day-returns: Risk tab "Vol 20D" shows `vol_20d`; every comparison with
-  `vol_1m_ago` uses `vol_20d` (21 vs 21 returns), not `vol_now` (6 returns).
+- fix/copy-labels (until merged): ordinal suffixes, entropy -0.00, BNO and ^IRX names, Edge
+  Sharpe/drawdown note from the numbers, "IN-SAMPLE RESULT" label, derived instrument counts,
+  six-pillar text, AI Pulse layer/instrument counts from the JSON.
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
@@ -44,6 +49,11 @@ Last updated: 2026-12-21 (Risk tab vol window fix)
   section's "Avg vol" includes ^VIX/^VIX3M, whose cells show N/A. BNO dislocation badge uses `vol_now`
   (6-return vol) > 50%.
 - Market tone rising-risk share is 45/115 = 39.1% after the vol window fix, just under the 40% gate.
+- `market_pulse.json` export still has `_NAME_OVERRIDES` for ^IRX and BNO (bk_market_dashboard.py
+  ~6970); now redundant with the corrected UNIVERSE names but harmless. Its comment still says the
+  UNIVERSE names are wrong.
+- Edge tab still says "The backtest above validates the regime-switching principle only" (~5783),
+  and module docstrings still say "114-instrument" (line 4) and "all 97 instruments" (~1604).
 - Archived 2026-12-19 to C:\Users\bhave\Python trial\_archive_2026-12-19\ (outside the repo);
   refresh_volumes_cache.py still untracked, decision pending.
 

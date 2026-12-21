@@ -204,7 +204,7 @@ UNIVERSE = [
 
     # ── RATES — Sovereign Rates (4) NEW ──────────────────────
     ("RATES",    "^TNX",     "10Y Treasury Yield",      "Fixed Income"),
-    ("RATES",    "^IRX",     "2Y Treasury Yield",       "Fixed Income"),
+    ("RATES",    "^IRX",     "13-Week T-Bill Yield",    "Fixed Income"),
     ("RATES",    "^FVX",     "5Y Treasury Yield",       "Fixed Income"),
     ("RATES",    "^TYX",     "30Y Treasury Yield",      "Fixed Income"),
 
@@ -215,7 +215,7 @@ UNIVERSE = [
     ("CMD",      "GLD",      "Gold",                    "Real Assets"),
     ("CMD",      "UNG",      "Natural Gas",             "Real Assets"),
     ("CMD",      "SLV",      "Silver",                  "Real Assets"),
-    ("CMD",      "BNO",      "WTI Oil (BNO proxy)",     "Real Assets"),
+    ("CMD",      "BNO",      "Brent Oil (BNO)",         "Real Assets"),
     ("CMD",      "PPLT",     "Platinum",                "Real Assets"),
     ("CMD",      "URA",      "Uranium",                 "Alts"),
     ("CMD",      "WEAT",     "Wheat",                   "Real Assets"),
@@ -2840,7 +2840,7 @@ Current model outputs as of {market_data.get('date', 'today')}:
 - Market Regime: {market_data.get('regime', 'Unknown')} (for {market_data.get('regime_days', 0)} consecutive trading days)
 - System Fragility Score: {market_data.get('fragility_score', 50)}/100 ({market_data.get('fragility_label', 'STRESSED')})
 - Fear & Greed Index: {market_data.get('fg_score', 50)}/100 ({market_data.get('fg_label', 'Neutral')})
-- World Volatility Percentile: {market_data.get('vol_pct', 50)}th percentile of 10-year history
+- World Volatility Percentile: {market_data.get('vol_pct', 50)}{_ordinal_suffix(market_data.get('vol_pct', 50))} percentile of 10-year history
 - World Drawdown: {market_data.get('dd_pct', 0):.1f}% from peak
 - Instruments in RED signal: {market_data.get('n_red', 0)} of {market_data.get('n_total', 60)}
 - Instruments with Rising Vol: {market_data.get('vol_rising', 0)}
@@ -3376,8 +3376,9 @@ def _build_headlines_html(headlines: list) -> str:
 
 
 def _ordinal_suffix(n: float) -> str:
-    """Return the English ordinal suffix (st/nd/rd/th) for integer n."""
-    n = int(n)
+    """Return the English ordinal suffix (st/nd/rd/th) for n, rounded the same
+    way as an f"{n:.0f}" display so the suffix matches the shown number."""
+    n = int(round(n))
     if 11 <= n % 100 <= 13:
         return "th"
     return {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
@@ -3547,6 +3548,8 @@ def _build_data_health_strip(data_dir: str) -> str:
 
 def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.DataFrame = None, regime_data: dict = None, fg_data: dict = None, frag_trend: dict = None, ai_commentary: dict = None, backtest_data: dict = None, headlines_data: list = None) -> str:
     import math
+    # Instruments the RAS allocation can pick from (rankable universe), for display text.
+    _n_rankable = sum(1 for _, _t, _, _ in UNIVERSE if is_rankable(_t))
     now         = datetime.now(SGT)
     date_str    = now.strftime("%A, %d %b %Y %H:%M SGT")
     gen_ts      = now.strftime("%Y-%m-%dT%H:%M:%S")
@@ -3734,7 +3737,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         _dr_badge = (' <span title="Data under review — yfinance source suspected unadjusted" '
                      'style="color:#e3b341;font-size:9px;font-weight:700;">&#9888; DATA REVIEW</span>'
                      if row.get("data_review") else '')
-        # BNO (WTI oil proxy): flag elevated vol as market dislocation, not bad data
+        # BNO (Brent oil fund): flag elevated vol as market dislocation, not bad data
         _disloc_badge = (' <span title="Vol elevated — reflects recent crude market dislocation" '
                          'style="color:#e3b341;font-size:9px;font-weight:700;">&#9888; VOL DISLOCATION</span>'
                          if row.get("ticker") == "BNO" and not pd.isna(row.get("vol_now", float("nan")))
@@ -4107,10 +4110,21 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
 
 
 
+    def _cmp_text(bk_v, bm_v, tol, higher_txt, lower_txt):
+        """Comparison clause built from the two numbers (display text only)."""
+        if abs(bk_v - bm_v) <= tol:
+            return "similar"
+        return higher_txt if bk_v > bm_v else lower_txt
+
     def _build_edge_backtest(bt):
         """Build full backtest section for Edge tab."""
         if not bt: return ''
         bk_s=bt.get('bk',{}); spy_s=bt.get('spy',{}); p_s=bt.get('p6040',{})
+        # Note text follows the numbers: max_dd is negative %, so higher = shallower.
+        _sharpe_cmp = _cmp_text(bk_s.get("sharpe",0), spy_s.get("sharpe",0), 0.01,
+                                "BK is higher", "SPY is higher")
+        _dd_cmp     = _cmp_text(bk_s.get("max_dd",0), spy_s.get("max_dd",0), 0.1,
+                                "BK is shallower", "SPY is shallower")
         yrs=bt.get('years',5); tl=bt.get('timeline',[])
         # Build chart SVG
         svg_w=900; svg_h=200; pad_l=50; pad_r=10; pad_t=10; pad_b=30
@@ -4158,10 +4172,10 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'border-radius:6px;font-size:11px;color:#c8cfe0;line-height:1.7;">'
             f'<strong style="color:#3fb950;">&#9432; Note:</strong> BK cumulative return is lower by design — '
             f'the strategy trades raw upside for drawdown protection. '
-            f'Risk-adjusted performance (Sharpe <strong style="color:#58a6ff;">{bk_s.get("sharpe",0):.2f}</strong> vs '
-            f'<strong style="color:#8b949e;">{spy_s.get("sharpe",0):.2f}</strong>) and maximum drawdown '
-            f'(<strong style="color:#58a6ff;">{bk_s.get("max_dd",0):.1f}%</strong> vs '
-            f'<strong style="color:#8b949e;">{spy_s.get("max_dd",0):.1f}%</strong>) both favour BK. '
+            f'Sharpe: <strong style="color:#58a6ff;">{bk_s.get("sharpe",0):.2f}</strong> (BK) vs '
+            f'<strong style="color:#8b949e;">{spy_s.get("sharpe",0):.2f}</strong> (SPY), {_sharpe_cmp}. '
+            f'Maximum drawdown: <strong style="color:#58a6ff;">{bk_s.get("max_dd",0):.1f}%</strong> (BK) vs '
+            f'<strong style="color:#8b949e;">{spy_s.get("max_dd",0):.1f}%</strong> (SPY), {_dd_cmp}. '
             f'See table below.'
             f'</div>'
             f'{svg}'
@@ -4177,7 +4191,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'a simplified <strong style="color:#c8cfe0;">3-regime, 6-instrument</strong> allocation '
             f'(SPY &middot; TLT &middot; GLD &middot; BIL &middot; HYG &middot; EEM) with hardcoded '
             f'regime weights &mdash; <strong style="color:#c8cfe0;">separate from the live BK Dynamic '
-            f'Allocation model shown above</strong>, which uses the full 97-instrument universe and '
+            f'Allocation model shown above</strong>, which uses the full {_n_rankable}-instrument rankable universe and '
             f'the RAS formula. Assumptions: monthly rebalancing &middot; zero transaction costs &middot; '
             f'rf = 4.5% &middot; gross of fees &middot; one-day execution lag applied (regime signal '
             f'from day i executes on day i+1).<br>'
@@ -4206,7 +4220,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'Transaction costs: 0 bps (gross of all fees)<br>'
             f'Risk-free rate: 4.5% annualised<br>'
             f'Execution: One-day lag applies<br>'
-            f'&#9888; Does NOT test the live 97-instrument RAS model<br>'
+            f'&#9888; Does NOT test the live {_n_rankable}-instrument RAS model<br>'
             f'&#9888; Regime weights are hardcoded, not dynamic<br>'
             f'&#9888; Past performance &#8800; future results</div></div></div>'
             f'<div style="border-top:1px solid #21262d;padding-top:10px;">'
@@ -4214,7 +4228,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'<div style="font-size:11px;color:#8b949e;line-height:1.8;">'
             f'&middot; BK Fragility Framework predictive validity (hit rate, false positive rate, avg drawdown after CRISIS signal)<br>'
             f'&middot; BK Composite Score forward returns (top quintile vs bottom quintile, 21-day holding period)<br>'
-            f'&middot; Full 97-instrument RAS model backtest</div></div></div>'
+            f'&middot; Full {_n_rankable}-instrument RAS model backtest</div></div></div>'
             # ── Regime weights table ──
             f'<div style="margin-top:16px;">'
             f'<div style="font-size:9px;color:#8b949e;letter-spacing:3px;margin-bottom:10px;">REGIME ALLOCATION WEIGHTS</div>'
@@ -4615,7 +4629,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'</div></div></div>'
             f'<div style="margin-top:10px;font-size:9px;color:#8b949e;font-family:monospace;">'
             f'Correlation = 60-day rolling Pearson correlation of daily returns &#183; '
-            f'Key 20 instruments selected as representatives of each asset class</div>'
+            f'Key {len(hm_names)} instruments selected as representatives of each asset class</div>'
         ) + _pca_placeholder
     else:
         analysis_tab = '<div style="padding:40px;text-align:center;color:#8b949e;">Insufficient data for correlation analysis.</div>' + _pca_placeholder
@@ -4793,7 +4807,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
                 f'<div style="width:65px;font-size:8px;color:#8b949e;font-family:monospace;">Entropy</div>'
                 f'<div style="flex:1;background:#21262d;border-radius:3px;height:6px;">'
                 f'<div style="width:{_ent_pct:.0f}%;background:{_ent_color};height:6px;border-radius:3px;"></div></div>'
-                f'<div style="width:36px;text-align:right;font-size:9px;font-family:monospace;color:{_ent_color};">{_entropy:.2f}</div></div>'
+                f'<div style="width:36px;text-align:right;font-size:9px;font-family:monospace;color:{_ent_color};">{round(_entropy, 2) + 0.0:.2f}</div></div>'
                 f'<div style="font-size:8px;color:#6a7485;margin-top:2px;">Low entropy = high conviction &nbsp;&#183;&nbsp; High entropy = regime uncertainty</div>'
                 f'</div>'
             )
@@ -4929,7 +4943,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'<div style="display:flex;align-items:baseline;gap:10px;margin:8px 0;">'
             f'<div style="font-size:28px;font-weight:700;color:{vol_pct_color};font-family:monospace;">{drivers.get("vol_now",0):.1f}%</div>'
             f'<div style="font-size:12px;color:#8b949e;">annualised vol</div></div>'
-            f'<div style="font-size:11px;color:#e6edf3;">At <span style="color:{vol_pct_color};font-weight:700;">{drivers.get("vol_pct",0):.0f}th percentile</span> of history'
+            f'<div style="font-size:11px;color:#e6edf3;">At <span style="color:{vol_pct_color};font-weight:700;">{drivers.get("vol_pct",0):.0f}{_ordinal_suffix(drivers.get("vol_pct",0))} percentile</span> of history'
             f' &nbsp;<span style="font-size:9px;font-weight:700;letter-spacing:1px;color:{vol_pct_color};">{_vol_rag_lbl}</span></div>'
             f'<div style="background:#21262d;border-radius:4px;height:8px;margin-top:10px;">'
             f'<div style="width:{min(100,drivers.get("vol_pct",0)):.0f}%;background:{vol_pct_color};height:8px;border-radius:4px;"></div></div>'
@@ -5630,7 +5644,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     vol_count = int((df.loc[_vol_mask, "vol_20d"] > df.loc[_vol_mask, "vol_1m_ago"]).sum()) if _vol_mask.any() else 0
     # Deterministic template — no LLM call. Variables sourced from state already computed above.
     _vp_val = int(drivers.get("vol_pct", 0))
-    _vp_sfx = "th" if 11 <= _vp_val % 100 <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(_vp_val % 10, "th")
+    _vp_sfx = _ordinal_suffix(_vp_val)
     _dd_abs = abs(drivers.get("dd_now", 0))
     commentary = (
         f"Framework state: fragility score {frag_sys:.1f}, volatility at the "
@@ -5762,11 +5776,11 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         + f'<strong style="color:#58a6ff;">1. Regime-Weighted Framework Output (Illustrative)</strong> &mdash; LIVE. '
         + f'Risk Appetite Score = Regime(35%) + Fragility Inv(30%) + Fear &amp; Greed(20%) + Vol Inv(15%). '
         + f'Drives bucket weights. Highest composite score per bucket selected by BK Composite Score (5-factor composite on Intel tab).<br>'
-        + f'<strong style="color:#58a6ff;">2. Regime Allocation Backtest</strong> &mdash; VALIDATED. '
+        + f'<strong style="color:#58a6ff;">2. Regime Allocation Backtest</strong> &mdash; IN-SAMPLE RESULT. '
         + f'Simplified 6-instrument model with monthly rebalancing. 5-year evidence. '
         + f'Demonstrates the regime-switching concept; not a replica of the live RAS model.<br>'
         + f'<strong style="color:#e3b341;">Status:</strong> '
-        + f'RAS allocation is live but not yet backtested as a full 97-instrument model. '
+        + f'RAS allocation is live but not yet backtested as a full {_n_rankable}-instrument model. '
         + f'The backtest above validates the regime-switching principle only.'
         + f'</div></div>'
         + f'<div style="font-size:9px;color:#8b949e;font-family:monospace;line-height:1.8;">'
@@ -5879,7 +5893,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'<div style="font-size:11px;color:#8b949e;line-height:1.6;">{desc}</div></div>'
             for title, desc in [
                 ("Does a high fragility score predict subsequent drawdown within 30 days?", "Core validation question. Measuring hit rate on score &gt; 70 → max drawdown &gt; 10% within 21 trading days."),
-                ("Which fragility pillars are most predictive of drawdown vs volatility?", "Factor attribution: decomposing which of the 5 pillar components explains most of subsequent loss."),
+                ("Which fragility pillars are most predictive of drawdown vs volatility?", "Factor attribution: decomposing which of the six pillar components explains most of subsequent loss."),
                 ("Is the current IC-derived pillar weighting optimal?", "Research question: does periodically re-deriving the walk-forward IC weights (vs. the current fixed 27.8/26.4/18.8/11.8/10.3/4.9% split) improve out-of-sample predictive power?"),
                 ("Does fragility dispersion across asset classes predict regime transition?", "Hypothesis: rising cross-asset fragility dispersion (not just mean) is a leading regime indicator."),
                 ("How does the fragility score behave for FX instruments excluded from display?", "FX is excluded from the fragility tab. Research question: does including it change the system-level fragility reading?"),
