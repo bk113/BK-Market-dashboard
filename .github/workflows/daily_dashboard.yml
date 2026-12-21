@@ -9,6 +9,11 @@ on:
     # run already published the latest completed NYSE session.
     - cron: '47 22 * * 1-5'
   workflow_dispatch:
+    inputs:
+      full_refresh:
+        description: 'Re-fetch full price and volume history for every ticker (also automatic on Mondays UTC)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -41,6 +46,7 @@ jobs:
       - name: Run dashboard
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BK_FULL_REFRESH: ${{ inputs.full_refresh }}
         timeout-minutes: 30
         # Scheduled runs skip when market_pulse.json is already fresh; manual runs always rebuild.
         run: python bk_market_dashboard.py --html --lookback 2520 ${{ github.event_name == 'schedule' && '--skip-if-fresh' || '' }}
