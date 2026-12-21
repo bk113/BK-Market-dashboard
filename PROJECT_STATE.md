@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-21 (corporate-action guard, oldest-10 ratio)
+Last updated: 2026-12-21 (cache step repair)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -22,12 +22,22 @@ Last updated: 2026-12-21 (corporate-action guard, oldest-10 ratio)
 - PR #11 `fix/copy-labels` (c9043fd): ordinal suffixes, entropy -0.00, BNO and ^IRX names, Edge
   Sharpe/drawdown note from the numbers, "IN-SAMPLE RESULT" label, derived instrument counts,
   six-pillar text, AI Pulse layer/instrument counts from the JSON.
+- PR #12 `fix/corporate-action-guard` (6654b95): `download()` re-fetches a ticker's full price and
+  volume history when the fetched 60-day window disagrees with the cache by > 2% (median ratio on
+  the oldest min(10, n_overlap) overlapping dates); post-merge `[Data Sanity]` warning for
+  |1-day move| > 40% in 90 days.
 
 ## Open
-- fix/corporate-action-guard (until merged): `download()` re-fetches a ticker's full price and
-  volume history when the fetched 60-day window disagrees with the cache by > 2% (median ratio on
-  the oldest min(10, n_overlap) overlapping dates, 2nd commit); post-merge `[Data Sanity]` warning
-  for |1-day move| > 40% in 90 days.
+- fix/cache-step-repair (until merged), data only: `data/prices_cache.csv` closes replaced with a
+  fresh full-history fetch (on the cache's existing non-NaN dates, PR #9 method) for the 29 tickers
+  whose oldest-10 fresh/cached ratio was > 1% from 1: PDBC EWY EWT EWZ IGOV EIDO AMLP PFF FXI EWA
+  EWS EWW KSA HYG KBWY AAXJ REET EMB THD EEM CNYA IGIB LQD TLT EWU BKLN EMLC AGG IEF.
+  `volumes_cache.csv` re-fetched for the same tickers: identical, unchanged. Removes PDBC's fake
+  -24.2% day on 2026-10-12. Stubbed build: Fragility 67.7 -> 67.3, regime Stressed (unchanged),
+  RAG AMBER->GREEN for EWW EMLC LQD IGIB, PDBC RED->AMBER.
+- Reported only, BK to decide (oldest-10 ratio 0.5%-1% from 1, not changed): IHY 0.9901, SHY
+  0.9906, TIP 0.9914, VCSH 0.9922, EPHE 0.9922, SMIN 0.9922, HYD 0.9929, CWB 0.9929, ACWI 0.9932,
+  BIL 0.9934, EFA 0.9938, BNDW 0.9939, MUB 0.9943, IFRA 0.9947.
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
@@ -38,12 +48,13 @@ Last updated: 2026-12-21 (corporate-action guard, oldest-10 ratio)
   winsorization_report.csv with an empty table every run; _load_winsor_bounds() treats <10 bytes
   as missing; ClipLog.flush() and refresh_winsor_bounds() are never called. Needs BK go-ahead +
   before/after Fragility regression.
-- Distribution steps already in the price cache (from before the guard): large year-end
-  distributions re-adjust all history at the source, but only the 60-day window was rewritten.
-  Measured 2026-12-21 (cached rows older than ~60 days vs a fresh full fetch): PDBC x0.750
-  ($4.49 on 2026-12-03; visible as a -24.2% day on 2026-10-12), EWY x0.885, EWT x0.908, IGOV
-  x0.968, EWZ x0.968, AMLP x0.980, PFF x0.981, FXI x0.981, EWA x0.982, EIDO x0.978. The guard
-  does not repair these (the window already agrees); needs a one-off re-fetch like PR #9.
+- Distribution steps from before the guard: 29 tickers > 1% repaired on fix/cache-step-repair;
+  14 tickers 0.5%-1% left as they are (see Open).
+- Small distributions recur: with auto_adjust=True every distribution re-adjusts all earlier
+  closes at the source. Monthly bond-ETF payouts (~0.3-0.5% each) stay under the guard's 2%
+  tolerance, so the rows older than the 60-day window drift a little every month (the bond ETFs
+  above showed 2-5 separate steps since 2026-08-24). Not fixed; a periodic full re-fetch or a
+  lower tolerance would be needed.
 - Guard caveat: the overlap check sees only the fetched window. Using the oldest 10 overlap dates,
   it catches a split or distribution while most of those dates precede the ex-date (ex-date within
   roughly the last ~50 calendar days), so missed runs are fine. A step already outside the window
