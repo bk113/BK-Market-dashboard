@@ -1,25 +1,25 @@
 {
   "metadata": {
-    "generated_at": "2026-12-21T02:29:56Z",
+    "generated_at": "2026-12-21T08:33:08Z",
     "price_as_of_date": "2026-12-18",
     "fresh": true,
     "instrument_count": 115,
     "source": "Yahoo Finance"
   },
   "fear_greed": {
-    "score": 33.3,
+    "score": 33.5,
     "label": "Fear",
     "components": {
       "Volatility": 31.76,
       "Momentum": 14.42,
       "Breadth": 27.78,
-      "Safe Haven": 44.87,
-      "Junk Bonds": 27.62,
-      "Strength": 24.07,
+      "Safe Haven": 44.99,
+      "Junk Bonds": 27.56,
+      "Strength": 25.0,
       "Term Structure": 62.9
     },
-    "score_1d_ago": 20.5,
-    "score_5d_ago": 12.6,
+    "score_1d_ago": 20.6,
+    "score_5d_ago": 12.8,
     "components_used": 7,
     "breadth_n_instruments": 108,
     "strength_n_instruments": 108
@@ -29,8 +29,8 @@
       "n_instruments": 108,
       "above_50dma_n": 30,
       "above_50dma_pct": 27.78,
-      "above_200dma_n": 23,
-      "above_200dma_pct": 21.3
+      "above_200dma_n": 24,
+      "above_200dma_pct": 22.22
     },
     "by_asset_class": {
       "CMD": {
@@ -51,8 +51,8 @@
         "n_instruments": 55,
         "above_50dma_n": 11,
         "above_50dma_pct": 20.0,
-        "above_200dma_n": 11,
-        "above_200dma_pct": 20.0
+        "above_200dma_n": 12,
+        "above_200dma_pct": 21.82
       },
       "FI": {
         "n_instruments": 21,

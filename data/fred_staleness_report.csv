@@ -1,5 +1,5 @@
 code,name,last_real_date,staleness_days_vs_panel_end,flagged_stale,status
-T5YIE,Inflation Breakeven 5Y,2026-12-17,4,False,current
+T5YIE,Inflation Breakeven 5Y,2026-12-18,3,False,current
 T10YIE,Inflation Breakeven 10Y,2026-12-18,3,False,current
 T5YIFR,Inflation 5Y5Y Forward,2026-12-17,4,False,current
 DGS3MO,US Treasury 3M Yield,2026-12-16,5,False,current
@@ -9,7 +9,7 @@ DGS10,US Treasury 10Y Yield,2026-12-17,4,False,current
 DGS30,US Treasury 30Y Yield,2026-12-17,4,False,current
 VIXCLS,VIX,2026-12-17,4,False,current
 DFF,Federal Funds Rate,2026-12-17,4,False,current
-SOFR,Secured Overnight Rate,2026-12-16,5,False,current
+SOFR,Secured Overnight Rate,2026-12-17,4,False,current
 TEDRATE,TED Spread (legacy),2022-01-21,1795,False,discontinued (expected)
 DTWEXBGS,USD Trade Weighted Broad,2026-12-11,10,False,current
 BAMLH0A0HYM2,ICE BofA US HY Index OAS,2026-12-17,4,False,current
