@@ -5781,7 +5781,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         + f'Demonstrates the regime-switching concept; not a replica of the live RAS model.<br>'
         + f'<strong style="color:#e3b341;">Status:</strong> '
         + f'RAS allocation is live but not yet backtested as a full {_n_rankable}-instrument model. '
-        + f'The backtest above validates the regime-switching principle only.'
+        + f'The backtest above illustrates the regime-switching principle in-sample only.'
         + f'</div></div>'
         + f'<div style="font-size:9px;color:#8b949e;font-family:monospace;line-height:1.8;">'
         + f'Edge = regime-aware portfolio intelligence &#183; '

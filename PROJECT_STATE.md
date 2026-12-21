@@ -52,8 +52,11 @@ Last updated: 2026-12-21 (copy and label fixes)
 - `market_pulse.json` export still has `_NAME_OVERRIDES` for ^IRX and BNO (bk_market_dashboard.py
   ~6970); now redundant with the corrected UNIVERSE names but harmless. Its comment still says the
   UNIVERSE names are wrong.
-- Edge tab still says "The backtest above validates the regime-switching principle only" (~5783),
-  and module docstrings still say "114-instrument" (line 4) and "all 97 instruments" (~1604).
+- Module docstrings still say "114-instrument" (line 4) and "all 97 instruments" (~1604).
+- Old names "2Y Treasury Yield" (^IRX) and "WTI Oil (BNO proxy)" remain outside the dashboard UNIVERSE:
+  `layer1_data.py` INSTRUMENT_REGISTRY (lines 183, 194) -> `data/panel_v22_metadata.csv` (^IRX row;
+  export reads only `asset_class` from it), and `tools/fragility_migration/ticker_mapping.json`
+  (`bkiq_name`, copied from UNIVERSE when ticker_mapping.py was last run; matched by ticker, not shown).
 - Archived 2026-12-19 to C:\Users\bhave\Python trial\_archive_2026-12-19\ (outside the repo);
   refresh_volumes_cache.py still untracked, decision pending.
 
