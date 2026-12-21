@@ -553,6 +553,17 @@ def _count_rising_risk(df) -> int:
 CACHE_FILE        = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "prices_cache.csv")
 VOLUME_CACHE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "volumes_cache.csv")
 
+# ── Corporate-action guard for the incremental cache refresh (see download()) ──
+# A split re-adjusts ALL of a ticker's history at the source, but the incremental
+# refresh only rewrites the last 60 days, leaving unadjusted older rows behind.
+CA_RATIO_TOL      = 0.02   # flag if |median(fetched/cached) - 1| > 2% on overlapping dates
+CA_MIN_OVERLAP    = 5      # need at least this many overlapping valid dates to judge
+CA_SPLIT_FACTORS  = (2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 50, 100)
+CA_SPLIT_TOL      = 0.01   # ratio within 1% of a simple factor -> named as a split
+CA_SANITY_MAX_RET = 0.40   # post-merge warning: |single-day return| above this ...
+CA_SANITY_DAYS    = 90     # ... within the last N calendar days
+CA_SANITY_EXCL_SECTIONS = {"CRYPTO", "FX", "VOL", "RATES"}
+
 # ── IFM CANONICAL 43-ETF UNIVERSE ─────────────────────────────────────────────
 # Used exclusively for system-level fragility score and regime detection.
 # Matches institutional_fragility_monitor.py exactly — do not modify without
@@ -676,6 +687,58 @@ def format_stale_badge(last_date):
                 'border-radius:3px;color:#f85149;margin-left:4px;">STALE</span>')
 
 
+def _split_label(ratio: float) -> str:
+    """Name the simple split factor nearest to ratio = fetched/cached, within
+    CA_SPLIT_TOL, or "non-split adjustment"."""
+    if not np.isfinite(ratio) or ratio <= 0:
+        return "non-split adjustment"
+    for k in CA_SPLIT_FACTORS:
+        if abs((1.0 / ratio) / k - 1.0) <= CA_SPLIT_TOL:
+            return f"{k}:1 split"
+        if abs(ratio / k - 1.0) <= CA_SPLIT_TOL:
+            return f"1:{k} reverse split"
+    return "non-split adjustment"
+
+
+def _corporate_action_check(cached: pd.DataFrame, fetched: pd.DataFrame) -> tuple:
+    """Compare freshly fetched closes with cached closes on the dates both hold
+    (non-NaN). Returns (flagged, skipped, ratios):
+      flagged: [(ticker, median_ratio)] with |median_ratio - 1| > CA_RATIO_TOL
+      skipped: [(ticker, n_overlap)] with fewer than CA_MIN_OVERLAP dates
+      ratios:  {ticker: median_ratio} for every ticker that was checked
+    Read-only."""
+    flagged, skipped, ratios = [], [], {}
+    for t in fetched.columns:
+        if t not in cached.columns:
+            continue
+        f = fetched[t].dropna()
+        c = cached[t].reindex(f.index)
+        ok = c.notna() & (c != 0)
+        if int(ok.sum()) < CA_MIN_OVERLAP:
+            skipped.append((t, int(ok.sum())))
+            continue
+        r = float((f[ok] / c[ok]).median())
+        ratios[t] = r
+        if abs(r - 1.0) > CA_RATIO_TOL:
+            flagged.append((t, r))
+    return flagged, skipped, ratios
+
+
+def _large_move_warnings(prices: pd.DataFrame) -> None:
+    """Warning only: single-day |return| > CA_SANITY_MAX_RET in the last
+    CA_SANITY_DAYS days for equities/ETFs (crypto, FX, vol and rate indices
+    excluded). Does not change any data."""
+    cutoff = prices.index.max() - pd.Timedelta(days=CA_SANITY_DAYS)
+    for sec, t, _n, _b in UNIVERSE:
+        if sec in CA_SANITY_EXCL_SECTIONS or t in SYNTHETIC_TICKERS or t not in prices.columns:
+            continue
+        r = prices[t].dropna().pct_change()
+        hits = r[(r.index > cutoff) & (r.abs() > CA_SANITY_MAX_RET)]
+        for d, v in hits.items():
+            print(f"[Data Sanity] {t} {v*100:+.1f}% on {d.date()} -- single-day move > "
+                  f"{CA_SANITY_MAX_RET*100:.0f}%; check for an unadjusted corporate action")
+
+
 def download(lookback_days: int = 2520) -> tuple:
     """
     Download price and volume data for all universe instruments.
@@ -748,6 +811,37 @@ def download(lookback_days: int = 2520) -> tuple:
     if prices_new.empty and cached is None:
         raise RuntimeError("No price data returned from Yahoo Finance.")
 
+    # Corporate-action guard: a split re-adjusts all history at the source, but the
+    # merge below rewrites only the fetched window. If the fetched window disagrees
+    # with the cache on overlapping dates, re-fetch that ticker's full history and
+    # replace its column instead of keeping the old rows.
+    ca_flagged = []   # every flagged ticker; its volume column is replaced below too
+    if cached is not None and not prices_new.empty:
+        _ca_flagged, _ca_skipped, _ = _corporate_action_check(cached, prices_new)
+        if _ca_skipped:
+            print(f"[Data Sanity] Corporate-action check skipped (< {CA_MIN_OVERLAP} overlapping dates): "
+                  + ", ".join(f"{t} ({n})" for t, n in _ca_skipped))
+        if _ca_flagged:
+            _ca_tks = [t for t, _r in _ca_flagged]
+            ca_flagged = list(_ca_tks)
+            # Same fetch path as new/stale tickers; start no later than the cache's
+            # first date so the replaced column keeps the cache's full span.
+            _ca_start = min(pd.Timestamp.today() - pd.Timedelta(days=lookback_days),
+                            cached.index.min()).strftime("%Y-%m-%d")
+            _ca_full = _yf_download_safe(_ca_tks, start=_ca_start, field="Close")
+            for t, r in _ca_flagged:
+                if t in _ca_full.columns:
+                    _idx = cached.index.union(_ca_full.index)
+                    cached = cached.reindex(_idx)
+                    cached[t] = _ca_full[t].reindex(_idx)
+                    _what = "re-fetched"
+                else:
+                    # Never keep the unadjusted rows: drop the column; the next run
+                    # sees a missing ticker and fetches its full history.
+                    cached = cached.drop(columns=[t])
+                    _what = "re-fetch FAILED -- column dropped, full fetch next run"
+                print(f"[Data Sanity] {t} median fetched/cached = {r:.4f} -> {_split_label(r)} -> {_what}")
+
     if not prices_new.empty:
         if cached is not None:
             # Use update() rather than concat+dedup: concat with keep="last" would overwrite
@@ -762,6 +856,8 @@ def download(lookback_days: int = 2520) -> tuple:
             prices = prices_new
     else:
         prices = cached
+
+    _large_move_warnings(prices)
 
     try:
         os.makedirs(os.path.dirname(CACHE_FILE), exist_ok=True)
@@ -806,6 +902,25 @@ def download(lookback_days: int = 2520) -> tuple:
     else:
         vstart = (pd.Timestamp.today() - pd.Timedelta(days=lookback_days)).strftime("%Y-%m-%d")
         vfetch_list = vol_tickers
+
+    # Corporate-action guard: replace the volume column of every ticker flagged
+    # above (volumes are split-adjusted at the source too).
+    _ca_vol = [t for t in ca_flagged if t in vol_tickers and vcached is not None
+               and t in vcached.columns]
+    if _ca_vol:
+        _cav_start = min(pd.Timestamp.today() - pd.Timedelta(days=lookback_days),
+                         vcached.index.min()).strftime("%Y-%m-%d")
+        _cav_full = _yf_download_safe(_ca_vol, start=_cav_start, field="Volume")
+        for t in _ca_vol:
+            if t in _cav_full.columns:
+                _vidx = vcached.index.union(_cav_full.index)
+                vcached = vcached.reindex(_vidx)
+                vcached[t] = _cav_full[t].reindex(_vidx)
+                print(f"[Data Sanity] {t} volume history re-fetched")
+            else:
+                vcached = vcached.drop(columns=[t])
+                print(f"[Data Sanity] {t} volume re-fetch FAILED -- column dropped, full fetch next run")
+        vfetch_list = [t for t in vfetch_list if t in vcached.columns or t in new_vol_tickers]
 
     vols_new = _yf_download_safe(vfetch_list, start=vstart, field="Volume")
 

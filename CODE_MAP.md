@@ -369,12 +369,12 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.12 download()
 
 - **Signature:** `def download(lookback_days: int = 2520) -> tuple:`
-- **Defined at:** line 678
+- **Defined at:** line 742
 - **Called from:** `run_once()`
-- **Purpose:** Downloads and caches price and volume data for all universe instruments using smart incremental cache logic; returns (prices, volumes) DataFrames. The returned panel is calendar-daily (weekend rows exist because of crypto) and forward-filled up to 3 rows; since Nov 2026 it feeds only fragility, regime, stress ranking, backtest, PPTX and the HTML tabs. Yield correction and synthetic tickers are applied by `_finish_price_panel()`.
+- **Purpose:** Downloads and caches price and volume data for all universe instruments using smart incremental cache logic; returns (prices, volumes) DataFrames. The returned panel is calendar-daily (weekend rows exist because of crypto) and forward-filled up to 3 rows; since Nov 2026 it feeds only fragility, regime, stress ranking, backtest, PPTX and the HTML tabs. Yield correction and synthetic tickers are applied by `_finish_price_panel()`. Corporate-action guard (since Dec 2026): after the 60-day window is fetched, `_corporate_action_check()` (line 820) compares it with the cache on overlapping dates; a ticker with |median fetched/cached − 1| > `CA_RATIO_TOL` has its full price history re-fetched from min(lookback start, cache first date) and its column replaced in place (column order kept); its volume column is replaced the same way before the volume window fetch. If a re-fetch returns nothing the column is dropped, so the next run fetches it as a new ticker. After the price merge, `_large_move_warnings()` (line 860) prints warnings only. With nothing flagged the caches written are byte-identical to the pre-guard logic.
 - **Produces:** data transformation; no HTML output
 - **LLM calls:** no
-- **yfinance calls:** yes — via `_yf_download_safe()` calls at lines 623, 632, 689, 697
+- **yfinance calls:** yes — via `_yf_download_safe()` calls at lines 796, 810 (prices), 831 (corporate-action re-fetch), 898 (volume re-fetch), 913, 925
 - **External dependencies:** file system (CSV cache read/write at CACHE_FILE, VOLUME_CACHE_FILE)
 - **First 2–3 lines of body (verbatim):**
   ```python
@@ -382,6 +382,16 @@ Note: Both API key lookups occur inside function bodies, not at module load time
   NO_VOLUME_TICKERS = set(YIELD_TICKERS) | {"^VIX", "^VIX3M", "GVZ", "OVX"}
   vol_tickers = [t for t in tickers if t not in NO_VOLUME_TICKERS]
   ```
+
+---
+
+### 3.11a Corporate-action guard helpers (module constants `CA_*`, line 559)
+
+- `CA_RATIO_TOL` 0.02, `CA_MIN_OVERLAP` 5, `CA_SPLIT_FACTORS`, `CA_SPLIT_TOL` 0.01, `CA_SANITY_MAX_RET` 0.40, `CA_SANITY_DAYS` 90, `CA_SANITY_EXCL_SECTIONS` {CRYPTO, FX, VOL, RATES}.
+- `_split_label(ratio)` (line 690): names the simple split factor nearest to fetched/cached within 1% ("3:1 split", "1:3 reverse split") or "non-split adjustment".
+- `_corporate_action_check(cached, fetched)` (line 703): read-only; returns (flagged [(ticker, median_ratio)], skipped [(ticker, n_overlap)], ratios {ticker: median_ratio}). Fewer than `CA_MIN_OVERLAP` overlapping non-NaN dates → skipped.
+- `_large_move_warnings(prices)` (line 727): prints `[Data Sanity]` for |1-day return| > 40% in the last 90 days, equities/ETFs only; no data change.
+- Caveat: the check only sees the fetched window, so it catches a split/distribution on the first run after the ex-date; a step already pushed out of the window (ITA/SOXX before PR #9) is caught only by the 40% warning.
 
 ---
 
@@ -2676,6 +2686,7 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-21 | Branch `fix/vol-trading-day-returns` (2nd commit), source 7366 → 7367 lines. `build_web_html()` Risk accordion section headers: "Avg vol" (line 3818) now averages `vol_20d` instead of `vol_now`, matching the "Vol 20D" column. Still a mean, and still includes `VOL_VALUE_EXCLUSIONS` tickers whose cells show N/A. `vol_now` remains only in `compute_metrics()` output and the BNO dislocation badge (line 3740, `vol_now` > 0.50). | Claude Code |
 | 2026-12-21 | Branch `fix/copy-labels`, source 7367 → 7381 lines, display text only. `_ordinal_suffix()` rounds like `:.0f` and is now the only ordinal formatter (replaces hardcoded "th" in the vol_pct caption ~4946 and the AI prompt 2843, and the inline `_vp_sfx` ~5647). Regime entropy shown as `round(x, 2) + 0.0` so -0.00 prints 0.00. UNIVERSE names: BNO "WTI Oil (BNO proxy)" → "Brent Oil (BNO)" (line 218), ^IRX "2Y Treasury Yield" → "13-Week T-Bill Yield" (line 207); rows sort by name within a section, so BNO now sorts first in CMD. Edge backtest note: new nested `_cmp_text()` before `_build_edge_backtest()`; Sharpe and max-drawdown clauses built from the numbers (tol 0.01 / 0.1pp). Edge "VALIDATED" → "IN-SAMPLE RESULT". `_n_rankable` (rankable UNIVERSE count, 97) at top of `build_web_html()` replaces hardcoded "97-instrument" ×4; correlation caption uses `len(hm_names)`. Research tab "5 pillar" → "six pillar". `docs/ai.html`: section-note counts in `#pulseNameCount`/`#pulseLayerCount`, set from `data.layers` in `loadPulse()` (fallback 29/14). | Claude Code |
 | 2026-12-21 | Branch `fix/copy-labels` (2nd commit), display text only, line count unchanged. Edge tab status line (~5784): "The backtest above validates the regime-switching principle only." → "The backtest above illustrates the regime-switching principle in-sample only." | Claude Code |
+| 2026-12-21 | Branch `fix/corporate-action-guard`, source 7381 → 7496 lines. `download()` incremental refresh: corporate-action guard (overlap median-ratio check, full re-fetch and in-place column replacement for prices and volumes, drop-and-refetch-next-run on failure) and a post-merge 40%/90-day `[Data Sanity]` warning. New: `CA_*` constants (line 559), `_split_label()`, `_corporate_action_check()`, `_large_move_warnings()` (§3.11a). No change to written caches when nothing is flagged (byte-identical in test). | Claude Code |
 
 ---
 
