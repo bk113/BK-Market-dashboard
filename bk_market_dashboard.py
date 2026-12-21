@@ -3814,7 +3814,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     _risk_sum = {}
     for _sec in df["section"].unique():
         _sub = df[df["section"] == _sec]
-        _avol = _sub["vol_now"].mean(skipna=True)
+        # vol_20d to match the "Vol 20D" column under this header.
+        _avol = _sub["vol_20d"].mean(skipna=True)
         _add  = _sub["max_dd"].mean(skipna=True)
         _ash  = _sub["sharpe"].mean(skipna=True)
         _vol_txt = f'{_avol*100:.1f}%' if pd.notna(_avol) else '—'

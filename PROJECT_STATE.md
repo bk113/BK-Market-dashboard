@@ -40,8 +40,9 @@ Last updated: 2026-12-21 (Risk tab vol window fix)
   into Monday returns (BTC-USD vol_20d 75.8% trading-day vs 80.5% calendar on 2026-12-18 data).
 - `compute_metrics()` vol/Sharpe have no min_periods: a ticker with 3 returns gets a vol from 3
   returns and Sharpe clipped to 5.0, not NaN.
-- Risk accordion "Avg vol" header still averages `vol_now` (mean, not median); BNO dislocation badge
-  uses `vol_now`.
+- Risk accordion headers ("Avg vol", "Avg DD", "Avg Sharpe") use the mean, not the median, and the VOL
+  section's "Avg vol" includes ^VIX/^VIX3M, whose cells show N/A. BNO dislocation badge uses `vol_now`
+  (6-return vol) > 50%.
 - Market tone rising-risk share is 45/115 = 39.1% after the vol window fix, just under the 40% gate.
 - Archived 2026-12-19 to C:\Users\bhave\Python trial\_archive_2026-12-19\ (outside the repo);
   refresh_volumes_cache.py still untracked, decision pending.
