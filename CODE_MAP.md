@@ -1279,8 +1279,8 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.47b _ordinal_suffix()
 
 - **Signature:** `def _ordinal_suffix(n: float) -> str:`
-- **Defined at:** line 3376
-- **Called from:** `build_web_html()` — percentile display in Regime tab stress panel and vol_pct caption
+- **Defined at:** line 3378
+- **Called from:** `build_web_html()` — Regime tab stress panel, vol_pct caption ("At Nth percentile"), Regime context text (`_vp_sfx`); `generate_ai_commentary()` prompt (World Volatility Percentile)
 - **Purpose:** Returns the correct ordinal suffix string ("st", "nd", "rd", "th") for a number.
 - **Produces:** string; no direct HTML
 - **LLM calls:** no
@@ -1288,7 +1288,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 - **External dependencies:** none
 - **First 2–3 lines of body (verbatim):**
   ```python
-  n = int(n)
+  n = int(round(n))
   if 11 <= n % 100 <= 13:
       return "th"
   ```
@@ -2674,6 +2674,8 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-20 | Branch `fix/split-repair-ita-soxx`, data only, no code change. `data/prices_cache.csv` and `data/volumes_cache.csv`: ITA and SOXX columns replaced from a one-off yfinance `auto_adjust=True` download (2019-11-25 → 2026-12-18) to remove an unadjusted 3:1 split step on 2026-09-08 (−67.0% / −66.1% one-day moves). Replaced only where the cache already had a value (1,775 prices / 1,776 volumes per ticker); 2026-12-18, NaN for every equity in the cache, left NaN. Max |1-day return| after repair: ITA 14.74% (2020-03-16), SOXX 18.57% (2025-04-09). Other 114 price / 108 volume columns, index, row count (2,583) and text format unchanged. No split guard exists in `download()` (§3.12) yet; planned as PR C2. | Claude Code |
 | 2026-12-21 | Branch `fix/vol-trading-day-returns`, source 7363 → 7366 lines. Every comparison of current vol with `vol_1m_ago` now uses `vol_20d` (21 returns) instead of `vol_now` (6 returns), so both windows are 21 trading-day returns: `_count_rising_risk()` (§3.8, line 535), `compute_bk_opportunity_scores()` Vol Trend factor (§3.42, line 3225), Risk tab rising/stable/easing cards and per-row `_varrow()` (§3.48/§3.56, lines 3797, 3835), `vol_count` in the Regime context text (line 5629), `_vol_rise` in `run_once()` (line 7225), and the PPTX "Vol (vs 1M)" columns (lines 6681, 6712). Risk tab "Vol 20D" cell now shows `vol_20d` (it showed `vol_now`); footnote states 21 returns and the 21-session offset. `compute_metrics()` unchanged (it already runs on the trading-day panel). Not changed: `vol_now` still feeds the Risk accordion "Avg vol" header (line 3817) and the BNO dislocation badge (line 3740). | Claude Code |
 | 2026-12-21 | Branch `fix/vol-trading-day-returns` (2nd commit), source 7366 → 7367 lines. `build_web_html()` Risk accordion section headers: "Avg vol" (line 3818) now averages `vol_20d` instead of `vol_now`, matching the "Vol 20D" column. Still a mean, and still includes `VOL_VALUE_EXCLUSIONS` tickers whose cells show N/A. `vol_now` remains only in `compute_metrics()` output and the BNO dislocation badge (line 3740, `vol_now` > 0.50). | Claude Code |
+| 2026-12-21 | Branch `fix/copy-labels`, source 7367 → 7381 lines, display text only. `_ordinal_suffix()` rounds like `:.0f` and is now the only ordinal formatter (replaces hardcoded "th" in the vol_pct caption ~4946 and the AI prompt 2843, and the inline `_vp_sfx` ~5647). Regime entropy shown as `round(x, 2) + 0.0` so -0.00 prints 0.00. UNIVERSE names: BNO "WTI Oil (BNO proxy)" → "Brent Oil (BNO)" (line 218), ^IRX "2Y Treasury Yield" → "13-Week T-Bill Yield" (line 207); rows sort by name within a section, so BNO now sorts first in CMD. Edge backtest note: new nested `_cmp_text()` before `_build_edge_backtest()`; Sharpe and max-drawdown clauses built from the numbers (tol 0.01 / 0.1pp). Edge "VALIDATED" → "IN-SAMPLE RESULT". `_n_rankable` (rankable UNIVERSE count, 97) at top of `build_web_html()` replaces hardcoded "97-instrument" ×4; correlation caption uses `len(hm_names)`. Research tab "5 pillar" → "six pillar". `docs/ai.html`: section-note counts in `#pulseNameCount`/`#pulseLayerCount`, set from `data.layers` in `loadPulse()` (fallback 29/14). | Claude Code |
+| 2026-12-21 | Branch `fix/copy-labels` (2nd commit), display text only, line count unchanged. Edge tab status line (~5784): "The backtest above validates the regime-switching principle only." → "The backtest above illustrates the regime-switching principle in-sample only." | Claude Code |
 
 ---
 
@@ -2845,7 +2847,7 @@ Renders `docs/data/manual_indicators.json` into #manualIndicatorsGrid as cards. 
 Async fetch of `data/manual_indicators.json` → calls `renderManualIndicators()`. Called in parallel with `loadPulse()` at page load; failure is non-fatal (shows "unavailable" message in the grid).
 
 #### `loadPulse()`
-Main async loader. Fetches `data/ai_pulse.json` then calls all render functions in order: `renderFreshness`, `as_of` line, stat tiles, sparklines, benchmark table, synthesis card, `renderFredCredit`, `renderLayers`.
+Main async loader. Fetches `data/ai_pulse.json` then calls all render functions in order: `renderFreshness`, `as_of` line, section-note counts (`#pulseNameCount` = sum of `layers[].n_names`, `#pulseLayerCount` = `layers.length`), stat tiles, sparklines, benchmark table, synthesis card, `renderFredCredit`, `renderLayers`.
 
 ---
 
