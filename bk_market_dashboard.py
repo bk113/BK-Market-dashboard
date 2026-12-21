@@ -702,7 +702,13 @@ def _split_label(ratio: float) -> str:
 
 def _corporate_action_check(cached: pd.DataFrame, fetched: pd.DataFrame) -> tuple:
     """Compare freshly fetched closes with cached closes on the dates both hold
-    (non-NaN). Returns (flagged, skipped, ratios):
+    (non-NaN, cached != 0). The ratio is the median of fetched/cached over the
+    OLDEST min(10, n_overlap) of those dates, not the whole overlap: a split or
+    distribution re-adjusts every date before its ex-date, so the oldest
+    overlapping dates carry the full step even when most of the window is
+    already post-event (a whole-overlap median would then sit near 1.0 and miss
+    it). A median over 10 dates still ignores a single bad tick.
+    Returns (flagged, skipped, ratios):
       flagged: [(ticker, median_ratio)] with |median_ratio - 1| > CA_RATIO_TOL
       skipped: [(ticker, n_overlap)] with fewer than CA_MIN_OVERLAP dates
       ratios:  {ticker: median_ratio} for every ticker that was checked
@@ -714,10 +720,14 @@ def _corporate_action_check(cached: pd.DataFrame, fetched: pd.DataFrame) -> tupl
         f = fetched[t].dropna()
         c = cached[t].reindex(f.index)
         ok = c.notna() & (c != 0)
-        if int(ok.sum()) < CA_MIN_OVERLAP:
-            skipped.append((t, int(ok.sum())))
+        n_ok = int(ok.sum())
+        if n_ok < CA_MIN_OVERLAP:
+            skipped.append((t, n_ok))
             continue
-        r = float((f[ok] / c[ok]).median())
+        # Oldest overlapping dates only: they precede any ex-date inside the window,
+        # so they show the full adjustment step (see docstring).
+        oldest = f.index[ok.values].sort_values()[:min(10, n_ok)]
+        r = float((f[oldest] / c[oldest]).median())
         ratios[t] = r
         if abs(r - 1.0) > CA_RATIO_TOL:
             flagged.append((t, r))
@@ -813,7 +823,8 @@ def download(lookback_days: int = 2520) -> tuple:
 
     # Corporate-action guard: a split re-adjusts all history at the source, but the
     # merge below rewrites only the fetched window. If the fetched window disagrees
-    # with the cache on overlapping dates, re-fetch that ticker's full history and
+    # with the cache on its oldest overlapping dates (which hold the full step even
+    # when the ex-date is mid-window), re-fetch that ticker's full history and
     # replace its column instead of keeping the old rows.
     ca_flagged = []   # every flagged ticker; its volume column is replaced below too
     if cached is not None and not prices_new.empty:

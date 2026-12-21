@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-21 (corporate-action guard)
+Last updated: 2026-12-21 (corporate-action guard, oldest-10 ratio)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -26,7 +26,8 @@ Last updated: 2026-12-21 (corporate-action guard)
 ## Open
 - fix/corporate-action-guard (until merged): `download()` re-fetches a ticker's full price and
   volume history when the fetched 60-day window disagrees with the cache by > 2% (median ratio on
-  overlapping dates); post-merge `[Data Sanity]` warning for |1-day move| > 40% in 90 days.
+  the oldest min(10, n_overlap) overlapping dates, 2nd commit); post-merge `[Data Sanity]` warning
+  for |1-day move| > 40% in 90 days.
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
@@ -43,10 +44,10 @@ Last updated: 2026-12-21 (corporate-action guard)
   ($4.49 on 2026-12-03; visible as a -24.2% day on 2026-10-12), EWY x0.885, EWT x0.908, IGOV
   x0.968, EWZ x0.968, AMLP x0.980, PFF x0.981, FXI x0.981, EWA x0.982, EIDO x0.978. The guard
   does not repair these (the window already agrees); needs a one-off re-fetch like PR #9.
-- Guard caveat: the overlap check sees only the fetched window, so it catches a split or
-  distribution on the first run after the ex-date. A missed run is fine (the next run's window
-  still holds pre-ex-date cached rows), but a step already outside the window is only caught by
-  the 40% warning, and distributions below 40% not at all.
+- Guard caveat: the overlap check sees only the fetched window. Using the oldest 10 overlap dates,
+  it catches a split or distribution while most of those dates precede the ex-date (ex-date within
+  roughly the last ~50 calendar days), so missed runs are fine. A step already outside the window
+  is only caught by the 40% warning, and distributions below 40% not at all.
 - Calendar-panel vol (weekend rows forward-filled, so 0% filler returns dilute 20-row vol): Fragility
   legacy pillars (~1631), `compute_stress_contributors()` (~2074), `compute_regime()` ACWI vol20
   (~2122), `compute_fragility_trend_legacy()` (~2451), RAS median vol percentile (~3573). Not fixed.
