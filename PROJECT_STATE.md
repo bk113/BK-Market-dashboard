@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-21 (cache step repair)
+Last updated: 2026-12-21 (weekly full refresh)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -26,18 +26,18 @@ Last updated: 2026-12-21 (cache step repair)
   volume history when the fetched 60-day window disagrees with the cache by > 2% (median ratio on
   the oldest min(10, n_overlap) overlapping dates); post-merge `[Data Sanity]` warning for
   |1-day move| > 40% in 90 days.
+- PR #13 `fix/cache-step-repair` (27da634), data only: `data/prices_cache.csv` closes of 29
+  tickers (oldest-10 fresh/cached ratio > 1% from 1) replaced with a fresh full-history fetch on the
+  cache's existing non-NaN dates; removed PDBC's fake -24.2% day on 2026-10-12. Volumes unchanged.
 
 ## Open
-- fix/cache-step-repair (until merged), data only: `data/prices_cache.csv` closes replaced with a
-  fresh full-history fetch (on the cache's existing non-NaN dates, PR #9 method) for the 29 tickers
-  whose oldest-10 fresh/cached ratio was > 1% from 1: PDBC EWY EWT EWZ IGOV EIDO AMLP PFF FXI EWA
-  EWS EWW KSA HYG KBWY AAXJ REET EMB THD EEM CNYA IGIB LQD TLT EWU BKLN EMLC AGG IEF.
-  `volumes_cache.csv` re-fetched for the same tickers: identical, unchanged. Removes PDBC's fake
-  -24.2% day on 2026-10-12. Stubbed build: Fragility 67.7 -> 67.3, regime Stressed (unchanged),
-  RAG AMBER->GREEN for EWW EMLC LQD IGIB, PDBC RED->AMBER.
-- Reported only, BK to decide (oldest-10 ratio 0.5%-1% from 1, not changed): IHY 0.9901, SHY
-  0.9906, TIP 0.9914, VCSH 0.9922, EPHE 0.9922, SMIN 0.9922, HYD 0.9929, CWB 0.9929, ACWI 0.9932,
-  BIL 0.9934, EFA 0.9938, BNDW 0.9939, MUB 0.9943, IFRA 0.9947.
+- fix/weekly-full-refresh (until merged): `download()` full-refresh mode (Mondays UTC, or env
+  `BK_FULL_REFRESH` 1/true; workflow_dispatch input `full_refresh`) re-bases every cached price and
+  volume column on a full-history fetch, then runs the normal incremental refresh. < 80% coverage
+  -> ticker kept; < 90% tickers usable -> whole refresh aborted. Live test 2026-12-21: 116/116
+  refreshed, 21 tickers moved > 0.1% (incl. the 14 at 0.5-1% from C3), all at 1.0000 vs a second
+  fetch afterwards; stubbed build Fragility 67.3 -> 66.6, regime Stressed, RAG R/A/G 22/50/43 ->
+  21/48/46. Caches not committed: the first Monday run after the merge does the refresh.
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
@@ -48,17 +48,16 @@ Last updated: 2026-12-21 (cache step repair)
   winsorization_report.csv with an empty table every run; _load_winsor_bounds() treats <10 bytes
   as missing; ClipLog.flush() and refresh_winsor_bounds() are never called. Needs BK go-ahead +
   before/after Fragility regression.
-- Distribution steps from before the guard: 29 tickers > 1% repaired on fix/cache-step-repair;
-  14 tickers 0.5%-1% left as they are (see Open).
-- Small distributions recur: with auto_adjust=True every distribution re-adjusts all earlier
-  closes at the source. Monthly bond-ETF payouts (~0.3-0.5% each) stay under the guard's 2%
-  tolerance, so the rows older than the 60-day window drift a little every month (the bond ETFs
-  above showed 2-5 separate steps since 2026-08-24). Not fixed; a periodic full re-fetch or a
-  lower tolerance would be needed.
-- Guard caveat: the overlap check sees only the fetched window. Using the oldest 10 overlap dates,
-  it catches a split or distribution while most of those dates precede the ex-date (ex-date within
-  roughly the last ~50 calendar days), so missed runs are fine. A step already outside the window
-  is only caught by the 40% warning, and distributions below 40% not at all.
+- Distribution drift (Yahoo re-adjusts all earlier closes at every distribution; the 2% guard
+  misses monthly bond-ETF steps of ~0.3-0.5%): fixed by the weekly full refresh on
+  fix/weekly-full-refresh once merged; between Mondays old rows can drift by one week of payouts.
+- Guard caveat (between full refreshes): the overlap check sees only the fetched window. Using
+  the oldest 10 overlap dates, it catches a split or distribution while most of those dates
+  precede the ex-date (ex-date within roughly the last ~50 calendar days), so missed runs are
+  fine. A step already outside the window is only caught by the 40% warning (or the next
+  weekly full refresh).
+- Cache writes in `download()` are plain `to_csv()` on the live file (prices and volumes), not
+  temp file + `os.replace`; a crash mid-write could truncate a cache. Not changed (scope).
 - Calendar-panel vol (weekend rows forward-filled, so 0% filler returns dilute 20-row vol): Fragility
   legacy pillars (~1631), `compute_stress_contributors()` (~2074), `compute_regime()` ACWI vol20
   (~2122), `compute_fragility_trend_legacy()` (~2451), RAS median vol percentile (~3573). Not fixed.
