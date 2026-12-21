@@ -294,16 +294,17 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 - **Signature:** `def _count_rising_risk(df) -> int:`
 - **Defined at:** line 535
 - **Called from:** `build_web_html()` (Performance tab, Intel tab)
-- **Purpose:** Counts instruments whose current 20D vol is ≥5% above their vol 1 month ago.
+- **Purpose:** Counts instruments whose `vol_20d` (21 returns) is ≥5% above `vol_1m_ago` (21 returns ending 21 sessions back).
 - **Produces:** integer used in market tone calculation
 - **LLM calls:** no
 - **yfinance calls:** no
 - **External dependencies:** none
 - **First 2–3 lines of body (verbatim):**
   ```python
+  # vol_20d, not vol_now: both sides of the comparison are 21-return windows.
   n = 0
   for _, row in df.iterrows():
-      nv = row.get("vol_now", float("nan"))
+      nv = row.get("vol_20d", float("nan"))
   ```
 
 ---
@@ -1165,7 +1166,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 - **Signature:** `def compute_bk_opportunity_scores(df: pd.DataFrame, prices: pd.DataFrame, frag_df: pd.DataFrame, current_regime: str) -> tuple:`
 - **Defined at:** line 3148
 - **Called from:** `build_web_html()`
-- **Purpose:** Computes the BK Composite Score (0–100) for each ticker using a 5-factor model: Momentum (30%), Fragility Inverted (25%), Regime Fit (20%), Signal (15%), Vol Trend (10%).
+- **Purpose:** Computes the BK Composite Score (0–100) for each ticker using a 5-factor model: Momentum (30%), Fragility Inverted (25%), Regime Fit (20%), Signal (15%), Vol Trend (10%) Vol Trend = 100 if `vol_20d` < `vol_1m_ago`, else 0 (50 if either is NaN).
 - **Produces:** (scores_dict, factors_dict) tuple; no direct HTML
 - **LLM calls:** no
 - **yfinance calls:** no
@@ -1468,7 +1469,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 - **Signature:** `def _varrow(now_v, ago_v):`
 - **Defined at:** line 3783 (nested inside `build_web_html`)
 - **Called from:** Risk tab row building inside `build_web_html`
-- **Purpose:** Returns (CSS class, arrow HTML entity, percentage string) for the vol change column in the Risk tab.
+- **Purpose:** Returns (CSS class, arrow HTML entity, percentage string) for the vol change column in the Risk tab. Called with (`vol_20d`, `vol_1m_ago`), both 21-return windows (since 2026-12-21; was `vol_now`).
 - **Produces:** tuple used to build Risk tab table cells
 - **LLM calls:** no
 - **yfinance calls:** no
@@ -2671,6 +2672,8 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-20 | Branch `fix/workflow-git-add-split`. `daily_dashboard.yml` "Commit and push" step: the three multi-path `git add` lines (index + caches, the five `panel_v22_*.csv`, the two reports) split into one `git add <path> || true` per path, same paths, same order; file 62 → 69 lines (§9.6). No other line of the workflow changed. | Claude Code |
 | 2026-12-20 | Branch `fix/data-health-clip-label`, source 7357 → 7363 lines. `_build_data_health_strip()` (§3.47c, lines 3448–3458): when `clip_log_valid` is False the clip cell shows a grey (`#8b949e`) "clip log: not recorded" with tooltip "No clip log is written by the pipeline; winsorization status unknown" instead of a green "0 clipped"; the valid-log branch is unchanged (strip HTML byte-identical to main on a test clip log). §3 "Defined at" lines after line 3448 shifted +6 (51 entries, each re-checked against its `def`); §3.47c call-site line 3556 → 3562. Inline line numbers outside §3 not remapped. §11: winsorization / clip-log observations added. No change to `layer1_data.py`, `build_canonical_panel.py` or Fragility/regime logic. | Claude Code |
 | 2026-12-20 | Branch `fix/split-repair-ita-soxx`, data only, no code change. `data/prices_cache.csv` and `data/volumes_cache.csv`: ITA and SOXX columns replaced from a one-off yfinance `auto_adjust=True` download (2019-11-25 → 2026-12-18) to remove an unadjusted 3:1 split step on 2026-09-08 (−67.0% / −66.1% one-day moves). Replaced only where the cache already had a value (1,775 prices / 1,776 volumes per ticker); 2026-12-18, NaN for every equity in the cache, left NaN. Max |1-day return| after repair: ITA 14.74% (2020-03-16), SOXX 18.57% (2025-04-09). Other 114 price / 108 volume columns, index, row count (2,583) and text format unchanged. No split guard exists in `download()` (§3.12) yet; planned as PR C2. | Claude Code |
+| 2026-12-21 | Branch `fix/vol-trading-day-returns`, source 7363 → 7366 lines. Every comparison of current vol with `vol_1m_ago` now uses `vol_20d` (21 returns) instead of `vol_now` (6 returns), so both windows are 21 trading-day returns: `_count_rising_risk()` (§3.8, line 535), `compute_bk_opportunity_scores()` Vol Trend factor (§3.42, line 3225), Risk tab rising/stable/easing cards and per-row `_varrow()` (§3.48/§3.56, lines 3797, 3835), `vol_count` in the Regime context text (line 5629), `_vol_rise` in `run_once()` (line 7225), and the PPTX "Vol (vs 1M)" columns (lines 6681, 6712). Risk tab "Vol 20D" cell now shows `vol_20d` (it showed `vol_now`); footnote states 21 returns and the 21-session offset. `compute_metrics()` unchanged (it already runs on the trading-day panel). Not changed: `vol_now` still feeds the Risk accordion "Avg vol" header (line 3817) and the BNO dislocation badge (line 3740). | Claude Code |
+| 2026-12-21 | Branch `fix/vol-trading-day-returns` (2nd commit), source 7366 → 7367 lines. `build_web_html()` Risk accordion section headers: "Avg vol" (line 3818) now averages `vol_20d` instead of `vol_now`, matching the "Vol 20D" column. Still a mean, and still includes `VOL_VALUE_EXCLUSIONS` tickers whose cells show N/A. `vol_now` remains only in `compute_metrics()` output and the BNO dislocation badge (line 3740, `vol_now` > 0.50). | Claude Code |
 
 ---
 

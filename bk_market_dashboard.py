@@ -534,9 +534,10 @@ def calculate_market_tone(regime, fragility_score, rising_risk_count, total_inst
 
 def _count_rising_risk(df) -> int:
     """Count instruments whose 20D vol is >= 5% above vol 1M ago."""
+    # vol_20d, not vol_now: both sides of the comparison are 21-return windows.
     n = 0
     for _, row in df.iterrows():
-        nv = row.get("vol_now", float("nan"))
+        nv = row.get("vol_20d", float("nan"))
         av = row.get("vol_1m_ago", float("nan"))
         if pd.isna(nv) or pd.isna(av) or av == 0:
             continue
@@ -3220,7 +3221,8 @@ def compute_bk_opportunity_scores(df: pd.DataFrame,
 
     # Map df rag_label by ticker for signal scoring
     rag_map = dict(zip(df["ticker"], df["rag_label"].str.strip()))
-    vol_now_map    = dict(zip(df["ticker"], df["vol_now"]))
+    # vol_20d (21 returns) vs vol_1m_ago (21 returns): same window length.
+    vol_now_map    = dict(zip(df["ticker"], df["vol_20d"]))
     vol_prev_map   = dict(zip(df["ticker"], df["vol_1m_ago"]))
 
     for tk, mom_raw in momentum_raw.items():
@@ -3789,9 +3791,10 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         if pp >= -1.0: return "gr","&#8594;",pct
         return "ps","&#11015;",pct
 
+    # Risk tab compares vol_20d with vol_1m_ago: both are 21-return windows.
     rising=stable=falling=0
     for _,row in df.iterrows():
-        nv=row.get("vol_now",float("nan")); av=row.get("vol_1m_ago",float("nan"))
+        nv=row.get("vol_20d",float("nan")); av=row.get("vol_1m_ago",float("nan"))
         if pd.isna(nv) or pd.isna(av) or av==0: continue
         pp=(nv-av)*100
         if pp>=1.0: rising+=1
@@ -3811,7 +3814,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     _risk_sum = {}
     for _sec in df["section"].unique():
         _sub = df[df["section"] == _sec]
-        _avol = _sub["vol_now"].mean(skipna=True)
+        # vol_20d to match the "Vol 20D" column under this header.
+        _avol = _sub["vol_20d"].mean(skipna=True)
         _add  = _sub["max_dd"].mean(skipna=True)
         _ash  = _sub["sharpe"].mean(skipna=True)
         _vol_txt = f'{_avol*100:.1f}%' if pd.notna(_avol) else '—'
@@ -3829,12 +3833,12 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             _sum, _cnt = _risk_sum.get(rv, ("", 0))
             rr += _srow_acc(rv, "risk", _sum, _cnt, cs=8, first=_risk_first)
             _risk_first=False
-        cl,arrow,pct=_varrow(row.get("vol_now",float("nan")),row.get("vol_1m_ago",float("nan")))
+        cl,arrow,pct=_varrow(row.get("vol_20d",float("nan")),row.get("vol_1m_ago",float("nan")))
         # Vol indices: vol-of-vol is not a sensible metric — show N/A
         if row["ticker"] in VOL_VALUE_EXCLUSIONS:
             vn = va = "N/A"; cl = "gr"; arrow = ""; pct = "N/A"
         else:
-            vn=f'{row["vol_now"]*100:.1f}%' if not pd.isna(row.get("vol_now",float("nan"))) else "—"
+            vn=f'{row["vol_20d"]*100:.1f}%' if not pd.isna(row.get("vol_20d",float("nan"))) else "—"
             va=f'{row["vol_1m_ago"]*100:.1f}%' if not pd.isna(row.get("vol_1m_ago",float("nan"))) else "—"
         # Yield indices: Sharpe is meaningless for rate levels — show N/A
         _sharpe_cell = ('<td class="num gr" style="font-style:italic;">N/A</td>'
@@ -3856,8 +3860,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
           f'&#8594; stable (&pm;1pp) &nbsp;&#183;&nbsp; &#11015; easing (&le;&minus;1pp) &nbsp;&#183;&nbsp; '
           f'30D &Delta; Vol = arithmetic difference in pp (Vol&nbsp;20D&nbsp;&minus;&nbsp;Vol&nbsp;1M&nbsp;Ago) &nbsp;&#183;&nbsp; '
           f'Sharpe = 1Y excess return / vol (rf=4.5%)<br>'
-          f'Vol 20D = 20-day daily returns std dev &times; &radic;252 (annualised) &nbsp;&#183;&nbsp; '
-          f'Vol 1M Ago = same calculation 21 trading days prior &nbsp;&#183;&nbsp; '
+          f'Vol 20D = std dev of the last 21 daily returns (trading days) &times; &radic;252 (annualised) &nbsp;&#183;&nbsp; '
+          f'Vol 1M Ago = same calculation on the 21 returns ending 21 trading days earlier &nbsp;&#183;&nbsp; '
           f'20Y Treasury vol &gt; HY Credit vol is expected: duration risk dominates rate-sensitive environments</div>')
 
 
@@ -5622,8 +5626,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     top_gain  = _df_rankable.nlargest(1,"ret_1m")["name"].iloc[0] if not _df_rankable.empty else "N/A"
     _frag_rankable = frag_df[frag_df["ticker"].apply(is_rankable)] if frag_df is not None and not frag_df.empty else pd.DataFrame()
     top_risk  = _frag_rankable.iloc[0]["name"] if not _frag_rankable.empty else "N/A"
-    _vol_mask = df["vol_now"].notna() & df["vol_1m_ago"].notna() if "vol_now" in df.columns else pd.Series(False, index=df.index)
-    vol_count = int((df.loc[_vol_mask, "vol_now"] > df.loc[_vol_mask, "vol_1m_ago"]).sum()) if _vol_mask.any() else 0
+    _vol_mask = df["vol_20d"].notna() & df["vol_1m_ago"].notna() if "vol_20d" in df.columns else pd.Series(False, index=df.index)
+    vol_count = int((df.loc[_vol_mask, "vol_20d"] > df.loc[_vol_mask, "vol_1m_ago"]).sum()) if _vol_mask.any() else 0
     # Deterministic template — no LLM call. Variables sourced from state already computed above.
     _vp_val = int(drivers.get("vol_pct", 0))
     _vp_sfx = "th" if 11 <= _vp_val % 100 <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(_vp_val % 10, "th")
@@ -6675,8 +6679,8 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
         ("3M",      1.1, PP_ALIGN.CENTER, lambda r: (_fr(r["ret_3m"]),  *_cc_ret(r["ret_3m"]))),
         ("YTD",     1.2, PP_ALIGN.CENTER, lambda r: (_fr(r["ret_ytd"]), *_cc_ret(r["ret_ytd"]))),
         ("Vol (vs 1M)", 1.4, PP_ALIGN.CENTER,
-         lambda r: (_vol_chg_str(r["vol_now"], r["vol_1m_ago"]),
-                    *_cc_vol_chg(r["vol_now"], r["vol_1m_ago"]))),
+         lambda r: (_vol_chg_str(r["vol_20d"], r["vol_1m_ago"]),
+                    *_cc_vol_chg(r["vol_20d"], r["vol_1m_ago"]))),
         ("Signal",  1.3, PP_ALIGN.CENTER,
          lambda r: (r["rag_label"].strip(), *_cc_rag(r["rag_label"]))),
     ]
@@ -6706,8 +6710,8 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
         ("3M",      1.1, PP_ALIGN.CENTER, lambda r: (_fr(r["ret_3m"]),  *_cc_ret(r["ret_3m"]))),
         ("YTD",     1.2, PP_ALIGN.CENTER, lambda r: (_fr(r["ret_ytd"]), *_cc_ret(r["ret_ytd"]))),
         ("Vol (vs 1M)", 1.4, PP_ALIGN.CENTER,
-         lambda r: (_vol_chg_str(r["vol_now"], r["vol_1m_ago"]),
-                    *_cc_vol_chg(r["vol_now"], r["vol_1m_ago"]))),
+         lambda r: (_vol_chg_str(r["vol_20d"], r["vol_1m_ago"]),
+                    *_cc_vol_chg(r["vol_20d"], r["vol_1m_ago"]))),
         ("Signal",  1.3, PP_ALIGN.CENTER,
          lambda r: (r["rag_label"].strip(), *_cc_rag(r["rag_label"]))),
     ]
@@ -7219,7 +7223,7 @@ def run_once(send_email_flag: bool = False, pptx_flag: bool = False,
         _gainers    = [f'{r["name"]} {r["ret_1m"]*100:+.1f}%' for _,r in _df_ai_rank.nlargest(3,"ret_1m").iterrows()]
         _losers     = [f'{r["name"]} {r["ret_1m"]*100:+.1f}%' for _,r in _df_ai_rank.nsmallest(3,"ret_1m").iterrows()]
         _n_red      = int((df["rag_label"].str.strip()=="RED").sum())
-        _vol_rise   = int((df["vol_now"]>df["vol_1m_ago"]).sum()) if "vol_now" in df.columns else 0
+        _vol_rise   = int((df["vol_20d"]>df["vol_1m_ago"]).sum()) if "vol_20d" in df.columns else 0
         _avg_corr   = 0.3
         market_data_for_ai = {
             "date":          pd.Timestamp.now(tz=SGT).strftime("%A %d %b %Y"),
