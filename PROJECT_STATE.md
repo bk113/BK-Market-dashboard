@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-21 (copy and label fixes)
+Last updated: 2026-12-21 (corporate-action guard, oldest-10 ratio)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -19,11 +19,15 @@ Last updated: 2026-12-21 (copy and label fixes)
 - PR #10 `fix/vol-trading-day-returns` (754d3c9): Risk tab "Vol 20D" column and section-header
   "Avg vol" show `vol_20d`; every comparison with `vol_1m_ago` uses `vol_20d` (21 vs 21
   returns), not `vol_now` (6 returns).
-
-## Open
-- fix/copy-labels (until merged): ordinal suffixes, entropy -0.00, BNO and ^IRX names, Edge
+- PR #11 `fix/copy-labels` (c9043fd): ordinal suffixes, entropy -0.00, BNO and ^IRX names, Edge
   Sharpe/drawdown note from the numbers, "IN-SAMPLE RESULT" label, derived instrument counts,
   six-pillar text, AI Pulse layer/instrument counts from the JSON.
+
+## Open
+- fix/corporate-action-guard (until merged): `download()` re-fetches a ticker's full price and
+  volume history when the fetched 60-day window disagrees with the cache by > 2% (median ratio on
+  the oldest min(10, n_overlap) overlapping dates, 2nd commit); post-merge `[Data Sanity]` warning
+  for |1-day move| > 40% in 90 days.
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
@@ -34,10 +38,16 @@ Last updated: 2026-12-21 (copy and label fixes)
   winsorization_report.csv with an empty table every run; _load_winsor_bounds() treats <10 bytes
   as missing; ClipLog.flush() and refresh_winsor_bounds() are never called. Needs BK go-ahead +
   before/after Fragility regression.
-- No split guard yet: on a cache hit `download()` re-fetches only the last 60 days
-  (bk_market_dashboard.py:727) and `update()`s them into the cache (:758); older rows are never
-  re-adjusted, so a split leaves a step in the cache (ITA and SOXX 3:1 on 2026-09-08, repaired
-  by hand in fix/split-repair-ita-soxx). Guard planned as PR C2.
+- Distribution steps already in the price cache (from before the guard): large year-end
+  distributions re-adjust all history at the source, but only the 60-day window was rewritten.
+  Measured 2026-12-21 (cached rows older than ~60 days vs a fresh full fetch): PDBC x0.750
+  ($4.49 on 2026-12-03; visible as a -24.2% day on 2026-10-12), EWY x0.885, EWT x0.908, IGOV
+  x0.968, EWZ x0.968, AMLP x0.980, PFF x0.981, FXI x0.981, EWA x0.982, EIDO x0.978. The guard
+  does not repair these (the window already agrees); needs a one-off re-fetch like PR #9.
+- Guard caveat: the overlap check sees only the fetched window. Using the oldest 10 overlap dates,
+  it catches a split or distribution while most of those dates precede the ex-date (ex-date within
+  roughly the last ~50 calendar days), so missed runs are fine. A step already outside the window
+  is only caught by the 40% warning, and distributions below 40% not at all.
 - Calendar-panel vol (weekend rows forward-filled, so 0% filler returns dilute 20-row vol): Fragility
   legacy pillars (~1631), `compute_stress_contributors()` (~2074), `compute_regime()` ACWI vol20
   (~2122), `compute_fragility_trend_legacy()` (~2451), RAS median vol percentile (~3573). Not fixed.
