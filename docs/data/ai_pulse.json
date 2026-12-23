@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-23 01:32 UTC",
-  "generated_at": "2026-12-23T01:32:28Z",
+  "as_of": "2026-12-23 02:56 UTC",
+  "generated_at": "2026-12-23T02:56:43Z",
   "price_as_of_date": "2026-12-21",
   "fresh": false,
   "basket_n_equity_names": 27,
@@ -409,7 +409,7 @@
     },
     {
       "date": "2026-12-21",
-      "as_of": "2026-12-23 01:32 UTC",
+      "as_of": "2026-12-23 02:56 UTC",
       "basket_breadth_above_50dma_pct": 51.9,
       "basket_avg_ann_vol_21d_pct": 75.89
     }
@@ -1164,7 +1164,7 @@
       "pe_fwd": 2.4,
       "ev_ebitda": 3.0,
       "beta": 1.62,
-      "market_cap": 1192985014304768.0
+      "market_cap": 1175402894589952.0
     },
     {
       "ticker": "000660.KS",
@@ -1183,7 +1183,7 @@
       "pe_fwd": 2.2,
       "ev_ebitda": 3.4,
       "beta": 2.48,
-      "market_cap": 844092472819712.0
+      "market_cap": 835630380613632.0
     },
     {
       "ticker": "ANET",
@@ -1256,7 +1256,7 @@
       "above_50dma": true,
       "drawdown_90d": -36.48,
       "pe_ttm": 21.0,
-      "pe_fwd": 30.2,
+      "pe_fwd": 30.1,
       "ev_ebitda": 39.6,
       "beta": 1.19,
       "market_cap": 211529924608.0
