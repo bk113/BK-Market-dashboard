@@ -1,17 +1,17 @@
 {
   "metadata": {
-    "generated_at": "2026-12-24T03:43:57Z",
+    "generated_at": "2026-12-24T04:01:18Z",
     "price_as_of_date": "2026-12-23",
     "fresh": true,
     "instrument_count": 99,
     "source": "Yahoo Finance"
   },
   "fear_greed": {
-    "score": 48.5,
+    "score": 48.6,
     "label": "Neutral",
     "components": {
       "Volatility": 41.93,
-      "Momentum": 17.4,
+      "Momentum": 17.69,
       "Breadth": 32.41,
       "Safe Haven": 65.21,
       "Junk Bonds": 64.92,
@@ -19,7 +19,7 @@
       "Term Structure": 90.87
     },
     "score_1d_ago": 39.4,
-    "score_5d_ago": 12.7,
+    "score_5d_ago": 12.9,
     "components_used": 7,
     "breadth_n_instruments": 108,
     "strength_n_instruments": 108
@@ -29,8 +29,8 @@
       "n_instruments": 93,
       "above_50dma_n": 29,
       "above_50dma_pct": 31.18,
-      "above_200dma_n": 21,
-      "above_200dma_pct": 22.58
+      "above_200dma_n": 23,
+      "above_200dma_pct": 24.73
     },
     "by_asset_class": {
       "CMD": {
@@ -51,15 +51,15 @@
         "n_instruments": 45,
         "above_50dma_n": 10,
         "above_50dma_pct": 22.22,
-        "above_200dma_n": 9,
-        "above_200dma_pct": 20.0
+        "above_200dma_n": 10,
+        "above_200dma_pct": 22.22
       },
       "FI": {
         "n_instruments": 18,
         "above_50dma_n": 9,
         "above_50dma_pct": 50.0,
-        "above_200dma_n": 3,
-        "above_200dma_pct": 16.67
+        "above_200dma_n": 4,
+        "above_200dma_pct": 22.22
       },
       "FX": {
         "n_instruments": 11,
@@ -1049,10 +1049,10 @@
       "name": "US Dollar Index",
       "ticker": "DX-Y.NYB",
       "asset_class": "FX",
-      "close": 106.23,
+      "close": 106.22,
       "unit": "%",
       "chg_1d": 0.11,
-      "chg_5d": -0.36,
+      "chg_5d": -0.37,
       "chg_mtd": 1.76
     },
     {
@@ -1271,10 +1271,10 @@
       "name": "US Dollar Index",
       "ticker": "DX-Y.NYB",
       "asset_class": "FX",
-      "close": 106.23,
+      "close": 106.22,
       "unit": "%",
       "chg_1d": 0.11,
-      "chg_5d": -0.36,
+      "chg_5d": -0.37,
       "chg_mtd": 1.76
     },
     {
