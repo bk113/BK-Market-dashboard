@@ -564,6 +564,14 @@ CA_SANITY_MAX_RET = 0.40   # post-merge warning: |single-day return| above this 
 CA_SANITY_DAYS    = 90     # ... within the last N calendar days
 CA_SANITY_EXCL_SECTIONS = {"CRYPTO", "FX", "VOL", "RATES"}
 
+# ── Weekly full refresh (see download()) ──
+# Yahoo re-scales all earlier closes at every distribution; the incremental refresh only
+# rewrites 60 days and the 2% guard misses small steps, so old rows drift. A full refresh
+# (Mondays UTC, or BK_FULL_REFRESH=1/true) re-bases every cached column on a full fetch.
+FULL_REFRESH_MIN_ROWS    = 0.80   # per ticker: keep the cached column if the fresh fetch covers fewer of its valid dates
+FULL_REFRESH_MIN_TICKERS = 0.90   # whole refresh: fall back to incremental if fewer tickers come back usable
+FULL_REFRESH_REPORT_TOL  = 0.001  # report tickers whose oldest-10 fresh/old ratio is > 0.1% from 1
+
 # ── IFM CANONICAL 43-ETF UNIVERSE ─────────────────────────────────────────────
 # Used exclusively for system-level fragility score and regime detection.
 # Matches institutional_fragility_monitor.py exactly — do not modify without
@@ -749,6 +757,49 @@ def _large_move_warnings(prices: pd.DataFrame) -> None:
                   f"{CA_SANITY_MAX_RET*100:.0f}%; check for an unadjusted corporate action")
 
 
+def _utc_now() -> pd.Timestamp:
+    """Current time in UTC (separate function so tests can patch the date)."""
+    return pd.Timestamp.now(tz="UTC")
+
+
+def _full_refresh_enabled() -> tuple:
+    """(enabled, reason): env BK_FULL_REFRESH is "1"/"true" (any case), or today (UTC) is a Monday."""
+    env = os.environ.get("BK_FULL_REFRESH", "").strip().lower()
+    if env in ("1", "true"):
+        return True, f"BK_FULL_REFRESH={env}"
+    if _utc_now().weekday() == 0:
+        return True, "Monday (UTC)"
+    return False, ""
+
+
+def _full_refresh_columns(cached: pd.DataFrame, fresh: pd.DataFrame, cols: list) -> tuple:
+    """Re-base cached columns on a fresh full-history fetch. For each column in cols with
+    cached data: if the fresh series covers at least FULL_REFRESH_MIN_ROWS of the column's
+    cached valid dates, its values replace the cached ones on those dates (PR #9 method:
+    the cache's index, NaN pattern and column order are kept; no dates added); otherwise
+    the cached column is kept. Returns (new_df, refreshed, kept, ratios):
+      refreshed: [ticker], kept: [(ticker, n_covered, n_cached)],
+      ratios: {ticker: median fresh/old over the oldest 10 shared non-zero dates}.
+    Does not modify `cached`."""
+    new = cached.copy()
+    refreshed, kept, ratios = [], [], {}
+    for t in cols:
+        c = cached[t].dropna()
+        if len(c) == 0:
+            continue
+        f = fresh[t].dropna() if t in fresh.columns else pd.Series(dtype=float)
+        sh = c.index.intersection(f.index).sort_values()
+        if len(f) == 0 or len(sh) < FULL_REFRESH_MIN_ROWS * len(c):
+            kept.append((t, len(sh), len(c)))
+            continue
+        new.loc[sh, t] = f.loc[sh].values
+        refreshed.append(t)
+        nz = sh[(c.loc[sh] != 0).values][:10]
+        if len(nz):
+            ratios[t] = float((f.loc[nz] / c.loc[nz]).median())
+    return new, refreshed, kept, ratios
+
+
 def download(lookback_days: int = 2520) -> tuple:
     """
     Download price and volume data for all universe instruments.
@@ -775,6 +826,42 @@ def download(lookback_days: int = 2520) -> tuple:
         except Exception as e:
             print(f"[Cache]  Price load failed: {e}")
             cached = None
+
+    # Full refresh (weekly, or forced by env): re-base every cached price and volume
+    # column on a fresh full-history fetch, then continue with the normal incremental
+    # path below (which adds new dates). Aborted as a whole if too few tickers come back.
+    fr_vol_fresh = None   # fresh full volume history, applied to the volume cache below
+    fr_on, fr_why = _full_refresh_enabled()
+    if fr_on and cached is not None:
+        _fr_px = [t for t in tickers if t in cached.columns]
+        _fr_vx = [t for t in vol_tickers if t in cached.columns]
+        _fr_start = min(pd.Timestamp.today() - pd.Timedelta(days=lookback_days),
+                        cached.index.min()).strftime("%Y-%m-%d")
+        print(f"[Full Refresh] enabled ({fr_why}) -- full price and volume history for "
+              f"{len(_fr_px)} tickers from {_fr_start}")
+        _fr_p = _yf_download_safe(_fr_px, start=_fr_start, field="Close")
+        _fr_v = _yf_download_safe(_fr_vx, start=_fr_start, field="Volume")
+        _fr_new, _fr_ok, _fr_kept, _fr_r = _full_refresh_columns(
+            cached, _fr_p if not _fr_p.empty else pd.DataFrame(index=cached.index), _fr_px)
+        _fr_n = len(_fr_ok) + len(_fr_kept)
+        _fr_vn = sum(1 for t in _fr_vx if t in _fr_v.columns)
+        if _fr_n == 0 or len(_fr_ok) < FULL_REFRESH_MIN_TICKERS * _fr_n or \
+                _fr_vn < FULL_REFRESH_MIN_TICKERS * len(_fr_vx):
+            print(f"[Data Sanity] !!! FULL REFRESH ABORTED: usable price history for {len(_fr_ok)}/{_fr_n} "
+                  f"tickers, volume history for {_fr_vn}/{len(_fr_vx)} (need {FULL_REFRESH_MIN_TICKERS:.0%}) "
+                  f"-> caches unchanged, normal incremental refresh !!!")
+        else:
+            for t, n_cov, n_c in _fr_kept:
+                print(f"[Data Sanity] Full refresh kept cached {t} prices: fresh covers {n_cov}/{n_c} "
+                      f"cached dates (< {FULL_REFRESH_MIN_ROWS:.0%})")
+            cached = _fr_new
+            fr_vol_fresh = _fr_v
+            _moved = sorted(((t, r) for t, r in _fr_r.items() if abs(r - 1.0) > FULL_REFRESH_REPORT_TOL),
+                            key=lambda x: abs(x[1] - 1.0), reverse=True)
+            print(f"[Full Refresh] prices: {len(_fr_ok)}/{_fr_n} tickers refreshed, {len(_fr_kept)} kept | "
+                  f"oldest-10 fresh/old ratio off by > {FULL_REFRESH_REPORT_TOL:.1%}: {len(_moved)} tickers")
+            for t, r in _moved:
+                print(f"[Full Refresh]   {t:10s} {r:.4f}")
 
     new_tickers = []
     stale_tickers = []
@@ -895,6 +982,18 @@ def download(lookback_days: int = 2520) -> tuple:
         except Exception as e:
             print(f"[Cache]  Volume load failed: {e}")
             vcached = None
+
+    # Full refresh, volume side (decided together with prices above).
+    if fr_vol_fresh is not None and vcached is not None:
+        _fv_cols = [t for t in vol_tickers if t in vcached.columns]
+        _fv_new, _fv_ok, _fv_kept, _ = _full_refresh_columns(vcached, fr_vol_fresh, _fv_cols)
+        for t, n_cov, n_c in _fv_kept:
+            print(f"[Data Sanity] Full refresh kept cached {t} volumes: fresh covers {n_cov}/{n_c} "
+                  f"cached dates (< {FULL_REFRESH_MIN_ROWS:.0%})")
+        _fv_chg = sum(1 for t in _fv_ok if not _fv_new[t].equals(vcached[t]))
+        print(f"[Full Refresh] volumes: {len(_fv_ok)}/{len(_fv_ok) + len(_fv_kept)} tickers refreshed, "
+              f"{len(_fv_kept)} kept, {_fv_chg} columns changed")
+        vcached = _fv_new
 
     new_vol_tickers = []
     if vcached is not None:
