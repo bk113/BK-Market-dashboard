@@ -3484,13 +3484,18 @@ def _backtest_period_text(bt: dict) -> dict:
     """Display strings for the Edge backtest, all taken from compute_backtest()'s
     output (no hard-coded dates): period, years, regime_start, warmup, n_ret."""
     if not bt or not bt.get("start"):
-        return {"period": "n/a", "years": "n/a", "regime_start": "n/a", "warmup": "n/a", "n_ret": "n/a"}
+        return {"period": "n/a", "years": "n/a", "regime_start": "n/a", "warmup": "n/a", "n_ret": "n/a",
+                "warmup_clause": ""}
     _f = lambda d: pd.Timestamp(d).strftime("%d %b %Y")
     return {
         "period":       f'{_f(bt["start"])} &ndash; {_f(bt["end"])}',
         "years":        f'{bt["years"]:.1f}',
         "regime_start": _f(bt["regime_start"]),
         "warmup":       f'{bt.get("warmup_sessions", 0)}-session',
+        # Labels can start before the price panel (ACWI deep history): no warm-up inside the panel.
+        "warmup_clause": (f' after a {bt.get("warmup_sessions", 0)}-session warm-up'
+                          if bt.get("warmup_sessions", 0) else
+                          ', before the first session of the price panel (ACWI deep history)'),
         "n_ret":        f'{bt.get("n_sessions", 1) - 1}',
     }
 
@@ -4576,8 +4581,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'from day i executes on day i+1).<br>'
             f'Allocation weights per regime are fixed by the author (not fitted). Result is historical and '
             f'illustrative, in-sample, with no claim of predictive power. Regime history (rule-based engine, '
-            f'expanding percentiles, no look-ahead) begins {_bt_txt["regime_start"]} after a '
-            f'{_bt_txt["warmup"]} warm-up; the backtest starts once a regime label exists. '
+            f'expanding percentiles, no look-ahead) begins {_bt_txt["regime_start"]}{_bt_txt["warmup_clause"]}; '
+            f'the backtest starts once a regime label exists. '
             f'{_bt_txt["n_ret"]} NYSE trading-day returns, annualised with 252; '
             f'constant risk-free rate 4.5%.<br>'
             f'<span style="color:#6a7485;">Chart shows cumulative total return; Sharpe measures '

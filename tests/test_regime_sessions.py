@@ -151,6 +151,15 @@ class EpisodeTests(_Base):
         self.assertLess(eps[0]["depth"], -19.0)
 
 
+class EdgeTextTests(unittest.TestCase):
+    def test_warmup_clause(self):
+        bt = {"start": "2021-12-17", "end": "2026-12-24", "years": 5.0, "regime_start": "2009-04-24",
+              "warmup_sessions": 0, "n_sessions": 1260}
+        self.assertIn("before the first session of the price panel", bk._backtest_period_text(bt)["warmup_clause"])
+        bt["warmup_sessions"] = 120
+        self.assertEqual(bk._backtest_period_text(bt)["warmup_clause"], " after a 120-session warm-up")
+
+
 class RegimeTabTextTests(unittest.TestCase):
     def test_tab_wording(self):
         import inspect
