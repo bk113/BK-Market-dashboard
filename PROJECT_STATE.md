@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-25 (Layer 1 winsorization restored)
+Last updated: 2026-12-25 (display accuracy merged; calibration audit 2; Layer 1 winsorization restored)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -43,8 +43,16 @@ Last updated: 2026-12-25 (Layer 1 winsorization restored)
   sessions with labels from the full rule-based regime history (no Calm default), period text from data.
 - PR #18 `fix/labels-accuracy` (15aa1a5): text only: "DD 1Y high" labels, momentum rows, Fragility
   and pillar captions, trend legend, Edge backtest Moderate wording.
+- PR #19 `fix/display-accuracy` (cbc8d99): displayed returns and DD 1Y high use raw adjusted closes
+  for every ticker (RETURN_SANITY_MAX blanking and the +/-15% DD cap removed; BNO YTD now +108.18%,
+  SLV DD 1Y high -56.5% -> -63.7%, PPLT -48.3% -> -50.4%, PALL -54.3% -> -54.7%); DATA REVIEW
+  badge/note replaced by one neutral BNO line; Fragility caption "44 scored instruments" from
+  frag_df.attrs n_system; display names fixed (XAR, IGIB, SHY, EFA, EWH, FLGB, LIT, URA, USD/BRL,
+  USD/CAD, USD/KRW, USD/MXN). Fragility, regime and Opportunity values unchanged.
 
 ## Open
+- fix/restore-winsorization (PR B, until merged): Layer 1 winsorization back on; see that branch.
+- docs/audit-2 (until merged): docs only; Audit 2 (25 Dec) findings below.
 - fix/restore-winsorization (PR B, until merged): Layer 1 daily-return winsorization back on.
   Bounds are full-sample (look-ahead) 0.1%/99.9% quantiles (layer1_data.py:879-880, 6 dp) that
   trim real tail days (e.g. EWT +18.0% on 23 Nov 2026, confirmed by Yahoo adjusted close); they
@@ -60,6 +68,82 @@ Last updated: 2026-12-25 (Layer 1 winsorization restored)
 - Calculation fix pending (calendar-panel PR): Opportunity momentum uses 21/63/126 rows of the
   calendar panel (bk compute_bk_opportunity_scores, called from build_web_html with `prices`); it
   should move to trading sessions (1M/3M/6M = 21/63/126 sessions). Text now describes it as is.
+
+## Parked
+- (a) compute_fragility_legacy() still clips PALL/PPLT/SLV/GLD at +/-15% per day (_FRAG_DAILY_CAP,
+  bk:1831): their DD 1Y high is now raw, but their legacy Fragility is not. SLV and GLD are shown
+  with the v2.3 score, so the cap reaches the displayed Fragility of PALL and PPLT only.
+- (b) _STRESS_RANK_EXCLUSIONS (bk:2270) still drops BNO/UNG/SLV/GLD/DBC/DBA/COPX/PALL/PPLT from the
+  stress ranking as "corrupted"; its comment points at the removed RETURN_SANITY_MAX list.
+- (c) tools/fragility_migration/ticker_mapping.json keeps the old bkiq_name values; canonical names
+  (panel/bounds keys) still say "EQ | BAE Aerospace & Defence", "FI | US IG Credit (Intl)",
+  "EQ | FTSE 100 (UK)"; IGIB sits in section FI_INTL.
+- (d) YTD base is the first close of the year (compute_metrics ytd_slice), not the prior year-end
+  close: BNO +108.18% vs +107.66% from 31 Dec 2025.
+
+## Audit 2 (25 Dec)
+Read-only, on main 4133b4a's code (bk line numbers are main's) and the 2026-12-24 cache. No code change.
+
+1. Market tone. Site tone = calculate_market_tone() (bk:518-541): RISK-ON needs regime score >= 4,
+   system Fragility < 55 and rising-risk share < 40%; RISK-OFF needs Crisis regime or Fragility >= 75;
+   else MIXED. Used by the Overview pill (bk:3986-3990) and the Intelligence tab (bk:5541-5542).
+   Today: regime Stressed (score 2), Fragility 68.8 -> MIXED. The second rule (RED >= 40% ->
+   RISK-OFF, GREEN >= 50% -> RISK-ON) is only in render_pptx() (bk:6934-6958). render_pptx runs only
+   with --pptx (bk:7511-7512); the workflow runs --html only (daily_dashboard.yml:52), so it is not on
+   the site, in emails or in the AI prompt. Today it would also say MIXED (RED 15/115 = 13%, GREEN
+   56/115 = 49%). Its text "drawdown >15%" / "within 7% of 52-week highs" does not match the
+   self-relative RAG cut-offs (item 3).
+2. Rising risk. _count_rising_risk() (bk:544-555): vol_20d >= 1.05 x vol_1m_ago. Today 16 of 115
+   (13.9%; denominator len(df), bk:3983); all 115 have both values. Risk tab "VOL RISING" (bk:4108-4119)
+   uses a different rule, (vol_20d - vol_1m_ago) >= +1pp: 14 rising, 18 stable, 83 easing. The AI
+   prompt's vol_rising (bk:7537) uses a third rule, vol_20d > vol_1m_ago: 23.
+3. RAG (bk:467-507). Signal = drawdown of the latest close from its rolling 252-row (trading-day panel)
+   peak. Cut-offs are per instrument from its own drawdown history (trading-day panel from 2019-11-25,
+   ffill limit 5): AMBER below its 30th percentile, RED below its 10th. Fixed -7% / -15%
+   (bk:451-452) apply only with < 300 observations or a degenerate distribution: 0 tickers today.
+   Missing drawdown -> AMBER. Examples (P30 / P10 / now / label): SPY -5.3% / -14.8% / -4.7% GREEN;
+   TLT -12.7% / -23.6% / -8.5% GREEN; GLD -10.1% / -17.5% / -33.0% RED; BTC -35.8% / -54.1% /
+   -51.4% AMBER. Today GREEN 56, AMBER 44, RED 15.
+4. Engines. compute_fragility() (bk:3049, called bk:7516) -> compute_fragility_hybrid (bk:3010).
+   v2.3 (44): ACWI AGG BNDX BNO BTC-USD CPER DBA DBC EEM EFA EMB EMLC ETH-USD EWA EWG EWH EWJ EWS EWT
+   EWU EWW EWY EWZ EZA EZU FXI GLD HYG IEF INDA IWM LQD QQQ SHY SLV SPY TIP TLT UNG VNQ XLE XLF XLK
+   XLV. Legacy (70): AAXJ AMLP ARKK ASEA AUDUSD=X BCI BIL BKLN BNDW BRL=X CAD=X CHF=X CNYA COPX CORN
+   CWB DX-Y.NYB EIDO EPHE EURUSD=X FLGB GBPUSD=X GRID GURU HYD ICLN IFRA IGIB IGOV IHY ITA JPY=X KBWY
+   KRW=X KSA LIT MUB MXN=X PALL PDBC PFF PPLT PSP REET SGD=X SKYY SMIN SOL-USD SOXX SOYB THD URA VALE
+   VCSH VIXY VNM VPL VXX WEAT XAR XLB XLC XLI XLP XLU XLY ^FVX ^IRX ^TNX ^TYX. Unscored: ^VIX.
+   SOXX legacy 92.9, SMIN legacy 30.7. Highest Fragility Instruments (bk:5602) and the Highest
+   Fragility Score card (bk:5958-5981) rank the hybrid frame, so both engines compete: top 5 = SPY 94.5
+   (v2.3), EWT 94.4 (v2.3), SOXX 92.9 (legacy), QQQ 92.7 (v2.3), XLI 92.3 (legacy); card = SPY.
+   No per-name "Fragility < 55" screen exists in bk; the only < 55 test is the tone gate on the
+   system score (bk:530). Opportunity uses 100 - per-name hybrid Fragility (bk:3545).
+5. Score mapping (fragility_v23.py:1030-1063): intensity = coverage-aware weighted mean of clipped z
+   (missing pillars' weight is spread over the rest); smoothed = EWMA span 10 (adjust=False);
+   score = 100 / (1 + exp(-1 x smoothed)). Confirmed. SPY: raw intensity 2.660, smoothed 2.853,
+   score 94.55 (100 x logistic(2.853) = 94.55). The last row is 25 Dec (holiday): SPY's dd, trend and
+   volz z are NaN, so the raw 2.660 = 1.716 / 0.645 over vol, cvar and corr only; on 24 Dec, with
+   all 6 pillars, raw was 2.375. Intensity at the EQ band edges: 40 -> -0.405, 55 -> +0.201,
+   70 -> +0.847.
+6. Fear & Greed (compute_fear_greed bk:2563, fed with prices_td at bk:7521; composite = plain mean,
+   bk:2673). _pct_rank (bk:2584-2588) = share of the full available history <= today.
+   Volatility (bk:2591-2599): percentile vs history, VIXY / its 50D MA, inverted; uses VIXY, not
+   ^VIX. Momentum (bk:2601-2609): percentile, SPY / 125D MA. Breadth (bk:2611-2622): raw share above
+   50D MA (108 names). Safe Haven (bk:2624-2634): percentile of TLT - SPY 20D, inverted. Junk Bonds
+   (bk:2636-2644): percentile of HYG - IEF 20D. Strength (bk:2646-2653): raw share within 5% of the
+   252-row high. Term Structure (bk:2655-2665): percentile of ^VIX / ^VIX3M over the last 504 rows,
+   inverted. Today: 57.3 Greed (Vol 50.9, Mom 19.5, Breadth 43.5, Safe Haven 81.5, Junk 78.4,
+   Strength 29.6, Term 98.0).
+7. Framework Observations (bk:5749-5760): top-2 and bottom-2 rankable names by ret_1m = _ret(21) on
+   the trading-day panel = rolling 21 sessions. Confirmed: not month-to-date and not the top 4 by
+   absolute move. The caption (bk:5924) says "four largest absolute movers", and the code comment
+   (bk:5749) says "top 4 by |MoM|"; both are wrong. The card at bk:6065 says "HIGHEST MONTH-TO-DATE
+   PERFORMER" over a rolling 21-session return.
+8. Header. build_web_html (bk:3859): "Daily snapshot · 07:00 SGT" (bk:6446), "Updated daily before
+   market open" (bk:6450) and "07:00 SGT · MON-FRI" (bk:6451); the footer (bk:6480) says "Updated
+   daily after the US close". 07:00 SGT is the local --schedule time (SEND_TIME_SGT, bk:7616), unused
+   in CI. Workflow cron 22:17 and 22:47 UTC Mon-Fri (daily_dashboard.yml:7,10) = 06:17/06:47 SGT
+   Tue-Sat. Actual scheduled starts 17-25 Dec: 01:22-03:33 UTC (09:22-11:33 SGT), 3-5 h late (GitHub
+   queue), plus manual runs to 04:33 UTC. "Before market open" holds for the US, not for Asia (SGX
+   opens 09:00 SGT).
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
@@ -88,14 +172,15 @@ Last updated: 2026-12-25 (Layer 1 winsorization restored)
 - Risk accordion headers ("Avg vol", "Avg DD", "Avg Sharpe") use the mean, not the median, and the VOL
   section's "Avg vol" includes ^VIX/^VIX3M, whose cells show N/A. BNO dislocation badge uses `vol_now`
   (6-return vol) > 50%.
-- Market tone rising-risk share is 45/115 = 39.1% after the vol window fix, just under the 40% gate.
+- Market tone rising-risk share on 2026-12-25 (Audit 2): 16 of 115 = 13.9% (rule: 20D vol at least 5% above
+  1M ago), under the 40% gate; the Risk tab +1pp rule gives 14 and the AI prompt rule gives 23.
 - `market_pulse.json` export still has `_NAME_OVERRIDES` for ^IRX and BNO (bk_market_dashboard.py
   ~6970); now redundant with the corrected UNIVERSE names but harmless. Its comment still says the
   UNIVERSE names are wrong.
 - Module docstrings still say "114-instrument" (line 4) and "all 97 instruments" (~1604).
-- Old names "2Y Treasury Yield" (^IRX) and "WTI Oil (BNO proxy)" remain outside the dashboard UNIVERSE:
-  `layer1_data.py` INSTRUMENT_REGISTRY (lines 183, 194) -> `data/panel_v22_metadata.csv` (^IRX row;
-  export reads only `asset_class` from it), and `tools/fragility_migration/ticker_mapping.json`
+- Old names "2Y Treasury Yield" (^IRX) and "WTI Oil (BNO proxy)" remain outside the dashboard UNIVERSE
+  (the `layer1_data.py` INSTRUMENT_REGISTRY names were fixed in PR #19) in
+  `tools/fragility_migration/ticker_mapping.json`
   (`bkiq_name`, copied from UNIVERSE when ticker_mapping.py was last run; matched by ticker, not shown).
 - Half-day sessions (e.g. 2026-12-24, close 18:00Z): the gap-repair metadata fallback requires
   regularMarketTime >= 20:00Z, so it never fires on a half day (history path still works).
@@ -127,6 +212,32 @@ Last updated: 2026-12-25 (Layer 1 winsorization restored)
 - Fragility trend chart: dashed reference line at 50 (ELEVATED starts at 55) and no band split at 40;
   legend now says so. Trend data labels are still Moderate/Stressed/Crisis internally (not shown).
 - docs/index.html shows the new labels only after the next dashboard run (not committed here).
+- Calibration audit 2026-12-25 (read-only, parked; numbers on the 2026-12-24 cache):
+  A. CVaR pillar saturates: SPY CVaR-5% 3.66% (worst 3 of 60: -4.41% 5 Nov, -3.64% 20 Nov, -2.93%
+     10 Dec) vs a trailing-252 median 1.67% and 1.4826*MAD 0.33% -> z 5.97, capped at 4 (QQQ z 7.66).
+     A 60-day tail statistic moves slowly, so its 252-day MAD is tiny; the cap binds on 4/44 names for
+     CVaR (vol 1, dd 2, corr 2). Today's value is inside its own window. Percentile-rank variant (not
+     shipped): SPY 91.7 vs 94.5, system 66.6 vs 68.8.
+  B. System score 2020-06-08..2026-12-25 (1710 days): median 48.9, p90 76.1; >=55 on 36.7% of days,
+     >=70 on 15.3%; today 68.8 = 83.8th percentile. Class bands are uneven: FI (25/38/55) is CRITICAL
+     on 43.4% of days on average (EQ 20.6%, CMD 12.2%, CRYPTO 8.8%).
+  C. HMM 100/0/0, entropy 0.00 is an artefact: predict_proba() on a single row (bk:2109) returns
+     startprob x emission, and the fitted startprob is Calm=1.0, so the label is always Calm. Emission
+     alone favours Stressed (loglik -2.3 vs Calm -30.4); filtered over 200 days: Stressed 99.9%.
+     Transition text "Low, de-escalation likely" = SM Stressed and p_calm > 0.5 (bk:2257-2259).
+     Today's feature row is 25 Dec (calendar holiday, return 0).
+  D. Avg correlation 0.13 = signed mean of 190 off-diagonal pairs of 20 fixed tickers, last 60 calendar
+     rows (27 Oct-25 Dec, ~43 sessions, bk:4685-4691); 40% of pairs negative (|corr| mean 0.34).
+     PC1 share 44%; equity-only (9 names) pairwise 0.69 (0.63 on NYSE sessions). AI prompt hard-codes
+     avg_corr = 0.3 (bk:7479).
+  H. Trend chart x labels every 42 points (YYYY-MM, not at month starts, last label 2026-10);
+     y ticks 0/25/75/100 plus 50/70 threshold labels; last point 2026-12-25 (holiday weekday row).
+  J. DD 1Y high: trading-day panel, 252 sessions (24 Dec 2025-24 Dec 2026) = 1 year.
+  K. AI Pulse: TSM 1M is a real -0.0017% (348.11 vs 348.12), not missing data. Headline basket vol
+     = std of all names' 21d returns pooled (fetch_ai_pulse.py:875-877); the 53.36% row = mean of
+     per-name vols (:933); a true equal-weight basket vol is ~39.9%. Lead/lag picks n=1 layers and
+     includes credit layers; an n>=3 rule (equity layers) gives lead Memory +15.0%, lag China AI +1.9%,
+     breadth high Hyperscaler 75%, low Memory 0%.
 - Archived 2026-12-19 to C:\Users\bhave\Python trial\_archive_2026-12-19\ (outside the repo);
   refresh_volumes_cache.py still untracked, decision pending.
 

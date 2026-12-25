@@ -73,7 +73,9 @@ class LabelsAccuracyTests(unittest.TestCase):
 
     def test_l3_l4_fragility_captions(self):
         h = self.html
-        self.assertIn("47 core instruments: v2.3 engine", h)
+        self.assertIn("&#183; Scored instruments: v2.3 engine", h)   # stub has no n_system: no number shown
+        self.assertNotIn("44 scored instruments", h)
+        self.assertNotIn("47 core instruments", h)
         self.assertIn("legacy engine, Drawdown 22% + CVaR 20% + Correlation 18% + Vol 15% + Trend 15% + Volume 10%", h)
         self.assertNotIn("standardised z-scores", h)
         self.assertIn("contribution points = pillar weight &#215; robust z-score &#215; 100", h)
