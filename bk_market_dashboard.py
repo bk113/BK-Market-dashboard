@@ -2541,6 +2541,8 @@ def compute_regime(prices: pd.DataFrame) -> dict:
             "dd_pct":    round(dd_pct,  0),
         },
         "episodes":         episodes[-8:],
+        # Full daily rule-based labels (same engine, whole history) for the Edge backtest
+        "regime_series":    regime,
         # ── Multi-model outputs ──
         "hmm_probs":        hmm_probs,          # dict: p_calm, p_stressed, p_crisis, entropy
         "hmm_regime":       hmm_current,         # str or None
@@ -3284,80 +3286,101 @@ def select_top_headlines(news_pool: list, regime: str = "Unknown", api_key: str 
 #  BACKTESTING ENGINE
 # ══════════════════════════════════════════════════════════════════════════════
 
+BACKTEST_SESSIONS = 1260   # Edge backtest window: last 1260 NYSE sessions (~5 years) with a regime label
+
+
 def compute_backtest(prices: pd.DataFrame, regime_series: pd.Series) -> dict:
     """
-    Backtest regime-aware allocation vs SPY buy-and-hold and 60/40.
-    Uses last 5 years of data.
-    Monthly rebalancing.
+    Backtest regime-aware allocation vs SPY buy-and-hold and 60/40, on NYSE
+    trading sessions (pass the trading-day panel). Monthly rebalancing.
+
+    regime_series: full daily labels from compute_regime()["regime_series"]
+    (rule-based engine, expanding percentiles, no look-ahead). Each session
+    trades on the PREVIOUS session's label (one-session lag); no date is
+    defaulted to Calm: the window starts at the first session that has a
+    lagged label and covers at most the last BACKTEST_SESSIONS sessions.
+    Annualisation: 252 per trading-day return.
     """
-    # Allocation weights per regime
+    # Allocation weights per regime (fixed by the author, not fitted)
     ALLOC = {
         "Crisis":   {"SPY":0.10,"TLT":0.20,"GLD":0.25,"BIL":0.35,"HYG":0.05,"EEM":0.05},
         "Stressed": {"SPY":0.25,"TLT":0.20,"GLD":0.15,"BIL":0.20,"HYG":0.15,"EEM":0.05},
         "Calm":     {"SPY":0.45,"TLT":0.10,"GLD":0.10,"BIL":0.05,"HYG":0.15,"EEM":0.15},
     }
-    
-    # Get 5 years of data
-    lookback = min(1260, len(prices))
-    px = prices.tail(lookback).copy()
-    reg = regime_series.reindex(px.index).ffill().fillna("Calm")
-    # Eliminate one-day look-ahead: regime detected at close of day i can only
-    # be traded starting day i+1. Shift forward by one so the rebalance on the
-    # first trading day of month M uses the regime from the last day of M-1.
-    reg = reg.shift(1).ffill().fillna("Calm")
-    
+    if prices is None or prices.empty or regime_series is None or len(regime_series) == 0:
+        return {}
+
+    # Label of each session (no fill before the first label), then a one-session
+    # lag: the rebalance on the first session of month M uses the label of the
+    # last session of M-1.
+    reg = regime_series.reindex(prices.index).ffill()
+    sig = reg.shift(1)
+    first = sig.first_valid_index()
+    if first is None:
+        return {}
+    px = prices.loc[first:].tail(BACKTEST_SESSIONS).copy()
+    sig = sig.reindex(px.index)
+    reg = reg.reindex(px.index)
+    if len(px) < 2:
+        return {}
+
     # Check required tickers available
     required = ["SPY","TLT","GLD","BIL","HYG","EEM"]
     available = [t for t in required if t in px.columns]
     if len(available) < 4:
         return {}
-    
+
     # Fill missing tickers with SPY
     for t in required:
         if t not in px.columns:
             px[t] = px["SPY"]
-    
+
     rets = px[required].pct_change().fillna(0)
-    
-    # BK Regime Allocation — monthly rebalance
+
+    # BK Regime Allocation — initial allocation from the first lagged label,
+    # then rebalanced on the first session of each month
     bk_val = [1.0]; spy_val = [1.0]; port6040_val = [1.0]
     dates = [px.index[0]]
-    
+
     cur_month = px.index[0].month
-    cur_weights = ALLOC["Calm"]
-    
+    cur_weights = ALLOC.get(sig.iloc[0], ALLOC["Calm"])
+    held = []           # allocation held on each return day
+    n_rebalances = 0    # monthly rebalances after the initial allocation
+
     for i in range(1, len(rets)):
         date = rets.index[i]
         r = rets.iloc[i]
-        
+
         # Rebalance monthly
         if date.month != cur_month:
             cur_month = date.month
-            regime_now = reg.iloc[i] if i < len(reg) else "Calm"
-            if regime_now not in ALLOC: regime_now = "Calm"
-            cur_weights = ALLOC[regime_now]
-        
+            cur_weights = ALLOC.get(sig.iloc[i], ALLOC["Calm"])
+            n_rebalances += 1
+        held.append(next(k for k, v in ALLOC.items() if v is cur_weights))
+
         # BK portfolio daily return
         bk_ret = sum(cur_weights.get(t,0) * r.get(t,0) for t in required)
         # SPY buy and hold
         spy_ret = r.get("SPY", 0)
         # 60/40
         port_ret = 0.6 * r.get("SPY",0) + 0.4 * r.get("TLT",0)
-        
+
         bk_val.append(bk_val[-1] * (1 + bk_ret))
         spy_val.append(spy_val[-1] * (1 + spy_ret))
         port6040_val.append(port6040_val[-1] * (1 + port_ret))
         dates.append(date)
-    
+
     import math
+    n_ret = len(dates) - 1   # trading-day returns
+
     def _stats(vals):
         total_ret = vals[-1] / vals[0] - 1
-        n_years   = len(vals) / 252
+        n_years   = (len(vals) - 1) / 252
         cagr      = (vals[-1] / vals[0]) ** (1/max(n_years,0.1)) - 1
         daily_rets = [vals[i]/vals[i-1]-1 for i in range(1,len(vals))]
         vol       = (sum(r**2 for r in daily_rets)/len(daily_rets))**0.5 * math.sqrt(252)
         sharpe    = (cagr - 0.045) / max(vol, 0.001)
-        # Max drawdown
+        # Max drawdown (true maximum over the whole path)
         peak = vals[0]; max_dd = 0
         for v in vals:
             if v > peak: peak = v
@@ -3366,17 +3389,18 @@ def compute_backtest(prices: pd.DataFrame, regime_series: pd.Series) -> dict:
         return {
             "total":  round(total_ret*100, 1),
             "cagr":   round(cagr*100, 1),
+            "vol":    round(vol*100, 1),
             "sharpe": round(sharpe, 2),
             "max_dd": round(max_dd*100, 1),
         }
-    
+
     # SINGLE SOURCE OF TRUTH for all backtest stats. Both the Intel tab mini
     # snapshot and the Edge tab full panel must read from this one dict —
     # never compute CAGR/Sharpe/MaxDD independently anywhere else.
     bk_stats   = _stats(bk_val)
     spy_stats  = _stats(spy_val)
     p6040_stats= _stats(port6040_val)
-    
+
     # Timeline for chart (subsampled ~60 points)
     timeline = []
     step = max(1, len(dates)//60)
@@ -3386,19 +3410,43 @@ def compute_backtest(prices: pd.DataFrame, regime_series: pd.Series) -> dict:
             "bk":    round(bk_val[i], 4),
             "spy":   round(spy_val[i], 4),
             "p6040": round(port6040_val[i], 4),
-            "regime": reg.iloc[i] if i < len(reg) else "Calm",
+            "regime": sig.iloc[i],
         })
 
     # Full daily cumulative series for accurate monthly returns grid
     daily_bk = pd.Series(bk_val, index=dates)
 
+    regime_start = pd.Timestamp(regime_series.index.min())
     return {
         "bk":     bk_stats,
         "spy":    spy_stats,
         "p6040":  p6040_stats,
         "timeline": timeline,
         "daily_bk": daily_bk,
-        "years":  round(len(dates)/252, 1),
+        "years":  round(n_ret / 252, 2),
+        "start":  px.index[0].strftime("%Y-%m-%d"),
+        "end":    px.index[-1].strftime("%Y-%m-%d"),
+        "n_sessions":   int(len(px)),
+        "n_rebalances": int(n_rebalances),
+        "regime_days":  {k: int(v) for k, v in reg.value_counts().items()},
+        "held_days":    {k: int(v) for k, v in pd.Series(held).value_counts().items()},
+        "regime_start": regime_start.strftime("%Y-%m-%d"),
+        "warmup_sessions": int((prices.index < regime_start).sum()),
+    }
+
+
+def _backtest_period_text(bt: dict) -> dict:
+    """Display strings for the Edge backtest, all taken from compute_backtest()'s
+    output (no hard-coded dates): period, years, regime_start, warmup, n_ret."""
+    if not bt or not bt.get("start"):
+        return {"period": "n/a", "years": "n/a", "regime_start": "n/a", "warmup": "n/a", "n_ret": "n/a"}
+    _f = lambda d: pd.Timestamp(d).strftime("%d %b %Y")
+    return {
+        "period":       f'{_f(bt["start"])} &ndash; {_f(bt["end"])}',
+        "years":        f'{bt["years"]:.1f}',
+        "regime_start": _f(bt["regime_start"]),
+        "warmup":       f'{bt.get("warmup_sessions", 0)}-session',
+        "n_ret":        f'{bt.get("n_sessions", 1) - 1}',
     }
 
 
@@ -4385,7 +4433,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
                                 "BK is higher", "SPY is higher")
         _dd_cmp     = _cmp_text(bk_s.get("max_dd",0), spy_s.get("max_dd",0), 0.1,
                                 "BK is shallower", "SPY is shallower")
-        yrs=bt.get('years',5); tl=bt.get('timeline',[])
+        _bt_txt=_backtest_period_text(bt); tl=bt.get('timeline',[])
         # Build chart SVG
         svg_w=900; svg_h=200; pad_l=50; pad_r=10; pad_t=10; pad_b=30
         cw=svg_w-pad_l-pad_r; ch=svg_h-pad_t-pad_b
@@ -4422,7 +4470,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
                    f'<td style="text-align:right;padding:7px 12px;font-family:monospace;font-size:11px;color:#8b949e;">{pv}</td></tr>')
         return (
             f'<div class="fc" style="margin-top:14px;">'
-            f'<div class="lbl" style="margin-bottom:10px;">REGIME ALLOCATION BACKTEST — {yrs:.0f} YEAR (SIMPLIFIED 6-INSTRUMENT MODEL)</div>'
+            f'<div class="lbl" style="margin-bottom:10px;">REGIME ALLOCATION BACKTEST — {_bt_txt["period"]} ({_bt_txt["years"]} YEARS, SIMPLIFIED 6-INSTRUMENT MODEL)</div>'
             f'<div style="display:flex;gap:16px;margin-bottom:8px;font-size:10px;">'
             f'<span><span style="color:#58a6ff;">&#9472;&#9472;</span> BK Regime Allocation</span>'
             f'<span><span style="color:#8b949e;">- - -</span> SPY Buy & Hold</span>'
@@ -4447,7 +4495,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'<th style="text-align:right;padding:8px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">60/40</th>'
             f'</tr></thead><tbody>{rows}</tbody></table>'
             f'<div style="margin-top:10px;padding:10px 12px;background:#0d1117;border-left:3px solid #e3b341;font-size:10px;color:#8b949e;line-height:1.6;">'
-            f'<strong style="color:#e3b341;">&#9888; Backtest model note:</strong> This {yrs:.0f}-year simulation uses '
+            f'<strong style="color:#e3b341;">&#9888; Backtest model note:</strong> This {_bt_txt["years"]}-year simulation ({_bt_txt["period"]}) uses '
             f'a simplified <strong style="color:#c8cfe0;">3-regime, 6-instrument</strong> allocation '
             f'(SPY &middot; TLT &middot; GLD &middot; BIL &middot; HYG &middot; EEM) with hardcoded '
             f'regime weights &mdash; <strong style="color:#c8cfe0;">separate from the live BK Dynamic '
@@ -4455,6 +4503,12 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'the RAS formula. Assumptions: monthly rebalancing &middot; zero transaction costs &middot; '
             f'rf = 4.5% &middot; gross of fees &middot; one-day execution lag applied (regime signal '
             f'from day i executes on day i+1).<br>'
+            f'Allocation weights per regime are fixed by the author (not fitted). Result is historical and '
+            f'illustrative, in-sample, with no claim of predictive power. Regime history (rule-based engine, '
+            f'expanding percentiles, no look-ahead) begins {_bt_txt["regime_start"]} after a '
+            f'{_bt_txt["warmup"]} warm-up; the backtest starts once a regime label exists. '
+            f'{_bt_txt["n_ret"]} NYSE trading-day returns, annualised with 252; '
+            f'constant risk-free rate 4.5%.<br>'
             f'<span style="color:#6a7485;">Chart shows cumulative total return; Sharpe measures '
             f'risk-adjusted return &mdash; a strategy with lower absolute return but significantly '
             f'lower volatility can achieve a higher Sharpe. The chart and Sharpe column can therefore '
@@ -4471,7 +4525,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'Model: 3-regime allocation (Calm/Stressed/Crisis)<br>'
             f'Universe: 6 instruments only<br>'
             f'&nbsp;&nbsp;SPY &middot; TLT &middot; GLD &middot; BIL &middot; HYG &middot; EEM<br>'
-            f'Period: Apr 2021 &ndash; Apr 2026 (5 years)<br>'
+            f'Period: {_bt_txt["period"]} ({_bt_txt["years"]} years, NYSE sessions)<br>'
             f'Rebalancing: Monthly &middot; First trading day<br>'
             f'Regime signal: Prior month-end classification</div></div>'
             f'<div>'
@@ -5734,10 +5788,10 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         bk_s  = backtest_data.get("bk",{})
         spy_s = backtest_data.get("spy",{})
         p_s   = backtest_data.get("p6040",{})
-        yrs   = backtest_data.get("years", 5)
+        _bt_txt = _backtest_period_text(backtest_data)
         bt_html = (
             f'<div class="fc" style="margin-bottom:14px;">'
-            f'<div class="lbl" style="margin-bottom:10px;">REGIME ALLOCATION BACKTEST — {yrs:.0f} YEAR</div>'
+            f'<div class="lbl" style="margin-bottom:10px;">REGIME ALLOCATION BACKTEST — {_bt_txt["period"]} ({_bt_txt["years"]} YEARS)</div>'
             f'<table style="width:100%;border-collapse:collapse;font-size:12px;">'
             f'<thead><tr>'
             f'<th style="text-align:left;padding:8px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;"></th>'
@@ -6037,7 +6091,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         + f'Risk Appetite Score = Regime(35%) + Fragility Inv(30%) + Fear &amp; Greed(20%) + Vol Inv(15%). '
         + f'Drives bucket weights. Highest composite score per bucket selected by BK Composite Score (5-factor composite on Intel tab).<br>'
         + f'<strong style="color:#58a6ff;">2. Regime Allocation Backtest</strong> &mdash; IN-SAMPLE RESULT. '
-        + f'Simplified 6-instrument model with monthly rebalancing. 5-year evidence. '
+        + f'Simplified 6-instrument model with monthly rebalancing, {_backtest_period_text(backtest_data)["period"]} '
+        + f'({_backtest_period_text(backtest_data)["years"]} years). '
         + f'Demonstrates the regime-switching concept; not a replica of the live RAS model.<br>'
         + f'<strong style="color:#e3b341;">Status:</strong> '
         + f'RAS allocation is live but not yet backtested as a full {_n_rankable}-instrument model. '
@@ -7500,11 +7555,10 @@ def run_once(send_email_flag: bool = False, pptx_flag: bool = False,
         }
         ai_commentary = generate_ai_commentary(market_data_for_ai)
         print("[HTML]   Computing backtest...")
-        _regime_series = pd.Series(
-            {pt["date"]: pt["regime"] for pt in (regime_data.get("timeline",[]) if regime_data else [])}
-        )
-        _regime_series.index = pd.to_datetime(_regime_series.index)
-        backtest_data = compute_backtest(prices, _regime_series)
+        # Trading-session panel + the regime engine's full label history
+        # (not the 504-row display timeline), so no backtest date defaults to Calm.
+        backtest_data = compute_backtest(
+            prices_td, regime_data.get("regime_series") if regime_data else None)
         # Update AI market data with backtest results
         if backtest_data:
             market_data_for_ai["bt_bk"]   = f'{backtest_data["bk"]["total"]:+.1f}%'

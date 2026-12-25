@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-25 (shared freshness rules)
+Last updated: 2026-12-25 (Edge backtest on trading days)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -36,17 +36,18 @@ Last updated: 2026-12-25 (shared freshness rules)
   with close = null) on recent dates with >= 80% coverage, from history(period=10d), else gated chart
   metadata; volume cells only where the same cell was a price gap; market_pulse.json fresh=false if
   < 95% of price columns have a close on price_as_of_date.
+- PR #16 `refactor/shared-freshness` (1488776): `market_freshness.py` holds the NYSE session rule,
+  session_close_utc(), gap repair and fresh_rule() for the dashboard and AI Pulse; AI Pulse uses the
+  newest date across names, lists basket_stale_tickers and fails when stale past close + 90 min.
 
 ## Open
-- refactor/shared-freshness (until merged): `market_freshness.py` holds the one copy of the NYSE
-  session rule, session_close_utc(), the gap repair and fresh_rule(); bk_market_dashboard.py and
-  scripts/fetch_ai_pulse.py import it. Dashboard behaviour identical (before/after on the current
-  cache: market_pulse.json identical except generated_at, 16 repaired values identical). AI Pulse:
-  price_as_of_date = newest last close across all names (was the first name), gap repair for lagging
-  names, fresh via fresh_rule (US-session names only), `basket_stale_tickers` in the JSON; exits 1
-  when stale past session close + 90 min, after writing the JSON; workflow commits the JSON anyway
-  (`if: !cancelled()`) and pins yfinance==1.1.0. Live AI Pulse run 2026-12-25 03:03Z (worktree):
-  2026-12-24, fresh true, no stale names, exit 0. Data files not committed.
+- fix/edge-backtest-trading-days (until merged): Edge backtest on NYSE sessions (prices_td), last 1260
+  sessions with a prior-session label from the full rule-based regime history (no Calm default);
+  CAGR/vol/Sharpe on trading-day returns; period text from the data. Same cache before -> after:
+  2023-07-15..2026-12-25 calendar rows shown as "5 years" (3.45 actual), 91% Calm signal days ->
+  2021-12-17..2026-12-24, 5.0 years, Calm/Stressed/Crisis 877/242/141 sessions; BK CAGR 8.0% -> 6.4%,
+  Sharpe 0.39 -> 0.18, max DD -11.1% -> -20.2%. Fragility 68.8 ELEVATED, regime Stressed and 5 Risk-tab
+  values identical before/after. Data files not committed.
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
@@ -102,6 +103,13 @@ Last updated: 2026-12-25 (shared freshness rules)
 - daily_dashboard.yml installs unpinned yfinance (and every other package); not changed.
 - pandas_market_calendars is not installed in the local Python, so local dashboard runs use the
   weekday/21:00Z fallback (no holidays, no early closes); CI installs it.
+- Regime engine inputs (ACWI vol20 and drawdown) are computed on the calendar panel (weekend rows
+  forward-filled, 0% returns dilute vol); the Edge backtest uses those labels as is. Its warm-up is
+  252 calendar rows of valid vol/dd (first label 2020-08-22 on the current cache, 187 sessions after
+  the first price).
+- Edge weights table header says MODERATE for the column the backtest calls Calm.
+- Backtest vol is the root mean square of daily returns (not the demeaned std); kept as is.
+- build_web_html() raises if frag_df or regime_data is None (unbound rc_ / drivers).
 - Archived 2026-12-19 to C:\Users\bhave\Python trial\_archive_2026-12-19\ (outside the repo);
   refresh_volumes_cache.py still untracked, decision pending.
 
