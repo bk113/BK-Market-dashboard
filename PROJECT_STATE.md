@@ -49,10 +49,9 @@ Last updated: 2026-12-25 (display accuracy merged; calibration audit 2; Layer 1 
   badge/note replaced by one neutral BNO line; Fragility caption "44 scored instruments" from
   frag_df.attrs n_system; display names fixed (XAR, IGIB, SHY, EFA, EWH, FLGB, LIT, URA, USD/BRL,
   USD/CAD, USD/KRW, USD/MXN). Fragility, regime and Opportunity values unchanged.
+- PR #20 `docs/audit-2` (517b7e8): docs only; Audit 2 (25 Dec) findings below.
 
 ## Open
-- fix/restore-winsorization (PR B, until merged): Layer 1 winsorization back on; see that branch.
-- docs/audit-2 (until merged): docs only; Audit 2 (25 Dec) findings below.
 - fix/restore-winsorization (PR B, until merged): Layer 1 daily-return winsorization back on.
   Bounds are full-sample (look-ahead) 0.1%/99.9% quantiles (layer1_data.py:879-880, 6 dp) that
   trim real tail days (e.g. EWT +18.0% on 23 Nov 2026, confirmed by Yahoo adjusted close); they
