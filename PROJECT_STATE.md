@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-25 (HMM filtered posterior, branch open)
+Last updated: 2026-12-25 (regime state machine on sessions, branch open)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -52,6 +52,13 @@ Last updated: 2026-12-25 (HMM filtered posterior, branch open)
 - PR #20 `docs/audit-2` (517b7e8): docs only; Audit 2 (25 Dec) findings below.
 
 ## Open
+- fix/regime-sessions (until merged): regime state machine on ACWI NYSE sessions with
+  data/deep_history/ACWI.csv spliced in front (scale = median ratio over the first 20 overlapping
+  sessions, ~0.9932, recomputed each run). Same cache: 4,446 labels from 24 Apr 2009 (was 2,317 from
+  22 Aug 2020); Stressed for 4 sessions since 21 Dec (was 13 calendar rows); ACWI vol 19.55% vs P70
+  17.6% / P90 27.3% (Stressed by vol only), dd -5.84% vs P30 -6.6% / P10 -16.4%; 10 episodes from
+  2008. Edge BK +31.7% / Sharpe 0.12 / max DD -20.6% (was +36.1% / 0.18 / -20.2%). HMM, GMM,
+  Fragility, Opportunity and market tone unchanged.
 - fix/hmm-filtered-posterior (until merged): HMM call and probabilities = filtered posterior over the
   trailing 252 rows (was a single-row predict_proba = the fitted start state, so always Moderate with
   entropy 0). Same cache: Moderate 100% -> Stressed 99.93% / Crisis 0.07%, entropy 0.006; agreement
@@ -152,6 +159,11 @@ Read-only, on main 4133b4a's code (bk line numbers are main's) and the 2026-12-2
    opens 09:00 SGT).
 
 ## Known issues
+- Regime follow-ups (not fixed): HMM and GMM still use the calendar panel (holiday rows); the
+  AI prompt field "dd_pct" carries drivers["dd_now"] (bk run_once market_data_for_ai); the Regime
+  tab keeps "Regime triggered by vol signal ... market near 1Y peak" (shown when |dd| < 1%);
+  data/deep_history/ACWI.csv ends 9 Oct 2026 and is not refreshed by the workflow (only the start
+  matters: the cache takes over from 25 Nov 2019).
 - HMM follow-ups (not fixed): (1) the walk-forward HMM's state labels can shift at a refit: the
   last 10 sessions read Crisis 11-18 Dec, then Stressed from the 19 Dec refit on (label = state ranked
   by vol + |dd| on the training fit). (2) Regime tab text still carries judgement: "Full agreement =
