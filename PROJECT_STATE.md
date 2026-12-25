@@ -162,7 +162,8 @@ Read-only, on main 4133b4a's code (bk line numbers are main's) and the 2026-12-2
 - Risk accordion headers ("Avg vol", "Avg DD", "Avg Sharpe") use the mean, not the median, and the VOL
   section's "Avg vol" includes ^VIX/^VIX3M, whose cells show N/A. BNO dislocation badge uses `vol_now`
   (6-return vol) > 50%.
-- Market tone rising-risk share is 45/115 = 39.1% after the vol window fix, just under the 40% gate.
+- Market tone rising-risk share on 2026-12-25 (Audit 2): 16 of 115 = 13.9% (rule: 20D vol at least 5% above
+  1M ago), under the 40% gate; the Risk tab +1pp rule gives 14 and the AI prompt rule gives 23.
 - `market_pulse.json` export still has `_NAME_OVERRIDES` for ^IRX and BNO (bk_market_dashboard.py
   ~6970); now redundant with the corrected UNIVERSE names but harmless. Its comment still says the
   UNIVERSE names are wrong.

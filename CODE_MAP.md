@@ -2623,7 +2623,7 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 
 - **line 5036, `build_web_html()`:** `GA = ""` is set as a local variable with a comment "Set your GA4 ID here"; this is dead configuration — analytics is never active.
 
-- **lines 2948–2966, Performance tab:** An anonymous lambda-within-lambda pattern is used to compute the BNO data review note; this is highly unusual Python style and significantly reduces readability.
+- **lines 2948–2966, Performance tab (resolved):** An anonymous lambda-within-lambda pattern was used to compute the BNO data review note; that note and its code were removed in PR #19 (`fix/display-accuracy`, 2026-12-25).
 
 - **line 5901, `run_scheduler()`:** `job = lambda: run_once(send_email_flag=True, out_dir=out_dir)` — the scheduler always sends email but never generates the HTML web page, which differs from the `--html` CLI path.
 
