@@ -1,5 +1,6 @@
 # PROJECT_STATE.md
 
+Last updated: 2026-12-25 (display accuracy + calibration audit)
 Last updated: 2026-12-25 (audit 2, read-only)
 
 ## Merged
@@ -41,18 +42,32 @@ Last updated: 2026-12-25 (audit 2, read-only)
   newest date across names, lists basket_stale_tickers and fails when stale past close + 90 min.
 - PR #17 `fix/edge-backtest-trading-days` (4d5de97): Edge backtest on NYSE sessions, last 1260
   sessions with labels from the full rule-based regime history (no Calm default), period text from data.
+- PR #18 `fix/labels-accuracy` (15aa1a5): text only: "DD 1Y high" labels, momentum rows, Fragility
+  and pillar captions, trend legend, Edge backtest Moderate wording.
 
 ## Open
-- fix/labels-accuracy (until merged), text only: "Max DD" -> "DD 1Y high" / "drawdown from 1Y high"
-  (Risk tab, accordion, email, PNG/PDF, PPTX; Edge backtest keeps Max DD, a true maximum);
-  Opportunity momentum described as 21/63/126 daily rows (~3/9/18 weeks); Fragility caption names
-  v2.3 weights (47 core) vs legacy weights (rest); pillar caption = weight x robust z x 100; trend
-  legend matches the bands and lines drawn; Edge backtest text Moderate/Stressed/Crisis (MODERATE
-  kept site-wide, BK decision). Before/after on the same cache: 5 Risk values, Fragility 68.8, regime,
-  top-10 Opportunity names and scores, and all 11,468 decimal numbers in the page identical.
+- fix/restore-winsorization (PR B, until merged): Layer 1 winsorization back on; see that branch.
+- fix/display-accuracy (until merged): displayed returns and DD 1Y high use raw adjusted closes for
+  every ticker (RETURN_SANITY_MAX blanking and the +/-15% DD cap removed; BNO YTD now +108.18%,
+  SLV DD 1Y high -56.5% -> -63.7%, PPLT -48.3% -> -50.4%, PALL -54.3% -> -54.7%); DATA REVIEW
+  badge/note replaced by one neutral BNO line; Fragility caption "44 scored instruments" from
+  frag_df.attrs n_system; display names fixed (XAR, IGIB, SHY, EFA, EWH, FLGB, LIT, URA, USD/BRL,
+  USD/CAD, USD/KRW, USD/MXN). Fragility, regime and Opportunity values unchanged.
 - Calculation fix pending (calendar-panel PR): Opportunity momentum uses 21/63/126 rows of the
   calendar panel (bk compute_bk_opportunity_scores, called from build_web_html with `prices`); it
   should move to trading sessions (1M/3M/6M = 21/63/126 sessions). Text now describes it as is.
+
+## Parked
+- (a) compute_fragility_legacy() still clips PALL/PPLT/SLV/GLD at +/-15% per day (_FRAG_DAILY_CAP,
+  bk:1831): their DD 1Y high is now raw, but their legacy Fragility is not. SLV and GLD are shown
+  with the v2.3 score, so the cap reaches the displayed Fragility of PALL and PPLT only.
+- (b) _STRESS_RANK_EXCLUSIONS (bk:2270) still drops BNO/UNG/SLV/GLD/DBC/DBA/COPX/PALL/PPLT from the
+  stress ranking as "corrupted"; its comment points at the removed RETURN_SANITY_MAX list.
+- (c) tools/fragility_migration/ticker_mapping.json keeps the old bkiq_name values; canonical names
+  (panel/bounds keys) still say "EQ | BAE Aerospace & Defence", "FI | US IG Credit (Intl)",
+  "EQ | FTSE 100 (UK)"; IGIB sits in section FI_INTL.
+- (d) YTD base is the first close of the year (compute_metrics ytd_slice), not the prior year-end
+  close: BNO +108.18% vs +107.66% from 31 Dec 2025.
 
 ## Audit 2 (25 Dec)
 Read-only, on main 4133b4a's code (bk line numbers are main's) and the 2026-12-24 cache. No code change.
@@ -187,6 +202,32 @@ Read-only, on main 4133b4a's code (bk line numbers are main's) and the 2026-12-2
 - Fragility trend chart: dashed reference line at 50 (ELEVATED starts at 55) and no band split at 40;
   legend now says so. Trend data labels are still Moderate/Stressed/Crisis internally (not shown).
 - docs/index.html shows the new labels only after the next dashboard run (not committed here).
+- Calibration audit 2026-12-25 (read-only, parked; numbers on the 2026-12-24 cache):
+  A. CVaR pillar saturates: SPY CVaR-5% 3.66% (worst 3 of 60: -4.41% 5 Nov, -3.64% 20 Nov, -2.93%
+     10 Dec) vs a trailing-252 median 1.67% and 1.4826*MAD 0.33% -> z 5.97, capped at 4 (QQQ z 7.66).
+     A 60-day tail statistic moves slowly, so its 252-day MAD is tiny; the cap binds on 4/44 names for
+     CVaR (vol 1, dd 2, corr 2). Today's value is inside its own window. Percentile-rank variant (not
+     shipped): SPY 91.7 vs 94.5, system 66.6 vs 68.8.
+  B. System score 2020-06-08..2026-12-25 (1710 days): median 48.9, p90 76.1; >=55 on 36.7% of days,
+     >=70 on 15.3%; today 68.8 = 83.8th percentile. Class bands are uneven: FI (25/38/55) is CRITICAL
+     on 43.4% of days on average (EQ 20.6%, CMD 12.2%, CRYPTO 8.8%).
+  C. HMM 100/0/0, entropy 0.00 is an artefact: predict_proba() on a single row (bk:2109) returns
+     startprob x emission, and the fitted startprob is Calm=1.0, so the label is always Calm. Emission
+     alone favours Stressed (loglik -2.3 vs Calm -30.4); filtered over 200 days: Stressed 99.9%.
+     Transition text "Low, de-escalation likely" = SM Stressed and p_calm > 0.5 (bk:2257-2259).
+     Today's feature row is 25 Dec (calendar holiday, return 0).
+  D. Avg correlation 0.13 = signed mean of 190 off-diagonal pairs of 20 fixed tickers, last 60 calendar
+     rows (27 Oct-25 Dec, ~43 sessions, bk:4685-4691); 40% of pairs negative (|corr| mean 0.34).
+     PC1 share 44%; equity-only (9 names) pairwise 0.69 (0.63 on NYSE sessions). AI prompt hard-codes
+     avg_corr = 0.3 (bk:7479).
+  H. Trend chart x labels every 42 points (YYYY-MM, not at month starts, last label 2026-10);
+     y ticks 0/25/75/100 plus 50/70 threshold labels; last point 2026-12-25 (holiday weekday row).
+  J. DD 1Y high: trading-day panel, 252 sessions (24 Dec 2025-24 Dec 2026) = 1 year.
+  K. AI Pulse: TSM 1M is a real -0.0017% (348.11 vs 348.12), not missing data. Headline basket vol
+     = std of all names' 21d returns pooled (fetch_ai_pulse.py:875-877); the 53.36% row = mean of
+     per-name vols (:933); a true equal-weight basket vol is ~39.9%. Lead/lag picks n=1 layers and
+     includes credit layers; an n>=3 rule (equity layers) gives lead Memory +15.0%, lag China AI +1.9%,
+     breadth high Hyperscaler 75%, low Memory 0%.
 - Archived 2026-12-19 to C:\Users\bhave\Python trial\_archive_2026-12-19\ (outside the repo);
   refresh_volumes_cache.py still untracked, decision pending.
 
