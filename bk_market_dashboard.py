@@ -2324,7 +2324,50 @@ def compute_stress_contributors(prices: pd.DataFrame, top_n: int = 7) -> list:
     return rows[:top_n]
 
 
-def compute_regime(prices: pd.DataFrame) -> dict:
+REGIME_SPLICE_OVERLAP = 20   # overlapping sessions used for the deep-history scale factor
+
+
+def _regime_world_sessions(prices: pd.DataFrame, prices_td, world_col: str):
+    """ACWI closes for the regime state machine: one row per NYSE session.
+
+    The cache part comes from the trading-day panel with NaN rows dropped (no
+    weekend or holiday rows). When data/deep_history/<ticker>.csv exists, its
+    older closes are spliced in front, scaled by the median cache/deep price
+    ratio over the first REGIME_SPLICE_OVERLAP overlapping sessions. The factor
+    is recomputed on every run and never stored. Used by the state machine only.
+    Returns (series, info dict).
+    """
+    if prices_td is None:
+        prices_td = load_trading_day_panel(prices[[world_col]])
+    cache_px = prices_td[world_col].dropna() if world_col in prices_td.columns else pd.Series(dtype=float)
+    info = {"cache_start": str(cache_px.index[0].date()) if len(cache_px) else None,
+            "deep_start": None, "factor": None, "n_overlap": 0}
+    path = os.path.join(os.path.dirname(os.path.abspath(CACHE_FILE)), "deep_history",
+                        world_col.replace("=", "_") + ".csv")
+    try:
+        deep = pd.read_csv(path, index_col=0, parse_dates=True)["Close"].astype(float).dropna()
+        if deep.index.tz is not None:
+            deep.index = deep.index.tz_localize(None)
+        deep.index = deep.index.normalize()
+        overlap = cache_px.index.intersection(deep.index)[:REGIME_SPLICE_OVERLAP]
+        if len(cache_px) and len(overlap) >= 5:
+            factor = float((cache_px.loc[overlap] / deep.loc[overlap]).median())
+            older = deep[deep.index < cache_px.index[0]] * factor
+            if len(older):
+                cache_px = pd.concat([older, cache_px])
+                info.update(deep_start=str(older.index[0].date()), factor=factor,
+                            n_overlap=int(len(overlap)))
+                print(f"[Regime]  {world_col} deep history spliced: {older.index[0].date()} -> "
+                      f"{info['cache_start']} scaled by {factor:.4f} (median of first "
+                      f"{len(overlap)} overlapping sessions)")
+    except FileNotFoundError:
+        print(f"[Regime]  No deep history for {world_col}: state machine uses the cache only")
+    except Exception as e:
+        print(f"[Regime]  Deep history not used ({e}): state machine uses the cache only")
+    return cache_px, info
+
+
+def compute_regime(prices: pd.DataFrame, prices_td: pd.DataFrame = None) -> dict:
     """
     Institutional multi-model regime detection engine.
 
@@ -2341,18 +2384,30 @@ def compute_regime(prices: pd.DataFrame) -> dict:
       regime, days_in_regime, timeline, stats, drivers, episodes,
       hmm_probs, consensus, model_agreement, models_available,
       transition_risk, transition_desc, hmm_regime, gmm_regime
+
+    The state machine runs on NYSE sessions (prices_td, or built from the raw
+    cache when not passed) with ACWI deep history spliced in front, so its
+    20-row vol, 252-row high, streak, statistics, episodes and regime_series
+    count sessions. HMM and GMM keep their calendar-panel inputs (unchanged).
     """
     world_col = "ACWI" if "ACWI" in prices.columns else prices.columns[0]
+    # HMM / GMM features: calendar panel, as before (not changed here).
     rets  = prices[world_col].pct_change().replace([np.inf,-np.inf], np.nan)
     vol20 = rets.rolling(20, min_periods=10).std() * np.sqrt(252)
     peak  = prices[world_col].rolling(252, min_periods=20).max()
     dd    = prices[world_col] / peak - 1.0
 
+    # State-machine features: NYSE sessions only (NaN rows dropped), deep history spliced.
+    px_s, splice_info = _regime_world_sessions(prices, prices_td, world_col)
+    rets_s  = px_s.pct_change().replace([np.inf, -np.inf], np.nan)
+    vol20_s = rets_s.rolling(20, min_periods=10).std() * np.sqrt(252)
+    dd_s    = px_s / px_s.rolling(252, min_periods=20).max() - 1.0
+
     # ── TIER 1: Deterministic State Machine ───────────────────────────────
     # Governance-friendly, auditable, no ML dependencies.
     # Uses expanding quantile thresholds so each day's classification
     # only uses data available up to t−1 (no look-ahead bias).
-    s = pd.DataFrame({"vol": vol20, "dd": dd}).dropna()
+    s = pd.DataFrame({"vol": vol20_s, "dd": dd_s}).dropna()
     min_history = 252
 
     vol70 = s["vol"].expanding(min_periods=min_history).quantile(0.70).shift(1)
@@ -2386,7 +2441,9 @@ def compute_regime(prices: pd.DataFrame) -> dict:
         else:
             break
 
-    # Timeline: last 504 trading days (2 years) — daily regime
+    regime_since = regime.index[-streak]
+
+    # Timeline: last 504 sessions — daily regime
     timeline_raw = regime.tail(504)
     timeline = []
     for date, reg in timeline_raw.items():
@@ -2404,7 +2461,7 @@ def compute_regime(prices: pd.DataFrame) -> dict:
         "Crisis":   {"days": int((regime=="Crisis").sum()),   "pct": round((regime=="Crisis").sum()/total*100,1)},
     }
 
-    # Average duration per regime
+    # Spell lengths per regime (sessions)
     durations = {"Calm":[], "Stressed":[], "Crisis":[]}
     cur_reg = regime.iloc[0]; cur_len = 1
     for i in range(1, len(regime)):
@@ -2415,25 +2472,38 @@ def compute_regime(prices: pd.DataFrame) -> dict:
             cur_reg = regime.iloc[i]; cur_len = 1
     durations[cur_reg].append(cur_len)
     for r in durations:
-        stats[r]["avg_duration"] = round(float(np.mean(durations[r])), 0) if durations[r] else 0
+        stats[r]["avg_duration"] = round(float(np.mean(durations[r])), 1) if durations[r] else 0
+        stats[r]["median_duration"] = round(float(np.median(durations[r])), 1) if durations[r] else 0
+        stats[r]["spells"] = len(durations[r])
 
-    # Drivers: current vol and dd vs historical percentiles
-    cur_vol = float(vol20.iloc[-1]) if not pd.isna(vol20.iloc[-1]) else 0
-    cur_dd  = float(dd.iloc[-1])    if not pd.isna(dd.iloc[-1])    else 0
-    vol_pct = float((vol20.dropna() <= cur_vol).mean() * 100)
-    dd_pct  = float((dd.dropna()   >= cur_dd).mean()  * 100)
+    # Drivers: current session vol and dd vs their session history, plus today's
+    # thresholds (expanding quantiles through the previous session).
+    cur_vol = float(vol20_s.iloc[-1]) if not pd.isna(vol20_s.iloc[-1]) else 0
+    cur_dd  = float(dd_s.iloc[-1])    if not pd.isna(dd_s.iloc[-1])    else 0
+    vol_pct = float((vol20_s.dropna() <= cur_vol).mean() * 100)
+    dd_pct  = float((dd_s.dropna()   >= cur_dd).mean()  * 100)
+    _t = s.index[-1]
+    thresholds = {"vol_p70": float(vol70.loc[_t]), "vol_p90": float(vol90.loc[_t]),
+                  "dd_p30": float(dd30.loc[_t]), "dd_p10": float(dd10.loc[_t]),
+                  "vol": float(s["vol"].iloc[-1]), "dd": float(s["dd"].iloc[-1])}
+    thresholds["vol_test"] = ("Crisis" if thresholds["vol"] >= thresholds["vol_p90"] else
+                              "Stressed" if thresholds["vol"] >= thresholds["vol_p70"] else "Calm")
+    thresholds["dd_test"] = ("Crisis" if thresholds["dd"] <= thresholds["dd_p10"] else
+                             "Stressed" if thresholds["dd"] <= thresholds["dd_p30"] else "Calm")
 
-    # Crisis episodes (drawdown < -15%, minimum 5 trading days)
+    # Crisis episodes: drawdown from the 252-session high below -15% on at least
+    # MIN_EPISODE_DAYS sessions; the episode runs from the first close below -15%
+    # to the first close at or above -10% (sessions counted up to that close).
     MIN_EPISODE_DAYS = 5
     episodes = []
     in_ep = False; ep_start = None
-    for date, val in dd.items():
+    for date, val in dd_s.items():
         if val < -0.15 and not in_ep:
             in_ep = True; ep_start = date
         elif val >= -0.10 and in_ep:
             in_ep = False
-            _ep_days = len(dd[ep_start:date])
-            if _ep_days < MIN_EPISODE_DAYS:
+            _seg = dd_s[ep_start:date].iloc[:-1]
+            if int((_seg < -0.15).sum()) < MIN_EPISODE_DAYS:
                 continue
             try:
                 day_fmt = "%#d" if os.name == "nt" else "%-d"
@@ -2449,15 +2519,18 @@ def compute_regime(prices: pd.DataFrame) -> dict:
             episodes.append({"start": ep_start.strftime("%b %Y"),
                               "end":   date.strftime("%b %Y"),
                               "range": _range_html,
-                              "depth": round(float(dd[ep_start:date].min()*100),1)})
-            print(f"[Regime Episode] {_range_ascii} | depth {round(float(dd[ep_start:date].min()*100),1)}%")
+                              "depth": round(float(_seg.min()*100),1),
+                              "sessions": int(len(_seg))})
+            print(f"[Regime Episode] {_range_ascii} | depth {round(float(_seg.min()*100),1)}% | {len(_seg)} sessions")
     if in_ep:
+        _seg = dd_s[ep_start:]
         episodes.append({"start": ep_start.strftime("%b %Y"),
                           "end":   "Ongoing",
                           "range": f"{ep_start.strftime('%b %Y')} &rarr; Ongoing",
-                          "depth": round(float(dd[ep_start:].min()*100),1)})
+                          "depth": round(float(_seg.min()*100),1),
+                          "sessions": int(len(_seg))})
         print(f"[Regime Episode] {ep_start.strftime('%b %Y')} -> Ongoing | "
-              f"depth {round(float(dd[ep_start:].min()*100),1)}%")
+              f"depth {round(float(_seg.min()*100),1)}% | {len(_seg)} sessions")
 
     # ── TIER 2: Hidden Markov Model ──────────────────────────────────────
     # Provides posterior probabilities (conviction) and early-warning signal.
@@ -2503,7 +2576,12 @@ def compute_regime(prices: pd.DataFrame) -> dict:
             "dd_now":    round(cur_dd*100,  1),
             "dd_pct":    round(dd_pct,  0),
         },
-        "episodes":         episodes[-8:],
+        "episodes":         episodes,
+        "thresholds":       thresholds,
+        "regime_since":     str(regime_since.date()),
+        "first_label_date": str(regime.index[0].date()),
+        "last_label_date":  str(regime.index[-1].date()),
+        "world_history":    {**splice_info, "first_close": str(px_s.index[0].date())},
         # Full daily rule-based labels (same engine, whole history) for the Edge backtest
         "regime_series":    regime,
         # ── Multi-model outputs ──
@@ -5042,7 +5120,9 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
                 f'<tr><td style="padding:8px 12px;color:{rcolor};font-weight:700;font-family:monospace;">{rname}</td>'
                 f'<td class="num gr">{rs.get("days",0):,}</td>'
                 f'<td class="num gr">{rs.get("pct",0):.1f}%</td>'
-                f'<td class="num gr">{rs.get("avg_duration",0):.0f} days</td></tr>'
+                f'<td class="num gr">{rs.get("spells",0):,}</td>'
+                f'<td class="num gr">{rs.get("avg_duration",0):.1f}</td>'
+                f'<td class="num gr">{rs.get("median_duration",0):.0f}</td></tr>'
             )
 
         # ── Episodes table ────────────────────────────────────────────────────
@@ -5051,12 +5131,45 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             _range_txt = ep.get("range") or f"{ep['start']} &rarr; {ep['end']}"
             ep_rows += (
                 f'<tr><td style="padding:7px 12px;color:#e6edf3;font-size:11px;" colspan="2">{_range_txt}</td>'
+                f'<td class="num gr" style="font-size:11px;">{ep.get("sessions", 0):,}</td>'
                 f'<td class="num nr" style="font-size:11px;">{ep["depth"]:.1f}%</td></tr>'
             )
 
-        _total_days = sum(int(rs.get("days", 0)) for rs in stats.values())
-        _actual_years = _total_days / 252 if _total_days else 0
-        _years_label = f"{_actual_years:.1f}-YEAR HISTORY" if _actual_years else "HISTORY"
+        # Statistics header: calendar span from the first to the last labelled session.
+        def _fmt_d(x):
+            try:
+                return pd.Timestamp(x).strftime("%d %b %Y").lstrip("0")
+            except Exception:
+                return ""
+        _first_lbl = regime_data.get("first_label_date")
+        _last_lbl  = regime_data.get("last_label_date")
+        if _first_lbl and _last_lbl:
+            _span_y = (pd.Timestamp(_last_lbl) - pd.Timestamp(_first_lbl)).days / 365.25
+            _years_label = f"{_fmt_d(_first_lbl).upper()} TO {_fmt_d(_last_lbl).upper()} ({_span_y:.1f} YEARS)"
+        else:
+            _years_label = "HISTORY"
+        _wh = regime_data.get("world_history", {}) or {}
+        _since_txt = _fmt_d(regime_data.get("regime_since")) if regime_data.get("regime_since") else ""
+        _th = regime_data.get("thresholds") or {}
+        _tl_txt = (f'{_fmt_d(timeline[0]["date"])} to {_fmt_d(timeline[-1]["date"])}' if timeline else "")
+        if _wh.get("factor"):
+            _hist_note = (f'First labelled session {_fmt_d(_first_lbl)}. ACWI closes from {_fmt_d(_wh.get("first_close"))}: '
+                          f'deep history to {_fmt_d(_wh.get("cache_start"))} scaled by {_wh["factor"]:.4f} '
+                          f'(median price ratio over the first {_wh.get("n_overlap", 0)} overlapping sessions), cache after.')
+        else:
+            _hist_note = (f'First labelled session {_fmt_d(_first_lbl)}. ACWI closes from {_fmt_d(_wh.get("first_close"))} (cache only).'
+                          if _first_lbl else "")
+        if _th:
+            _vol_th_html = (f'<div style="font-size:9px;color:#8b949e;margin-top:6px;font-family:monospace;">'
+                            f'Stressed &ge; P70 {_th["vol_p70"]*100:.1f}% &nbsp;&#183;&nbsp; Crisis &ge; P90 {_th["vol_p90"]*100:.1f}% '
+                            f'&nbsp;&#183;&nbsp; now {_th["vol"]*100:.2f}% &rarr; {_disp.get(_th["vol_test"], _th["vol_test"])}</div>')
+            _dd_th_html = (f'<div style="font-size:9px;color:#8b949e;margin-top:6px;font-family:monospace;">'
+                           f'Stressed &le; P30 {_th["dd_p30"]*100:.1f}% &nbsp;&#183;&nbsp; Crisis &le; P10 {_th["dd_p10"]*100:.1f}% '
+                           f'&nbsp;&#183;&nbsp; now {_th["dd"]*100:.2f}% &rarr; {_disp.get(_th["dd_test"], _th["dd_test"])}</div>')
+            _th_note = ('<div style="font-size:8px;color:#6a7485;margin-top:2px;">Thresholds: expanding quantiles '
+                        'of ACWI session history through the previous session.</div>')
+        else:
+            _vol_th_html = _dd_th_html = _th_note = ""
 
         vol_pct_color = "#f85149" if drivers.get("vol_pct",0)>90 else "#e3b341" if drivers.get("vol_pct",0)>70 else "#3fb950"
         _vol_rag_lbl  = "RED" if drivers.get("vol_pct",0)>90 else "AMBER" if drivers.get("vol_pct",0)>70 else "GREEN"
@@ -5164,7 +5277,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'<div style="text-align:center;">'
             f'<div style="font-size:9px;color:#8b949e;letter-spacing:2px;margin-bottom:6px;">DAYS IN REGIME</div>'
             f'<div style="font-size:48px;font-weight:700;color:{rc_};font-family:monospace;">{streak}</div>'
-            f'<div style="font-size:9px;color:#8b949e;margin-top:4px;">consecutive trading days</div>'
+            f'<div style="font-size:9px;color:#8b949e;margin-top:4px;">consecutive NYSE sessions{(" since " + _since_txt) if _since_txt else ""}</div>'
             f'</div></div>'
 
             # ── 2. MODEL CONVICTION ROW ───────────────────────────────────────
@@ -5233,15 +5346,17 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f' &nbsp;<span style="font-size:9px;font-weight:700;letter-spacing:1px;color:{vol_pct_color};">{_vol_rag_lbl}</span></div>'
             f'<div style="background:#21262d;border-radius:4px;height:8px;margin-top:10px;">'
             f'<div style="width:{min(100,drivers.get("vol_pct",0)):.0f}%;background:{vol_pct_color};height:8px;border-radius:4px;"></div></div>'
+            f'{_vol_th_html}{_th_note}'
             f'</div>'
             f'<div class="fc">'
             f'<div class="lbl">DRAWDOWN DRIVER — WORLD (ACWI)</div>'
             f'<div style="display:flex;align-items:baseline;gap:10px;margin:8px 0;">'
             f'<div style="font-size:28px;font-weight:700;color:{dd_pct_color};font-family:monospace;">{drivers.get("dd_now",0):.1f}%</div>'
-            f'<div style="font-size:12px;color:#8b949e;">from 1Y peak</div></div>'
+            f'<div style="font-size:12px;color:#8b949e;">from 252-session high</div></div>'
             f'<div style="font-size:11px;color:#e6edf3;"><span style="color:{dd_pct_color};font-weight:700;">{drivers.get("dd_pct",0):.0f}%</span> of history had smaller drawdowns</div>'
             f'<div style="background:#21262d;border-radius:4px;height:8px;margin-top:10px;">'
             f'<div style="width:{min(100, max(0, abs(_dd_now) * 5)):.0f}%;background:{dd_pct_color};height:8px;border-radius:4px;"></div></div>'
+            f'{_dd_th_html}{_th_note}'
             + (f'<div style="font-size:9px;color:#8b949e;margin-top:6px;font-style:italic;">'
                f'Regime triggered by vol signal ({drivers.get("vol_pct",0):.0f}{_ordinal_suffix(drivers.get("vol_pct",0))} pct) &mdash; market near 1Y peak</div>'
                if abs(_dd_now) < 1.0 else '')
@@ -5267,7 +5382,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
 
             # ── 4. TIMELINE ───────────────────────────────────────────────────
             + f'<div class="fc" style="margin-bottom:14px;">'
-            f'<div class="lbl" style="margin-bottom:10px;">REGIME TIMELINE — LAST 2 YEARS</div>'
+            f'<div class="lbl" style="margin-bottom:10px;">REGIME TIMELINE — LAST {len(timeline)} SESSIONS{(" (" + _tl_txt + ")") if _tl_txt else ""}</div>'
             f'<div style="display:flex;gap:16px;margin-bottom:8px;">'
             f'<span style="font-size:10px;color:#3fb950;">&#9632; MODERATE</span>'
             f'<span style="font-size:10px;color:#e3b341;">&#9632; STRESSED</span>'
@@ -5281,18 +5396,26 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'<div class="lbl" style="margin-bottom:10px;">REGIME STATISTICS — {_years_label}</div>'
             f'<table style="width:100%;border-collapse:collapse;font-size:12px;">'
             f'<thead><tr><th style="text-align:left;padding:6px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">Regime</th>'
-            f'<th style="text-align:right;padding:6px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">Days</th>'
+            f'<th style="text-align:right;padding:6px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">Sessions</th>'
             f'<th style="text-align:right;padding:6px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">% Time</th>'
-            f'<th style="text-align:right;padding:6px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">Avg Duration</th>'
-            f'</tr></thead><tbody>{stats_rows}</tbody></table></div>'
+            f'<th style="text-align:right;padding:6px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">Spells</th>'
+            f'<th style="text-align:right;padding:6px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">Mean length</th>'
+            f'<th style="text-align:right;padding:6px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">Median length</th>'
+            f'</tr></thead><tbody>{stats_rows}</tbody></table>'
+            f'<div style="font-size:8px;color:#6a7485;margin-top:6px;">Lengths in NYSE sessions. {_hist_note}</div></div>'
             f'<div class="fc">'
             f'<div class="lbl" style="margin-bottom:10px;">CRISIS EPISODES — WORLD DRAWDOWN &lt; &#8722;15%</div>'
             f'<table style="width:100%;border-collapse:collapse;font-size:12px;">'
             f'<thead><tr>'
             f'<th style="text-align:left;padding:6px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">Start</th>'
             f'<th style="text-align:left;padding:6px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">End</th>'
+            f'<th style="text-align:right;padding:6px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">Sessions</th>'
             f'<th style="text-align:right;padding:6px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">Peak DD</th>'
-            f'</tr></thead><tbody>{ep_rows if ep_rows else "<tr><td colspan=3 style=padding:8px;color:#8b949e;>No episodes detected</td></tr>"}</tbody></table></div></div>'
+            f'</tr></thead><tbody>{ep_rows if ep_rows else "<tr><td colspan=4 style=padding:8px;color:#8b949e;>No episodes detected</td></tr>"}</tbody></table>'
+            f'<div style="font-size:8px;color:#6a7485;margin-top:6px;">Drawdown from the 252-session high: first close below &#8722;15% '
+            f'to the first close at or above &#8722;10%, at least 5 sessions below &#8722;15%; sessions counted to that close. '
+            f'The first episode is measured from ACWI&#8217;s first close{(" (" + _fmt_d(_wh.get("first_close")) + ")") if _wh.get("first_close") else ""}, '
+            f'not from a full 252-session high.</div></div></div>'
 
             # ── 6. METHODOLOGY FOOTER ─────────────────────────────────────────
             # Full transparency on how each model works — institutional standard.
@@ -5300,7 +5423,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'<div style="font-size:9px;font-weight:700;letter-spacing:2px;color:#8b949e;margin-bottom:10px;">METHODOLOGY — 3-TIER INSTITUTIONAL REGIME FRAMEWORK</div>'
             f'<div style="font-size:9px;color:#8b949e;font-family:monospace;line-height:2;">'
             f'<strong style="color:#c8cfe0;">Tier 1 &mdash; State Machine (headline):</strong> '
-            f'Deterministic classifier on ACWI. Stressed: vol &ge; 70th pct OR dd &le; 30th pct. '
+            f'Deterministic classifier on ACWI NYSE sessions (20-session vol, drawdown from the 252-session high). Stressed: vol &ge; 70th pct OR dd &le; 30th pct. '
             f'Crisis: vol &ge; 90th pct OR dd &le; 10th pct. Ex-ante expanding quantiles, shifted t&minus;1. '
             f'Auditable, no ML dependencies.<br>'
             f'<strong style="color:#c8cfe0;">Tier 2 &mdash; Hidden Markov Model (conviction):</strong> '
@@ -7485,7 +7608,7 @@ def run_once(send_email_flag: bool = False, pptx_flag: bool = False,
         print("[HTML]   Computing fragility scores...")
         frag_df     = compute_fragility(prices, volumes)
         print("[HTML]   Computing market regime...")
-        regime_data = compute_regime(prices)
+        regime_data = compute_regime(prices, prices_td)
         regime_data["stress_contributors"] = compute_stress_contributors(prices)
         print("[HTML]   Computing Fear & Greed index...")
         fg_data     = compute_fear_greed(prices_td)
