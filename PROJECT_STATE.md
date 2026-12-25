@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-25 (display accuracy merged; calibration audit 2; Layer 1 winsorization restored)
+Last updated: 2026-12-25 (HMM filtered posterior, branch open)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -52,6 +52,13 @@ Last updated: 2026-12-25 (display accuracy merged; calibration audit 2; Layer 1 
 - PR #20 `docs/audit-2` (517b7e8): docs only; Audit 2 (25 Dec) findings below.
 
 ## Open
+- fix/hmm-filtered-posterior (until merged): HMM call and probabilities = filtered posterior over the
+  trailing 252 rows (was a single-row predict_proba = the fitted start state, so always Moderate with
+  entropy 0). Same cache: Moderate 100% -> Stressed 99.93% / Crisis 0.07%, entropy 0.006; agreement
+  2/3 -> 3/3; consensus Stressed both. HMM history (2,065 rows from 2021-05-01): Moderate 88.3% /
+  Stressed 11.7% / Crisis 0% -> 46.3% / 42.4% / 11.3%. Transition risk: SM Stressed + HMM Stressed =
+  Low; not displayed (retired until a lead-time test exists). Regime tab: description, agreement and
+  transition sentences removed; "5-15 days lead time" removed. Fragility, Opportunity, tone unchanged.
 - fix/restore-winsorization (PR B, until merged): Layer 1 daily-return winsorization back on.
   Bounds are full-sample (look-ahead) 0.1%/99.9% quantiles (layer1_data.py:879-880, 6 dp) that
   trim real tail days (e.g. EWT +18.0% on 23 Nov 2026, confirmed by Yahoo adjusted close); they
@@ -145,6 +152,14 @@ Read-only, on main 4133b4a's code (bk line numbers are main's) and the 2026-12-2
    opens 09:00 SGT).
 
 ## Known issues
+- HMM follow-ups (not fixed): (1) the walk-forward HMM's state labels can shift at a refit: the
+  last 10 sessions read Crisis 11-18 Dec, then Stressed from the 19 Dec refit on (label = state ranked
+  by vol + |dd| on the training fit). (2) Regime tab text still carries judgement: "Full agreement =
+  high conviction ... treat the divergence itself as a signal worth examining", "Low entropy = high
+  conviction / High entropy = regime uncertainty", "Regime triggered by vol signal ... market near 1Y
+  peak", methodology "Posterior probabilities = conviction gauge" and "Conservative by design".
+  (3) The HMM features use the calendar panel (holiday rows return 0). (4) Research page question
+  "How early does HMM detect regime transitions vs GMM?" mentions lead times (a question, kept).
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
 - `docs/data/manual_indicators.json`: all values are null.
 - Breadth history has no marker for the basket change from 25 to 27 equity names.
