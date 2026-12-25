@@ -5210,7 +5210,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
 
             # ── Right panel: Consensus ────────────────────────────────────────
             f'<div class="fc">'
-            f'<div class="lbl">CONSENSUS</div>'
+            f'<div class="lbl">MODEL CONSENSUS</div>'
             # Consensus regime box
             f'<div style="background:#161b22;border:1px solid {_rc_cons};border-radius:8px;padding:12px 14px;margin-top:8px;">'
             f'<div style="display:flex;align-items:center;gap:8px;">'

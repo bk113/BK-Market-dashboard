@@ -143,7 +143,7 @@ class RegimeTabTextTests(unittest.TestCase):
     def test_numbers_kept(self):
         self.assertIn("MODEL AGREEMENT", self.html)
         self.assertIn("HMM REGIME PROBABILITIES", self.html)
-        self.assertIn(">CONSENSUS<", self.html)
+        self.assertIn(">MODEL CONSENSUS<", self.html)
 
 
 if __name__ == "__main__":
