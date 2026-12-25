@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-25 (label accuracy)
+Last updated: 2026-12-25 (Layer 1 winsorization restored)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -41,15 +41,19 @@ Last updated: 2026-12-25 (label accuracy)
   newest date across names, lists basket_stale_tickers and fails when stale past close + 90 min.
 - PR #17 `fix/edge-backtest-trading-days` (4d5de97): Edge backtest on NYSE sessions, last 1260
   sessions with labels from the full rule-based regime history (no Calm default), period text from data.
+- PR #18 `fix/labels-accuracy` (15aa1a5): text only: "DD 1Y high" labels, momentum rows, Fragility
+  and pillar captions, trend legend, Edge backtest Moderate wording.
 
 ## Open
-- fix/labels-accuracy (until merged), text only: "Max DD" -> "DD 1Y high" / "drawdown from 1Y high"
-  (Risk tab, accordion, email, PNG/PDF, PPTX; Edge backtest keeps Max DD, a true maximum);
-  Opportunity momentum described as 21/63/126 daily rows (~3/9/18 weeks); Fragility caption names
-  v2.3 weights (47 core) vs legacy weights (rest); pillar caption = weight x robust z x 100; trend
-  legend matches the bands and lines drawn; Edge backtest text Moderate/Stressed/Crisis (MODERATE
-  kept site-wide, BK decision). Before/after on the same cache: 5 Risk values, Fragility 68.8, regime,
-  top-10 Opportunity names and scores, and all 11,468 decimal numbers in the page identical.
+- fix/restore-winsorization (PR B, until merged): Layer 1 daily-return winsorization back on.
+  Bounds (0.1%/99.9% whole-sample quantiles, layer1_data.py:879-880) are kept between runs and
+  refit only when the file is missing/empty or on Mondays UTC; data/clip_log.csv is written every
+  run and the Data Health strip shows the real count. clip_daily_returns() no longer fills NaN rows.
+  Same cache: 497 clips / 112 instruments, system Fragility 68.8 both sides, max core change SLV +1.3,
+  no label change. The first CI run after merge writes winsorization_report.csv (112 rows) and
+  clip_log.csv (both already in the workflow's git add list).
+- Look-ahead: winsorization bounds are fitted on the full history and applied back to it. Fine for
+  the live score; the Fragility out-of-sample test must use point-in-time bounds.
 - Calculation fix pending (calendar-panel PR): Opportunity momentum uses 21/63/126 rows of the
   calendar panel (bk compute_bk_opportunity_scores, called from build_web_html with `prices`); it
   should move to trading sessions (1M/3M/6M = 21/63/126 sessions). Text now describes it as is.
@@ -59,10 +63,12 @@ Last updated: 2026-12-25 (label accuracy)
 - `docs/data/manual_indicators.json`: all values are null.
 - Breadth history has no marker for the basket change from 25 to 27 equity names.
 - `CODE_MAP.md` §13.x needs a review against the current code.
-- Layer 1 winsorization is OFF since 2026-10-12: build_canonical_panel.py:443 overwrites
-  winsorization_report.csv with an empty table every run; _load_winsor_bounds() treats <10 bytes
-  as missing; ClipLog.flush() and refresh_winsor_bounds() are never called. Needs BK go-ahead +
-  before/after Fragility regression.
+- Winsorization side notes (PR B, not changed): BIL gets ~40 clips a run because its bounds
+  (-0.0002/+0.0007) are rounded to 4 dp on a series that moves in 0.0002 steps; the Data Health
+  strip colours any count > 5 red, so it will show ~497 red although 0 clips fall in the last 21
+  sessions (all are historical); FRAGILITY_V23_SCORED has 44 tickers (BND, EWQ and USO of
+  the native 47 are not scored in the registry), so the "median of 47" is a median of 44; EWT 2026-11-20 -11.0%
+  then 2026-11-23 +18.0% in prices_cache looks like a bad print (clipped to +7.8%).
 - Distribution drift (Yahoo re-adjusts all earlier closes at every distribution; the 2% guard
   misses monthly bond-ETF steps of ~0.3-0.5%): fixed by the weekly full refresh (PR #14);
   between Mondays old rows can drift by one week of payouts.
@@ -112,7 +118,6 @@ Last updated: 2026-12-25 (label accuracy)
   forward-filled, 0% returns dilute vol); the Edge backtest uses those labels as is. Its warm-up is
   252 calendar rows of valid vol/dd (first label 2020-08-22 on the current cache, 187 sessions after
   the first price).
-- Edge weights table header says MODERATE for the column the backtest calls Calm.
 - Backtest vol is the root mean square of daily returns (not the demeaned std); kept as is.
 - build_web_html() raises if frag_df or regime_data is None (unbound rc_ / drivers).
 - PPTX bubble legend states fixed DD thresholds (-15% / -7%), but the RAG signal is self-relative
