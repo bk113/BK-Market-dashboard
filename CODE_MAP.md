@@ -805,7 +805,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 - **Defined at:** line 2103
 - **Called from:** `run_once()`
 - **Purpose:** Runs the full three-tier institutional regime detection (State Machine + HMM + GMM), computes consensus, transition risk, and returns a comprehensive regime dict.
-- **Produces:** dict with regime, days_in_regime, timeline, stats, drivers, episodes, hmm_probs, consensus, model_agreement, models_available, transition_risk, transition_desc; no direct HTML
+- **Produces:** dict with regime, days_in_regime, timeline (last 504 rows, display only), stats, drivers, episodes, `regime_series` (since Dec 2026, line 2545: the rule-based state machine's full daily label history, calendar-indexed, used by the Edge backtest), hmm_probs, consensus, model_agreement, models_available, transition_risk, transition_desc; no direct HTML. Its vol/drawdown inputs are computed on the calendar panel it is passed (`run_once()` passes `prices`, not `prices_td`); unchanged.
 - **LLM calls:** no
 - **yfinance calls:** no
 - **External dependencies:** hmmlearn and sklearn (both optional, graceful fallback)
@@ -1138,17 +1138,17 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.40 _stats() (nested inside compute_backtest)
 
 - **Signature:** `def _stats(vals):`
-- **Defined at:** line 3092 (nested inside `compute_backtest`)
+- **Defined at:** ~line 3381 (nested inside `compute_backtest`)
 - **Called from:** `compute_backtest()` for BK, SPY, and 60/40 portfolio stats
-- **Purpose:** Computes total return, CAGR, Sharpe ratio, and max drawdown from a cumulative value series.
-- **Produces:** dict with total, cagr, sharpe, max_dd; no HTML output
+- **Purpose:** Computes total return, CAGR, annualised vol (root mean square of daily returns × √252), Sharpe ((CAGR − 4.5%) / vol) and the true maximum drawdown over the path. Years = number of trading-day returns / 252 (since Dec 2026; was len(vals)/252 on calendar rows).
+- **Produces:** dict with total, cagr, vol, sharpe, max_dd; no HTML output
 - **LLM calls:** no
 - **yfinance calls:** no
 - **External dependencies:** none
 - **First 2–3 lines of body (verbatim):**
   ```python
   total_ret = vals[-1] / vals[0] - 1
-  n_years   = len(vals) / 252
+  n_years   = (len(vals) - 1) / 252
   cagr      = (vals[-1] / vals[0]) ** (1/max(n_years,0.1)) - 1
   ```
 
@@ -1157,10 +1157,11 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.41 compute_backtest()
 
 - **Signature:** `def compute_backtest(prices: pd.DataFrame, regime_series: pd.Series) -> dict:`
-- **Defined at:** line 3026
-- **Called from:** `run_once()`
-- **Purpose:** Backtests a simplified 3-regime, 6-instrument allocation strategy (SPY, TLT, GLD, BIL, HYG, EEM) against SPY buy-and-hold and 60/40 over the last 5 years with monthly rebalancing.
-- **Produces:** dict with bk/spy/p6040 stats, timeline, daily_bk, years; no direct HTML
+- **Defined at:** line 3292 (constant `BACKTEST_SESSIONS` = 1260, line 3289)
+- **Called from:** `run_once()` (line 7560) as `compute_backtest(prices_td, regime_data["regime_series"])`
+- **Purpose:** Backtests a simplified 3-regime, 6-instrument allocation (SPY, TLT, GLD, BIL, HYG, EEM; weights fixed by the author) against SPY buy-and-hold and 60/40, on NYSE trading sessions (trading-day panel). Since Dec 2026: each session trades on the previous session's label from the full rule-based regime history; the window starts at the first session with a lagged label (no Calm default) and is the last 1260 such sessions; the initial allocation uses the first lagged label, then monthly rebalancing on the first session of each month. Annualisation 252 per trading-day return.
+- **Produces:** dict with bk/spy/p6040 stats (total, cagr, vol, sharpe, max_dd), timeline, daily_bk, years (returns/252), start, end, n_sessions, n_rebalances, regime_days, held_days, regime_start, warmup_sessions; empty dict if no prices/labels or < 4 of the 6 tickers. No direct HTML.
+- **Text helper:** `_backtest_period_text(bt)` (line 3438) returns the display strings (period, years, regime_start, warmup, n_ret) used by the Edge panel header, model note and methodology box, the Intel-tab backtest snapshot and the Edge "Models on this page" note. Tests: `tests/test_edge_backtest.py`.
 - **LLM calls:** no
 - **yfinance calls:** no
 - **External dependencies:** none (uses pre-downloaded prices)
@@ -2696,6 +2697,7 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-25 | Branch `fix/latest-bar-gap-repair`, source 7606 → 7812 lines. Latest-bar gap repair in `download()`: new `GAP_*` constants (line 579), `_gap_fetch()`, `_gap_meta_time()`, `_gap_repair()`, `_gap_repair_print()`, `_gap_repair_volumes()`, `_close_coverage()` (lines 813-972, §3.11a); called after the price merge (line 1130) and before the volume write (line 1231). `export_market_pulse()` completeness gate: fresh=false if < 95% of price columns have a close on price_as_of_date (line 7416). New `tests/test_gap_repair.py` (stubbed tests). Fragility, regime, RAG, full refresh, 2% guard unchanged. | Claude Code |
 | 2026-12-25 | Branch `fix/latest-bar-gap-repair` (3rd commit), line count unchanged. `GAP_MIN_COVERAGE` 0.90 → 0.80 (line 580): the 2026-12-23 case is 100/116 = 86%, which 0.90 skipped; weekend/holiday rows (~5-11%) still skipped. Tests: `test_d` holiday now 15/20 = 75%; new `test_h` (100/116 repaired, 12/116 holiday skipped). | Claude Code |
 | 2026-12-25 | Branch `refactor/shared-freshness`. New `market_freshness.py` (246 lines, §14): `last_completed_nyse_session()` and the gap-repair helpers/`GAP_*` moved out of `bk_market_dashboard.py` (7812 → 7620 lines; imported back under the old private names, line 50), plus `session_close_utc()` and `fresh_rule()`. `export_market_pulse()` fresh flag via `fresh_rule()` (same result; before/after on the current cache identical except generated_at). `scripts/fetch_ai_pulse.py` (1050 → 1077 lines): own session function removed; `align_latest_bar()` (newest date across all names, gap repair, `basket_stale_tickers`), `fresh_rule()`, `stale_exit_code()` (exit 1 when stale past close + 90 min, after the JSON is written). `update-ai-pulse.yml`: commit step `if: !cancelled()`, `yfinance==1.1.0`. New tests: `tests/test_ai_pulse_freshness.py`, `tests/test_codemap_lists_modules.py`. Fragility, regime, RAG unchanged. | Claude Code |
+| 2026-12-25 | Branch `fix/edge-backtest-trading-days`, source 7620 → 7674 lines. `compute_backtest()` (§3.41, line 3292) runs on `prices_td` (last `BACKTEST_SESSIONS` = 1260 trading sessions with a prior-session regime label) using `compute_regime()["regime_series"]` (new key, line 2545: full rule-based label history; thresholds, timeline and headline regime unchanged); no Calm default; `_stats()` annualises on trading-day returns and returns vol. New `_backtest_period_text()` (line 3438): Edge header, model note, methodology period, Intel snapshot header and Models note now show dates/years from the data, plus fixed-author-weights / illustrative / regime-start / warm-up / rf text. `run_once()` call at line 7560. New `tests/test_edge_backtest.py`. Fragility, regime thresholds, Risk tab unchanged (before/after checked). | Claude Code |
 
 ---
 
