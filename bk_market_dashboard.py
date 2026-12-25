@@ -143,13 +143,13 @@ UNIVERSE = [
 
     # ── EQ_DM — Developed Markets (7) ────────────────────────
     ("EQ_DM",    "EWA",      "Australia",               "EQ Growth"),
-    ("EQ_DM",    "EFA",      "Europe Dev (EFA)",        "EQ Growth"),
+    ("EQ_DM",    "EFA",      "Developed ex-US (EAFE)",        "EQ Growth"),
     ("EQ_DM",    "EZU",      "Eurozone",                "EQ Growth"),
     ("EQ_DM",    "EWG",      "Germany",                 "EQ Growth"),
     ("EQ_DM",    "EWJ",      "Japan",                   "EQ Growth"),
     ("EQ_DM",    "EWS",      "Singapore",               "EQ Growth"),
     ("EQ_DM",    "EWU",      "UK",                      "EQ Defensive"),
-    ("EQ_DM",    "FLGB",     "FTSE 100 (UK)",           "EQ Defensive"),
+    ("EQ_DM",    "FLGB",     "UK (FTSE UK)",           "EQ Defensive"),
 
     # ── EQ_IDX — Specialist & Thematic (6) ──────────────────
     ("EQ_IDX",   "GURU",     "Global X Guru ETF",       "EQ Growth"),
@@ -175,7 +175,7 @@ UNIVERSE = [
 
     # ── EQ_APAC — Asia Pacific (7) ──────────────────────────
     ("EQ_APAC",  "AAXJ",     "Asia ex-Japan",           "EQ Growth"),
-    ("EQ_APAC",  "EWH",      "Hang Seng / HK",          "EQ Growth"),
+    ("EQ_APAC",  "EWH",      "Hong Kong (MSCI)",          "EQ Growth"),
     ("EQ_APAC",  "VPL",      "Asia Pacific",            "EQ Growth"),
     ("EQ_APAC",  "CNYA",     "China A-Shares",          "EQ Growth"),
     ("EQ_APAC",  "ASEA",     "ASEAN",                   "EQ Growth"),
@@ -183,7 +183,7 @@ UNIVERSE = [
     ("EQ_APAC",  "EPHE",     "Philippines",             "EQ Growth"),
 
     # ── DEFENCE — Defence & Geopolitical (2) ─────────────────
-    ("DEFENCE",  "XAR",      "BAE Aerospace & Defence", "Alts"),
+    ("DEFENCE",  "XAR",      "S&P Aerospace & Defence", "Alts"),
     ("DEFENCE",  "ITA",      "US Aerospace & Defence",  "Alts"),
 
     # ── FI — Fixed Income & Credit (15) ──────────────────────
@@ -193,7 +193,7 @@ UNIVERSE = [
     ("FI",       "HYG",      "HY Credit",               "EQ Growth"),
     ("FI",       "LQD",      "IG Credit",               "Fixed Income"),
     ("FI",       "BKLN",     "Senior Loans",            "Fixed Income"),
-    ("FI",       "SHY",      "Treasuries 0-3Y",         "Cash"),
+    ("FI",       "SHY",      "Treasuries 1-3Y",         "Cash"),
     ("FI",       "TLT",      "Treasuries 20Y+",         "Fixed Income"),
     ("FI",       "IEF",      "Treasuries 7-10Y",        "Fixed Income"),
     ("FI",       "AGG",      "US Aggregate",            "Fixed Income"),
@@ -207,7 +207,7 @@ UNIVERSE = [
     # ── FI_INTL — FI International (5) ───────────────────────
     ("FI_INTL",  "BNDW",     "Global Aggregate",        "Fixed Income"),
     ("FI_INTL",  "IHY",      "Intl High Yield",         "EQ Growth"),
-    ("FI_INTL",  "IGIB",     "US IG Credit (Intl)",     "Fixed Income"),
+    ("FI_INTL",  "IGIB",     "US IG Corp 5-10Y",     "Fixed Income"),
     ("FI_INTL",  "BNDX",     "Intl Bonds",              "Fixed Income"),
     ("FI_INTL",  "IGOV",     "Intl Govt Bonds",         "Fixed Income"),
 
@@ -226,9 +226,9 @@ UNIVERSE = [
     ("CMD",      "SLV",      "Silver",                  "Real Assets"),
     ("CMD",      "BNO",      "Brent Oil (BNO)",         "Real Assets"),
     ("CMD",      "PPLT",     "Platinum",                "Real Assets"),
-    ("CMD",      "URA",      "Uranium",                 "Alts"),
+    ("CMD",      "URA",      "Uranium (equities)",                 "Alts"),
     ("CMD",      "WEAT",     "Wheat",                   "Real Assets"),
-    ("CMD",      "LIT",      "Lithium",                 "Alts"),
+    ("CMD",      "LIT",      "Lithium & Battery (equities)",                 "Alts"),
     ("CMD",      "VALE",     "Iron Ore (VALE)",         "Real Assets"),
     ("CMD",      "CORN",     "Corn",                    "Real Assets"),
     ("CMD",      "SOYB",     "Soybeans",                "Real Assets"),
@@ -248,10 +248,10 @@ UNIVERSE = [
     ("FX",       "CHF=X",    "USD/CHF",                 "Cash"),
     ("FX",       "JPY=X",    "USD/JPY",                 "Cash"),
     ("FX",       "SGD=X",    "USD/SGD",                 "Alts"),
-    ("FX",       "CAD=X",    "Canadian Dollar",         "Real Assets"),
-    ("FX",       "MXN=X",    "Mexican Peso",            "Alts"),
-    ("FX",       "KRW=X",    "Korean Won",              "Alts"),
-    ("FX",       "BRL=X",    "Brazilian Real",          "Alts"),
+    ("FX",       "CAD=X",    "USD/CAD",         "Real Assets"),
+    ("FX",       "MXN=X",    "USD/MXN",            "Alts"),
+    ("FX",       "KRW=X",    "USD/KRW",              "Alts"),
+    ("FX",       "BRL=X",    "USD/BRL",          "Alts"),
 
     # ── VOL — Volatility (5; GVZ/OVX computed from GLD/BNO) ─
     ("VOL",      "^VIX",     "VIX Index",               "Alts"),
@@ -1223,44 +1223,12 @@ def compute_metrics(prices: pd.DataFrame) -> pd.DataFrame:
         else pd.Series(np.nan, index=prices.columns)
     )
 
-    # Sanity check: flag suspicious return values (likely unadjusted corporate
-    # actions upstream in yfinance — we confirmed all oil ETFs including BNO/UCO
-    # show the same corruption, so swapping source doesn't help).
-    # Cap by horizon: (ytd_cap, ret_1m_cap, ret_3m_cap)
-    RETURN_SANITY_MAX = {
-        'BNO':  (0.50, 0.30, 0.40),
-        'UNG':  (1.00, 0.50, 0.75),
-        'SLV':  (1.00, 0.40, 0.60),
-        'GLD':  (0.75, 0.30, 0.50),
-        'DBC':  (0.75, 0.30, 0.50),
-        'DBA':  (0.75, 0.30, 0.50),
-        'COPX': (1.00, 0.50, 0.75),
-    }
-    # Pre-compute ret_1m / ret_3m once for sanity-clipping (not just YTD).
+    # Displayed returns are the raw adjusted-close returns for every ticker. The old
+    # RETURN_SANITY_MAX blanking (BNO/UNG/SLV/GLD/DBC/DBA/COPX) was removed in Dec 2026:
+    # BNO's +107.7% YTD matched Yahoo's raw and adjusted closes; corporate actions are
+    # now caught in download() (PR #12 guard, weekly full refresh).
     _ret_1m_series = _ret(21)
     _ret_3m_series = _ret(63)
-    data_review_tickers = set()
-    for _tk, (_ytd_cap, _m1_cap, _m3_cap) in RETURN_SANITY_MAX.items():
-        if _tk not in ytd.index:
-            continue
-        _yv = ytd.get(_tk)
-        _mv = _ret_1m_series.get(_tk) if _tk in _ret_1m_series.index else np.nan
-        _qv = _ret_3m_series.get(_tk) if _tk in _ret_3m_series.index else np.nan
-        _flag = False
-        if pd.notna(_yv) and abs(_yv) > _ytd_cap:
-            print(f"[Data Sanity] {_tk} YTD={_yv*100:+.1f}% > ±{_ytd_cap*100:.0f}% — flagged")
-            ytd[_tk] = np.nan; _flag = True
-        if pd.notna(_mv) and abs(_mv) > _m1_cap:
-            print(f"[Data Sanity] {_tk} 1M={_mv*100:+.1f}% > ±{_m1_cap*100:.0f}% — flagged")
-            _ret_1m_series[_tk] = np.nan; _flag = True
-        if pd.notna(_qv) and abs(_qv) > _m3_cap:
-            print(f"[Data Sanity] {_tk} 3M={_qv*100:+.1f}% > ±{_m3_cap*100:.0f}% — flagged")
-            _ret_3m_series[_tk] = np.nan; _flag = True
-        if _flag:
-            data_review_tickers.add(_tk)
-    if data_review_tickers:
-        print(f"[Data Sanity] Data under review: {sorted(data_review_tickers)} "
-              f"— suspected unadjusted corporate actions in yfinance source")
 
     # Vol computations use prices_lv (ffill limit=5) so a sparse intraday "today"
     # row — the common case when this runs before all closes are posted — does not
@@ -1297,23 +1265,9 @@ def compute_metrics(prices: pd.DataFrame) -> pd.DataFrame:
     # 101/115), independent of the numerator fix above. Compute the rolling
     # peak on the ffilled series so the running max at the last position
     # reflects the true peak through the last known-valid close.
-    #
-    # Apply the same ±15% daily-return cap as compute_fragility_legacy for
-    # PALL/PPLT/SLV/GLD — same corporate-action spike corruption, only
-    # half-fixed before (fragility pillars were clean; Risk tab DD was not).
-    _DD_DAILY_CAP = {'PALL': 0.15, 'PPLT': 0.15, 'SLV': 0.15, 'GLD': 0.15}
-    prices_lv_dd = prices_lv.copy()
-    for _tk, _cap in _DD_DAILY_CAP.items():
-        if _tk not in prices_lv_dd.columns:
-            continue
-        _r_raw = prices_lv_dd[_tk].pct_change()
-        _r_cap = _r_raw.clip(-_cap, _cap)
-        _fi    = prices_lv_dd[_tk].first_valid_index()
-        if _fi is None:
-            continue
-        _base  = float(prices_lv_dd[_tk].loc[_fi])
-        _cum   = (1 + _r_cap.fillna(0)).cumprod()
-        prices_lv_dd[_tk] = _base * _cum / float(_cum.loc[_fi])
+    # Raw adjusted closes only: the old +/-15% daily cap for PALL/PPLT/SLV/GLD was
+    # removed in Dec 2026 (it trimmed real moves, e.g. SLV -28.5% on 30 Jan 2026).
+    prices_lv_dd = prices_lv
     window  = min(252, len(prices))
     peak    = prices_lv_dd.tail(window).cummax()
     max_dd  = prices_lv_dd.iloc[-1] / peak.iloc[-1] - 1
@@ -1354,7 +1308,6 @@ def compute_metrics(prices: pd.DataFrame) -> pd.DataFrame:
             "ret_1m":           _ret_1m_series.get(ticker, np.nan),
             "ret_3m":           _ret_3m_series.get(ticker, np.nan),
             "ret_ytd":          ytd.get(ticker, np.nan),
-            "data_review":      ticker in data_review_tickers,
             "vol_20d":          vol_20d.get(ticker, np.nan),
             "vol_now":          vol_now.get(ticker, np.nan),
             "vol_1m_ago":       vol_1m_ago.get(ticker, np.nan),
@@ -1869,8 +1822,8 @@ def compute_fragility_legacy(prices: pd.DataFrame,
 
     # ── Sanity-clip corrupt tickers before pillar computations ───────────────
     # PALL/PPLT/SLV/GLD have unadjusted corporate-action price spikes in
-    # yfinance (same root as RETURN_SANITY_MAX in compute_metrics, which clips
-    # only display returns). Clip ±15% daily return here so all six fragility
+    # yfinance (the display-side RETURN_SANITY_MAX / DD caps in compute_metrics
+    # were removed in Dec 2026; this legacy-engine cap is unchanged). Clip ±15% daily return here so all six fragility
     # pillars see clean data, not just the display returns. Reconstruct the
     # price level from capped returns so price-level pillars (dd, dist200)
     # are also clean — a single corporate-action spike in the raw price would
@@ -2970,6 +2923,7 @@ def compute_fragility_v23(panel_dir: str = None) -> pd.DataFrame:
         native_latest = score.loc[latest_date, native_cols].dropna() if native_cols else pd.Series(dtype=float)
         ss = float(native_latest.median()) if not native_latest.empty else float(fdf["fragility"].dropna().median())
         fdf.attrs["system_score"] = round(ss, 1)
+        fdf.attrs["n_system"]     = int(len(native_latest))   # names in the system median (44 today)
         fdf.attrs["regime"] = "CRITICAL" if ss >= 70 else "ELEVATED" if ss >= 55 else "WATCH" if ss >= 40 else "LOW"
 
     return fdf
@@ -3040,6 +2994,8 @@ def compute_fragility_hybrid(prices: pd.DataFrame, volumes: pd.DataFrame = None)
     if "system_score" in v23_df.attrs:
         fdf.attrs["system_score"] = v23_df.attrs["system_score"]
         fdf.attrs["regime"] = v23_df.attrs["regime"]
+        if "n_system" in v23_df.attrs:
+            fdf.attrs["n_system"] = v23_df.attrs["n_system"]
     else:
         fdf.attrs["system_score"] = legacy_df.attrs.get("system_score")
         fdf.attrs["regime"] = legacy_df.attrs.get("regime")
@@ -3872,8 +3828,6 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         _price_as_of_txt = "n/a"
     market_open = bool(df["market_open"].iloc[0]) if "market_open" in df.columns else True
     GA          = ""  # Set your GA4 ID here e.g. "G-XXXXXXXXXX"
-    # Derive data-review tickers from the scored df (set by compute_scores sanity checks)
-    data_review_tickers = set(df.loc[df.get("data_review", pd.Series(False, index=df.index)).astype(bool), "ticker"]) if "data_review" in df.columns else set()
     _health_strip = _build_data_health_strip(_v23_data_dir())
 
     # ── S2: BK Composite Score + Risk Appetite Score + Dynamic Allocation ──
@@ -4044,9 +3998,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         d1=_rc(row["ret_1d"]) if market_open else ""
         ccy = row.get("currency","USD")
         spark_td = _sparkline(row.get("spark",[]))
-        _dr_badge = (' <span title="Data under review — yfinance source suspected unadjusted" '
-                     'style="color:#e3b341;font-size:9px;font-weight:700;">&#9888; DATA REVIEW</span>'
-                     if row.get("data_review") else '')
+        _dr_badge = ''
         # BNO (Brent oil fund): flag elevated vol as market dislocation, not bad data
         _disloc_badge = (' <span title="Vol elevated — reflects recent crude market dislocation" '
                          'style="color:#e3b341;font-size:9px;font-weight:700;">&#9888; VOL DISLOCATION</span>'
@@ -4075,22 +4027,11 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
           f'{d1th}<th>1W</th><th>1M</th><th>3M</th><th>YTD</th><th>Signal</th>'
           f'</tr></thead>{pr}</tbody></table></div>'
           + (
-             (lambda _bno_ytd: (
-               f'<div style="margin-top:8px;padding:8px 14px;background:#2d1a0e;border-left:3px solid #e3b341;'
-               f'font-size:9px;color:#8b949e;line-height:1.7;">'
-               f'<strong style="color:#e3b341;">&#9888; DATA REVIEW — BNO (Brent Oil ETF):</strong> '
-               f'yfinance auto-adjusted close prices for BNO show anomalous 2026 YTD of {_bno_ytd} '
-               f'while Brent crude spot prices have declined. Likely cause: unadjusted corporate action '
-               f'(reverse split or NAV reset) in the upstream data source. '
-               f'YTD / 3M / 1M return cells are dashed until the source data is confirmed clean. '
-               f'Vol, drawdown from 1Y high, and RAG signal calculations are unaffected.'
-               f'</div>'
-             ))(
-               (lambda r: f'{r["ret_ytd"]*100:+.1f}%' if r is not None and pd.notna(r.get("ret_ytd")) else '+73.3%')(
-                 df[df["ticker"]=="BNO"].iloc[0].to_dict() if not df[df["ticker"]=="BNO"].empty else None
-               )
-             )
-             if "BNO" in data_review_tickers else ''
+             '<div style="margin-top:8px;font-size:9px;color:#8b949e;line-height:1.7;">'
+             'BNO is the United States Brent Oil Fund (front-month Brent futures, rolled monthly); '
+             'its returns are Yahoo adjusted closes like every other row and can differ from spot Brent.'
+             '</div>'
+             if not df[df["ticker"]=="BNO"].empty else ''
           )
           )
 
@@ -4409,7 +4350,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
               f'not in the v2.3 engine\'s scored universe. Shown unchanged on Performance and Risk tabs.'
               f'</div>'
               f'<div style="margin-top:10px;font-size:9px;color:#8b949e;font-family:monospace;line-height:1.8;">'
-              f'BK Fragility Framework &#183; 47 core instruments: v2.3 engine, six pillars Volatility 27.8% + CVaR 26.4% + Drawdown 18.8% + Trend 11.8% + Contagion 10.3% + Liquidity 4.9% (walk-forward IC-derived weights) &#183; '
+              f'BK Fragility Framework &#183; {frag_df.attrs.get("n_system", 44)} scored instruments: v2.3 engine, six pillars Volatility 27.8% + CVaR 26.4% + Drawdown 18.8% + Trend 11.8% + Contagion 10.3% + Liquidity 4.9% (walk-forward IC-derived weights) &#183; '
               f'All other instruments: legacy engine, Drawdown 22% + CVaR 20% + Correlation 18% + Vol 15% + Trend 15% + Volume 10% &#183; '
               f'Thresholds (critical/elevated/watch): EQ 70/55/40 &#183; FI 55/38/25 &#183; CMD 75/58/40 &#183; CRYPTO 80/65/50 &#183; FX/Rates/other 70/55/40 &#183; LOW = below watch<br>'
               f'Pillar numbers are contribution points = pillar weight &#215; robust z-score &#215; 100 (legacy rows: weight share of available pillars); positive = above-average stress &#183; '
@@ -6318,7 +6259,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         f'<div style="font-size:11px;color:#8b949e;line-height:1.8;">'
         f'Price and volume data is sourced from Yahoo Finance via yfinance. '
         f'Data may contain errors, gaps, stale prices, or corporate-action anomalies '
-        f'(see the DATA REVIEW flag on the Performance tab for known issues). '
+        f'(the download step re-fetches a ticker\'s full history when it detects a corporate-action step). '
         f'<strong style="color:#e6edf3;">No warranty is made as to data accuracy or completeness.</strong>'
         f'</div></div>'
 
