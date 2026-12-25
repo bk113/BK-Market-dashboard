@@ -35,7 +35,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install yfinance numpy requests pandas pandas_market_calendars
+        run: pip install yfinance==1.1.0 numpy requests pandas pandas_market_calendars
 
       - name: Fetch AI basket data
         env:
