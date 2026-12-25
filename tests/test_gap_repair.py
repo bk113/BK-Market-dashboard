@@ -154,7 +154,7 @@ class GapRepairTests(unittest.TestCase):
         import inspect
         src = inspect.getsource(bk.export_market_pulse)
         self.assertIn("_close_coverage(_real, _pad_ts)", src)
-        self.assertIn("fresh = False", src)
+        self.assertIn("fresh = fresh_rule(price_as_of_date, _official_cutoff, _cov_n, _cov_c)", src)
 
     def test_h_116_universe_coverage_threshold(self):
         # Real case: 100/116 (86%) on a session date is repaired; a holiday/weekend

@@ -40,12 +40,13 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
-try:
-    import pandas_market_calendars as mcal
-    _HAS_MCal = True
-except ImportError:
-    _HAS_MCal = False
-    print("WARNING: pandas_market_calendars not installed — fresh flag will use weekday fallback.")
+# Shared freshness rules (NYSE session, gap repair, fresh flag) live in the repo-root
+# market_freshness.py; this script runs as `python scripts/fetch_ai_pulse.py`, so the
+# repo root is not on sys.path by default.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from market_freshness import (  # noqa: E402
+    last_completed_nyse_session, session_close_utc, gap_repair, gap_repair_print, fresh_rule,
+)
 
 # Fixed basket across the AI value chain. Each entry maps to (layer, primary
 # ETF proxy) so the page can show why a name sits where it does — a single
@@ -175,50 +176,6 @@ ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
 ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "").strip()
 
 
-# ---------------------------------------------------------------------------
-# NYSE trading calendar helpers
-# ---------------------------------------------------------------------------
-
-def get_latest_nyse_close_date():
-    """Return the most recently completed NYSE trading session as a date.
-    Uses pandas_market_calendars when available; falls back to the most
-    recent weekday (less accurate for US holidays).
-
-    An in-progress session (market still open) is never counted so the
-    function is safe to call at any time of day.
-    """
-    now_utc = dt.datetime.utcnow()
-    today = now_utc.date()   # use UTC date, not local, for consistency
-    if _HAS_MCal:
-        try:
-            nyse = mcal.get_calendar("NYSE")
-            start = today - dt.timedelta(days=14)
-            # end_date must be today (UTC) so today's session is included
-            # only when its market_close has already passed.
-            schedule = nyse.schedule(start_date=str(start),
-                                     end_date=str(today))
-            if not schedule.empty:
-                # Walk backwards; return the first session whose market_close
-                # is in the past so an open session is never counted.
-                for sess in reversed(schedule.index):
-                    mclose = schedule.loc[sess, "market_close"].to_pydatetime()
-                    mclose_naive = (mclose.replace(tzinfo=None)
-                                    if mclose.tzinfo else mclose)
-                    if now_utc >= mclose_naive:
-                        return sess.date()
-                # All sessions still open — fall through to weekday fallback
-        except Exception as e:
-            print(f"WARNING: NYSE calendar lookup failed: {e}")
-    # Weekday fallback: use UTC date and treat 21:00 UTC as the approximate
-    # NYSE close (4 PM Eastern) so local-timezone offsets don't shift the date.
-    candidate = today
-    if now_utc.hour < 21:
-        candidate -= dt.timedelta(days=1)
-    while candidate.weekday() >= 5:
-        candidate -= dt.timedelta(days=1)
-    return candidate
-
-
 def is_already_captured(json_path):
     """Return True if the existing ai_pulse.json has fresh=true for the most
     recently completed NYSE trading session. Used to make both scheduled runs
@@ -229,7 +186,7 @@ def is_already_captured(json_path):
         existing = prior.get("price_as_of_date", "")
         if not existing or prior.get("fresh") is not True:
             return False
-        latest = get_latest_nyse_close_date()
+        latest = last_completed_nyse_session()
         return existing == str(latest)
     except Exception:
         return False
@@ -762,6 +719,58 @@ def refresh_fred_only(json_path):
     return True
 
 
+STALE_FAIL_AFTER_MIN = 90   # stale JSON fails the run once this long after the session close
+
+
+def stale_exit_code(fresh, latest_session, now_utc):
+    """Exit code after the JSON is written: 0 if fresh; if stale, 0 with a
+    ::warning:: until session_close_utc(latest_session) + STALE_FAIL_AFTER_MIN
+    (early closes come from the NYSE calendar), then 1 with an ::error::."""
+    if fresh:
+        return 0
+    deadline = session_close_utc(latest_session) + pd.Timedelta(minutes=STALE_FAIL_AFTER_MIN)
+    if now_utc > deadline:
+        print(f"::error::AI Pulse is stale (session {latest_session}); past close + "
+              f"{STALE_FAIL_AFTER_MIN} min ({deadline:%Y-%m-%d %H:%MZ}) -> failing the run")
+        return 1
+    print(f"::warning::AI Pulse is stale (session {latest_session}); run fails if still stale "
+          f"after {deadline:%Y-%m-%d %H:%MZ}")
+    return 0
+
+
+def align_latest_bar(closes_by, now_utc, fetch=None):
+    """price_as_of_date = newest last-close date across ALL names (closes are already
+    trimmed to latest_nyse). Names whose last close is older get the shared gap repair
+    (market_freshness.gap_repair: history, else gated chart metadata); only a
+    fill on that date is used. Returns (closes_by, price_date, stale_tickers,
+    n_with_close, n_total). Coverage counts US-session names only:
+    NON_US_SESSION_TICKERS follow the Korean calendar, so their holidays would
+    otherwise turn a complete US close stale. Does not modify the input dict."""
+    closes_by = dict(closes_by)
+    us = [t for t in BASKET if t not in NON_US_SESSION_TICKERS]
+    lasts = {t: c.index[-1] for t, c in closes_by.items() if len(c)}
+    if not lasts:
+        return closes_by, None, sorted(BASKET), 0, len(us)
+    price_date = max(lasts.values())
+    lagging = [t for t, d in lasts.items() if d < price_date]
+    if lagging:
+        df = pd.DataFrame(closes_by)
+        df = df[df.index <= price_date]
+        _new, rep, _hist = gap_repair(df, list(df.columns), now_utc, fetch=fetch)
+        rep["checked"] = [(d, n, c, [t for t in g if t in lagging]) for d, n, c, g in rep["checked"]
+                          if d == price_date]
+        rep["by_history"] = [x for x in rep["by_history"] if x[0] == price_date and x[1] in lagging]
+        rep["by_meta"] = [x for x in rep["by_meta"] if x[0] == price_date and x[1] in lagging]
+        rep["left"] = [x for x in rep["left"] if x[0] == price_date and x[1] in lagging]
+        gap_repair_print(rep)
+        for d, t, v in rep["by_history"] + rep["by_meta"]:
+            closes_by[t] = pd.concat([closes_by[t], pd.Series([v], index=[d])])
+    stale = sorted(t for t in BASKET if t not in closes_by or not len(closes_by[t])
+                   or closes_by[t].index[-1] < price_date)
+    n_with = sum(1 for t in us if t not in stale)
+    return closes_by, price_date.date(), stale, n_with, len(us)
+
+
 def main():
     out_path = "docs/data/ai_pulse.json"
 
@@ -778,15 +787,14 @@ def main():
     # Compute the last completed NYSE session once so trimming, price_as_of_date,
     # and fresh all derive from the same value — a daytime run never writes an
     # unfinished bar or marks it fresh.
-    latest_nyse = get_latest_nyse_close_date()
+    latest_nyse = last_completed_nyse_session()
 
     rows = []
     uptrend_count = 0
     all_daily_returns = []
     daily_ret_by_ticker = {}
-    price_date = None  # set from trimmed closes; never touches raw today bar
-
     missing_tickers = []
+    closes_by = {}
 
     for t in tickers:
         closes = _closes_with_retry(raw, t)
@@ -798,8 +806,19 @@ def main():
             missing_tickers.append(t)
             print(f"WARNING: {t} dropped from this run — {len(closes)} usable closes (need 60)")
             continue
-        if price_date is None:
-            price_date = closes.index[-1].date()
+        closes_by[t] = closes
+
+    # price_as_of_date: newest last close across all names (not the first name);
+    # lagging names get the shared gap repair; still-lagging names are listed.
+    closes_by, price_date, stale_tickers, n_with_close, n_total = align_latest_bar(
+        closes_by, pd.Timestamp.now(tz="UTC"))
+    if stale_tickers:
+        print(f"WARNING: basket names without a close on {price_date}: {', '.join(stale_tickers)}")
+
+    for t in tickers:
+        if t not in closes_by:
+            continue
+        closes = closes_by[t]
 
         last = float(closes.iloc[-1])
         d1 = pct(last, float(closes.iloc[-2])) if len(closes) >= 2 else None
@@ -921,8 +940,9 @@ def main():
 
     # price_as_of_date and fresh derive from trimmed closes and latest_nyse so
     # they are consistent with each other and with is_already_captured.
+    # fresh: shared rule (latest session AND >= 95% of US-session names with a close).
     price_as_of_date = str(price_date) if price_date else str(latest_nyse)
-    fresh = (price_as_of_date == str(latest_nyse))
+    fresh = fresh_rule(price_as_of_date, latest_nyse, n_with_close, n_total)
 
     generated_at = dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
     as_of = dt.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
@@ -944,6 +964,7 @@ def main():
         "generated_at": generated_at,
         "price_as_of_date": price_as_of_date,
         "fresh": fresh,
+        "basket_stale_tickers": stale_tickers,
         "basket_n_equity_names": len(equity_rows),
         "basket_missing_tickers": missing_tickers,
         "basket_breadth_above_50dma_pct": breadth,
@@ -1044,6 +1065,12 @@ def main():
           f"{concentration_top3_pct}%, avg corr {avg_pairwise_corr}, "
           f"{len(benchmarks_etfs)} benchmark ETFs, synthesis via {generated_by}, "
           f"FRED stale={stale_fred or 'none'}")
+
+    # The JSON above is written either way (the page stays honest); a stale run
+    # past close + 90 min then ends non-zero so the workflow shows red.
+    code = stale_exit_code(fresh, latest_nyse, pd.Timestamp.now(tz="UTC"))
+    if code:
+        sys.exit(code)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-25 (latest-bar gap repair)
+Last updated: 2026-12-25 (shared freshness rules)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -32,18 +32,21 @@ Last updated: 2026-12-25 (latest-bar gap repair)
 - PR #14 `fix/weekly-full-refresh` (b651002): `download()` full-refresh mode (Mondays UTC, or env
   `BK_FULL_REFRESH` 1/true; workflow_dispatch input `full_refresh`) re-bases every cached price and
   volume column on a full-history fetch, then runs the normal incremental refresh.
+- PR #15 `fix/latest-bar-gap-repair` (15354e2): `download()` fills latest-bar NaN closes (Yahoo bars
+  with close = null) on recent dates with >= 80% coverage, from history(period=10d), else gated chart
+  metadata; volume cells only where the same cell was a price gap; market_pulse.json fresh=false if
+  < 95% of price columns have a close on price_as_of_date.
 
 ## Open
-- fix/latest-bar-gap-repair (until merged): Yahoo returned a 2026-12-23 bar with close = null for 16
-  tickers (XLC FLGB GURU ARKK INDA KSA SMIN CNYA BNDW IHY BNDX VXX IFRA REET BCI PDBC); the cache
-  kept NaN and market_pulse.json showed 99/115, fresh:true. `download()` now runs `_gap_repair()`
-  after the price merge (last 5 closed cache dates with >= GAP_MIN_COVERAGE present; fill NaN from
-  history(period=10d), else chart metadata gated on date D, >= 20:00Z, <= 25% jump). Volume cells only
-  where the same cell was a price gap and is NaN. market_pulse.json fresh=false if < 95% of price
-  columns have a close on price_as_of_date. 12 stubbed tests pass. Live check 2026-12-25: 23 Dec has
-  100/116 = 86% coverage; GAP_MIN_COVERAGE set to 0.80 (BK decision 2026-12-25; spec said 0.90,
-  which skipped the date). At 0.80 all 16 filled via history (100 -> 116), values match Yahoo, 24 Dec
-  row and volumes untouched. Caches not committed.
+- refactor/shared-freshness (until merged): `market_freshness.py` holds the one copy of the NYSE
+  session rule, session_close_utc(), the gap repair and fresh_rule(); bk_market_dashboard.py and
+  scripts/fetch_ai_pulse.py import it. Dashboard behaviour identical (before/after on the current
+  cache: market_pulse.json identical except generated_at, 16 repaired values identical). AI Pulse:
+  price_as_of_date = newest last close across all names (was the first name), gap repair for lagging
+  names, fresh via fresh_rule (US-session names only), `basket_stale_tickers` in the JSON; exits 1
+  when stale past session close + 90 min, after writing the JSON; workflow commits the JSON anyway
+  (`if: !cancelled()`) and pins yfinance==1.1.0. Live AI Pulse run 2026-12-25 03:03Z (worktree):
+  2026-12-24, fresh true, no stale names, exit 0. Data files not committed.
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
@@ -90,6 +93,15 @@ Last updated: 2026-12-25 (latest-bar gap repair)
   the price update() merge.
 - Gap-repair coverage counts every cached price column (crypto included), so weekend rows (~6/116) and
   pre-close rows are always skipped, as intended.
+- AI Pulse timing vs the new red rule: in summer (close 20:00Z) the 21:30Z primary cron is exactly at
+  close + 90 min, so a stale primary run goes red before the 22:45Z safety retry. In winter (21:00Z)
+  the primary only warns. gap_repair() only checks today's date after 22:00Z, so only the safety run
+  can repair same-day lagging names.
+- AI Pulse full run writes ai_pulse.json with plain open()/json.dump (not atomic, NaN allowed);
+  only the FRED-only path uses _write_json_atomic(). Not changed (scope).
+- daily_dashboard.yml installs unpinned yfinance (and every other package); not changed.
+- pandas_market_calendars is not installed in the local Python, so local dashboard runs use the
+  weekday/21:00Z fallback (no holidays, no early closes); CI installs it.
 - Archived 2026-12-19 to C:\Users\bhave\Python trial\_archive_2026-12-19\ (outside the repo);
   refresh_volumes_cache.py still untracked, decision pending.
 
