@@ -52,7 +52,7 @@ Last updated: 2026-12-25 (Layer 1 winsorization restored)
   data/clip_log.csv is written every run; the Data Health strip shows a neutral "tail trim: N in
   last 5 sessions". Clipped returns feed the Fragility inputs only; displayed returns, vol, DD 1Y
   high, Sharpe and the regime use raw adjusted closes. clip_daily_returns() no longer fills NaN rows.
-  Same cache: 497 clips / 112 instruments, system Fragility 68.8 both sides, max core change SLV +1.3,
+  Same cache: 461 clips / 112 instruments (497 before 6-dp rounding; BIL 40 -> 4), system Fragility 68.8 both sides, max core change SLV +1.3,
   no label change. The first CI run after merge writes winsorization_report.csv (112 rows) and
   clip_log.csv (both already in the workflow's git add list).
 - Look-ahead: winsorization bounds are fitted on the full history and applied back to it. Fine for
