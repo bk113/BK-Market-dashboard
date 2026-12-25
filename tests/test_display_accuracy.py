@@ -61,7 +61,9 @@ class DisplayAccuracyTests(unittest.TestCase):
     def test_caption_count_from_score(self):
         src = inspect.getsource(bk.build_web_html)
         self.assertNotIn("47 core instruments", src)
-        self.assertIn('{frag_df.attrs.get("n_system", 44)} scored instruments', src)
+        self.assertNotIn('attrs.get("n_system", 44)', src)       # no hard-coded fallback count
+        self.assertIn('str(frag_df.attrs["n_system"]) + " scored instruments"', src)
+        self.assertIn('else "Scored instruments"', src)
         self.assertIn('fdf.attrs["n_system"]', inspect.getsource(bk.compute_fragility_v23))
         self.assertIn('fdf.attrs["n_system"]', inspect.getsource(bk.compute_fragility_hybrid))
 

@@ -56,6 +56,18 @@ Last updated: 2026-12-25 (display accuracy + calibration audit)
   calendar panel (bk compute_bk_opportunity_scores, called from build_web_html with `prices`); it
   should move to trading sessions (1M/3M/6M = 21/63/126 sessions). Text now describes it as is.
 
+## Parked
+- (a) compute_fragility_legacy() still clips PALL/PPLT/SLV/GLD at +/-15% per day (_FRAG_DAILY_CAP,
+  bk:1831): their DD 1Y high is now raw, but their legacy Fragility is not. SLV and GLD are shown
+  with the v2.3 score, so the cap reaches the displayed Fragility of PALL and PPLT only.
+- (b) _STRESS_RANK_EXCLUSIONS (bk:2270) still drops BNO/UNG/SLV/GLD/DBC/DBA/COPX/PALL/PPLT from the
+  stress ranking as "corrupted"; its comment points at the removed RETURN_SANITY_MAX list.
+- (c) tools/fragility_migration/ticker_mapping.json keeps the old bkiq_name values; canonical names
+  (panel/bounds keys) still say "EQ | BAE Aerospace & Defence", "FI | US IG Credit (Intl)",
+  "EQ | FTSE 100 (UK)"; IGIB sits in section FI_INTL.
+- (d) YTD base is the first close of the year (compute_metrics ytd_slice), not the prior year-end
+  close: BNO +108.18% vs +107.66% from 31 Dec 2025.
+
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
 - `docs/data/manual_indicators.json`: all values are null.
@@ -151,13 +163,6 @@ Last updated: 2026-12-25 (display accuracy + calibration audit)
      per-name vols (:933); a true equal-weight basket vol is ~39.9%. Lead/lag picks n=1 layers and
      includes credit layers; an n>=3 rule (equity layers) gives lead Memory +15.0%, lag China AI +1.9%,
      breadth high Hyperscaler 75%, low Memory 0%.
-- YTD base is the first close of the year (bk compute_metrics ytd_slice), not the prior year-end
-  close: BNO +108.18% vs +107.66% from 31 Dec 2025.
-- _STRESS_RANK_EXCLUSIONS (bk:~2260) still drops BNO/UNG/SLV/GLD/DBC/DBA/COPX/PALL/PPLT from the
-  stress ranking as "corrupted"; its comment points at the removed RETURN_SANITY_MAX list.
-- Names: canonical names (panel/bounds keys) still say "EQ | BAE Aerospace & Defence", "FI | US IG
-  Credit (Intl)", "EQ | FTSE 100 (UK)"; IGIB sits in section FI_INTL; tools/fragility_migration/
-  ticker_mapping.json keeps the old bkiq_name values.
 - Archived 2026-12-19 to C:\Users\bhave\Python trial\_archive_2026-12-19\ (outside the repo);
   refresh_volumes_cache.py still untracked, decision pending.
 

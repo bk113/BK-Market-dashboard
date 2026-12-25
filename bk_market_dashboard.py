@@ -4350,7 +4350,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
               f'not in the v2.3 engine\'s scored universe. Shown unchanged on Performance and Risk tabs.'
               f'</div>'
               f'<div style="margin-top:10px;font-size:9px;color:#8b949e;font-family:monospace;line-height:1.8;">'
-              f'BK Fragility Framework &#183; {frag_df.attrs.get("n_system", 44)} scored instruments: v2.3 engine, six pillars Volatility 27.8% + CVaR 26.4% + Drawdown 18.8% + Trend 11.8% + Contagion 10.3% + Liquidity 4.9% (walk-forward IC-derived weights) &#183; '
+              f'BK Fragility Framework &#183; {(str(frag_df.attrs["n_system"]) + " scored instruments") if frag_df.attrs.get("n_system") else "Scored instruments"}: v2.3 engine, six pillars Volatility 27.8% + CVaR 26.4% + Drawdown 18.8% + Trend 11.8% + Contagion 10.3% + Liquidity 4.9% (walk-forward IC-derived weights) &#183; '
               f'All other instruments: legacy engine, Drawdown 22% + CVaR 20% + Correlation 18% + Vol 15% + Trend 15% + Volume 10% &#183; '
               f'Thresholds (critical/elevated/watch): EQ 70/55/40 &#183; FI 55/38/25 &#183; CMD 75/58/40 &#183; CRYPTO 80/65/50 &#183; FX/Rates/other 70/55/40 &#183; LOW = below watch<br>'
               f'Pillar numbers are contribution points = pillar weight &#215; robust z-score &#215; 100 (legacy rows: weight share of available pillars); positive = above-average stress &#183; '
