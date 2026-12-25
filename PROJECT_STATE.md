@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-25 (Edge backtest on trading days)
+Last updated: 2026-12-25 (label accuracy)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -39,15 +39,20 @@ Last updated: 2026-12-25 (Edge backtest on trading days)
 - PR #16 `refactor/shared-freshness` (1488776): `market_freshness.py` holds the NYSE session rule,
   session_close_utc(), gap repair and fresh_rule() for the dashboard and AI Pulse; AI Pulse uses the
   newest date across names, lists basket_stale_tickers and fails when stale past close + 90 min.
+- PR #17 `fix/edge-backtest-trading-days` (4d5de97): Edge backtest on NYSE sessions, last 1260
+  sessions with labels from the full rule-based regime history (no Calm default), period text from data.
 
 ## Open
-- fix/edge-backtest-trading-days (until merged): Edge backtest on NYSE sessions (prices_td), last 1260
-  sessions with a prior-session label from the full rule-based regime history (no Calm default);
-  CAGR/vol/Sharpe on trading-day returns; period text from the data. Same cache before -> after:
-  2023-07-15..2026-12-25 calendar rows shown as "5 years" (3.45 actual), 91% Calm signal days ->
-  2021-12-17..2026-12-24, 5.0 years, Calm/Stressed/Crisis 877/242/141 sessions; BK CAGR 8.0% -> 6.4%,
-  Sharpe 0.39 -> 0.18, max DD -11.1% -> -20.2%. Fragility 68.8 ELEVATED, regime Stressed and 5 Risk-tab
-  values identical before/after. Data files not committed.
+- fix/labels-accuracy (until merged), text only: "Max DD" -> "DD 1Y high" / "drawdown from 1Y high"
+  (Risk tab, accordion, email, PNG/PDF, PPTX; Edge backtest keeps Max DD, a true maximum);
+  Opportunity momentum described as 21/63/126 daily rows (~3/9/18 weeks); Fragility caption names
+  v2.3 weights (47 core) vs legacy weights (rest); pillar caption = weight x robust z x 100; trend
+  legend matches the bands and lines drawn; Edge backtest text Moderate/Stressed/Crisis (MODERATE
+  kept site-wide, BK decision). Before/after on the same cache: 5 Risk values, Fragility 68.8, regime,
+  top-10 Opportunity names and scores, and all 11,468 decimal numbers in the page identical.
+- Calculation fix pending (calendar-panel PR): Opportunity momentum uses 21/63/126 rows of the
+  calendar panel (bk compute_bk_opportunity_scores, called from build_web_html with `prices`); it
+  should move to trading sessions (1M/3M/6M = 21/63/126 sessions). Text now describes it as is.
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
@@ -110,6 +115,14 @@ Last updated: 2026-12-25 (Edge backtest on trading days)
 - Edge weights table header says MODERATE for the column the backtest calls Calm.
 - Backtest vol is the root mean square of daily returns (not the demeaned std); kept as is.
 - build_web_html() raises if frag_df or regime_data is None (unbound rc_ / drivers).
+- PPTX bubble legend states fixed DD thresholds (-15% / -7%), but the RAG signal is self-relative
+  (P10/P30 of each instrument's own history); PPTX tone text "instruments in drawdown >15%" counts
+  RED signals, not drawdowns > 15%.
+- Regime drivers (ACWI drawdown) use a 252-row peak on the calendar panel (~8 months), while the
+  HMM docstring says "drawdown from 1Y peak"; AI prompt says "from peak" (accurate). Not changed.
+- Fragility trend chart: dashed reference line at 50 (ELEVATED starts at 55) and no band split at 40;
+  legend now says so. Trend data labels are still Moderate/Stressed/Crisis internally (not shown).
+- docs/index.html shows the new labels only after the next dashboard run (not committed here).
 - Archived 2026-12-19 to C:\Users\bhave\Python trial\_archive_2026-12-19\ (outside the repo);
   refresh_volumes_cache.py still untracked, decision pending.
 
