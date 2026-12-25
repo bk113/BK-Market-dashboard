@@ -140,28 +140,51 @@ class ClipApplyTests(unittest.TestCase):
 
 
 class HealthStripTests(unittest.TestCase):
-    def _strip(self, rows):
-        d = Path(tempfile.mkdtemp())
-        if rows is not None:
-            log = l1.ClipLog()
-            for i in range(rows):
-                log.record("SPY", pd.Timestamp("2020-03-16") + pd.Timedelta(days=i), "daily_ret",
-                           -0.12, -0.08, "daily_return_winsorization", bound=-0.08)
-            log.flush(str(d / "clip_log.csv"))
-        return bk._build_data_health_strip(str(d))
+    SESS = pd.DatetimeIndex(["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"])
 
-    def test_real_count(self):
-        h = self._strip(3)
-        self.assertIn("3 clipped", h)
-        self.assertNotIn("clip log: not recorded", h)
+    def _strip(self, dates):
+        d = Path(tempfile.mkdtemp())
+        if dates is not None:
+            log = l1.ClipLog()
+            for dt in dates:
+                log.record("EWT", pd.Timestamp(dt), "daily_ret", 0.18, 0.0782,
+                           "daily_return_winsorization", bound=0.0782)
+            log.flush(str(d / "clip_log.csv"))
+        with mock.patch.object(bk, "_last_n_nyse_sessions", lambda n, now_utc=None: self.SESS):
+            return bk._build_data_health_strip(str(d))
+
+    def test_headline_counts_last_5_sessions_only(self):
+        h = self._strip(["2020-03-16", "2020-03-12", "2026-11-23", "2026-12-17", "2026-12-22", "2026-12-24"])
+        self.assertIn("tail trim:", h)
+        self.assertIn(">2 in last 5 sessions<", h)          # 22 and 24 Dec; 17 Dec is outside
+        self.assertIn("Whole history this run: 6.", h)       # total stays in the tooltip
+        self.assertNotIn("clipped</span>", h)
+        cell = h[h.index("tail trim:") - 40:h.index("in last 5 sessions")]
+        for alarm in ("#f85149", "#e3b341", "#3fb950"):      # neutral colour, not RAG
+            self.assertNotIn(alarm, cell)
 
     def test_header_only_is_zero(self):
-        h = self._strip(0)
-        self.assertIn("0 clipped", h)
+        h = self._strip([])
+        self.assertIn(">0 in last 5 sessions<", h)
         self.assertNotIn("clip log: not recorded", h)
 
     def test_absent_is_grey(self):
         self.assertIn("clip log: not recorded", self._strip(None))
+
+
+class BoundsRoundingTests(unittest.TestCase):
+    def test_bounds_six_decimals(self):
+        d = Path(tempfile.mkdtemp())
+        idx = pd.bdate_range("2020-01-01", periods=400)
+        rng = np.random.default_rng(0)
+        steps = rng.choice([-0.0002, 0.0, 0.0002, 0.0004], size=400) + rng.normal(0, 3e-5, 400)
+        px = pd.DataFrame({"BIL": 91.5 * np.cumprod(1 + steps)}, index=idx)
+        px.to_csv(d / "prices_cache.csv")
+        rep = l1.refresh_winsor_bounds(str(d / "prices_cache.csv"), str(d / "w.csv"))
+        r = px["BIL"].pct_change()
+        self.assertAlmostEqual(rep["lower_bound"].iloc[0], round(float(r.dropna().quantile(0.001)), 6), places=9)
+        self.assertAlmostEqual(rep["upper_bound"].iloc[0], round(float(r.dropna().quantile(0.999)), 6), places=9)
+        self.assertNotEqual(rep["lower_bound"].iloc[0], round(rep["lower_bound"].iloc[0], 4))
 
 
 if __name__ == "__main__":

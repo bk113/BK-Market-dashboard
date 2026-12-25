@@ -46,9 +46,12 @@ Last updated: 2026-12-25 (Layer 1 winsorization restored)
 
 ## Open
 - fix/restore-winsorization (PR B, until merged): Layer 1 daily-return winsorization back on.
-  Bounds (0.1%/99.9% whole-sample quantiles, layer1_data.py:879-880) are kept between runs and
-  refit only when the file is missing/empty or on Mondays UTC; data/clip_log.csv is written every
-  run and the Data Health strip shows the real count. clip_daily_returns() no longer fills NaN rows.
+  Bounds are full-sample (look-ahead) 0.1%/99.9% quantiles (layer1_data.py:879-880, 6 dp) that
+  trim real tail days (e.g. EWT +18.0% on 23 Nov 2026, confirmed by Yahoo adjusted close); they
+  are kept between runs and refit only when the file is missing/empty or on Mondays UTC.
+  data/clip_log.csv is written every run; the Data Health strip shows a neutral "tail trim: N in
+  last 5 sessions". Clipped returns feed the Fragility inputs only; displayed returns, vol, DD 1Y
+  high, Sharpe and the regime use raw adjusted closes. clip_daily_returns() no longer fills NaN rows.
   Same cache: 497 clips / 112 instruments, system Fragility 68.8 both sides, max core change SLV +1.3,
   no label change. The first CI run after merge writes winsorization_report.csv (112 rows) and
   clip_log.csv (both already in the workflow's git add list).
@@ -63,12 +66,8 @@ Last updated: 2026-12-25 (Layer 1 winsorization restored)
 - `docs/data/manual_indicators.json`: all values are null.
 - Breadth history has no marker for the basket change from 25 to 27 equity names.
 - `CODE_MAP.md` §13.x needs a review against the current code.
-- Winsorization side notes (PR B, not changed): BIL gets ~40 clips a run because its bounds
-  (-0.0002/+0.0007) are rounded to 4 dp on a series that moves in 0.0002 steps; the Data Health
-  strip colours any count > 5 red, so it will show ~497 red although 0 clips fall in the last 21
-  sessions (all are historical); FRAGILITY_V23_SCORED has 44 tickers (BND, EWQ and USO of
-  the native 47 are not scored in the registry), so the "median of 47" is a median of 44; EWT 2026-11-20 -11.0%
-  then 2026-11-23 +18.0% in prices_cache looks like a bad print (clipped to +7.8%).
+- Winsorization side note (PR B): FRAGILITY_V23_SCORED has 44 tickers (BND, EWQ and USO of the
+  native 47 are not scored in the registry), so the system "median of 47" is a median of 44.
 - Distribution drift (Yahoo re-adjusts all earlier closes at every distribution; the 2% guard
   misses monthly bond-ETF steps of ~0.3-0.5%): fixed by the weekly full refresh (PR #14);
   between Mondays old rows can drift by one week of payouts.

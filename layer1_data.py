@@ -892,8 +892,10 @@ def refresh_winsor_bounds(
         hi = float(s.quantile(WINSOR_HI_Q))
         n_clipped = int(((returns_raw[tk] < lo) | (returns_raw[tk] > hi)).sum())
         if n_clipped > 0:
-            rows.append({"column": cn, "lower_bound": round(lo, 4),
-                         "upper_bound": round(hi, 4), "n_clipped": n_clipped})
+            # 6 dp: at 4 dp, low-vol series (BIL moves in ~0.0002 steps) were
+            # clipped on dozens of ordinary days by the rounding alone.
+            rows.append({"column": cn, "lower_bound": round(lo, 6),
+                         "upper_bound": round(hi, 6), "n_clipped": n_clipped})
 
     report = pd.DataFrame(rows, columns=["column", "lower_bound", "upper_bound", "n_clipped"]
                           ).sort_values("column")
