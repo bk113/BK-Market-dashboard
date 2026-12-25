@@ -44,7 +44,7 @@ Last updated: 2026-12-25 (Edge backtest on trading days)
 - fix/edge-backtest-trading-days (until merged): Edge backtest on NYSE sessions (prices_td), last 1260
   sessions with a prior-session label from the full rule-based regime history (no Calm default);
   CAGR/vol/Sharpe on trading-day returns; period text from the data. Same cache before -> after:
-  2023-07-15..2026-12-25 calendar rows shown as "5 years" (3.45 actual), 92% Calm signal days ->
+  2023-07-15..2026-12-25 calendar rows shown as "5 years" (3.45 actual), 91% Calm signal days ->
   2021-12-17..2026-12-24, 5.0 years, Calm/Stressed/Crisis 877/242/141 sessions; BK CAGR 8.0% -> 6.4%,
   Sharpe 0.39 -> 0.18, max DD -11.1% -> -20.2%. Fragility 68.8 ELEVATED, regime Stressed and 5 Risk-tab
   values identical before/after. Data files not committed.
