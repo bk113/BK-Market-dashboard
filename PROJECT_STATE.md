@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-21 (weekly full refresh)
+Last updated: 2026-12-25 (latest-bar gap repair)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -29,15 +29,21 @@ Last updated: 2026-12-21 (weekly full refresh)
 - PR #13 `fix/cache-step-repair` (27da634), data only: `data/prices_cache.csv` closes of 29
   tickers (oldest-10 fresh/cached ratio > 1% from 1) replaced with a fresh full-history fetch on the
   cache's existing non-NaN dates; removed PDBC's fake -24.2% day on 2026-10-12. Volumes unchanged.
+- PR #14 `fix/weekly-full-refresh` (b651002): `download()` full-refresh mode (Mondays UTC, or env
+  `BK_FULL_REFRESH` 1/true; workflow_dispatch input `full_refresh`) re-bases every cached price and
+  volume column on a full-history fetch, then runs the normal incremental refresh.
 
 ## Open
-- fix/weekly-full-refresh (until merged): `download()` full-refresh mode (Mondays UTC, or env
-  `BK_FULL_REFRESH` 1/true; workflow_dispatch input `full_refresh`) re-bases every cached price and
-  volume column on a full-history fetch, then runs the normal incremental refresh. < 80% coverage
-  -> ticker kept; < 90% tickers usable -> whole refresh aborted. Live test 2026-12-21: 116/116
-  refreshed, 21 tickers moved > 0.1% (incl. the 14 at 0.5-1% from C3), all at 1.0000 vs a second
-  fetch afterwards; stubbed build Fragility 67.3 -> 66.6, regime Stressed, RAG R/A/G 22/50/43 ->
-  21/48/46. Caches not committed: the first Monday run after the merge does the refresh.
+- fix/latest-bar-gap-repair (until merged): Yahoo returned a 2026-12-23 bar with close = null for 16
+  tickers (XLC FLGB GURU ARKK INDA KSA SMIN CNYA BNDW IHY BNDX VXX IFRA REET BCI PDBC); the cache
+  kept NaN and market_pulse.json showed 99/115, fresh:true. `download()` now runs `_gap_repair()`
+  after the price merge (last 5 closed cache dates with >= GAP_MIN_COVERAGE present; fill NaN from
+  history(period=10d), else chart metadata gated on date D, >= 20:00Z, <= 25% jump). Volume cells only
+  where the same cell was a price gap and is NaN. market_pulse.json fresh=false if < 95% of price
+  columns have a close on price_as_of_date. 12 stubbed tests pass. Live check 2026-12-25: 23 Dec has
+  100/116 = 86% coverage; GAP_MIN_COVERAGE set to 0.80 (BK decision 2026-12-25; spec said 0.90,
+  which skipped the date). At 0.80 all 16 filled via history (100 -> 116), values match Yahoo, 24 Dec
+  row and volumes untouched. Caches not committed.
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
@@ -49,8 +55,8 @@ Last updated: 2026-12-21 (weekly full refresh)
   as missing; ClipLog.flush() and refresh_winsor_bounds() are never called. Needs BK go-ahead +
   before/after Fragility regression.
 - Distribution drift (Yahoo re-adjusts all earlier closes at every distribution; the 2% guard
-  misses monthly bond-ETF steps of ~0.3-0.5%): fixed by the weekly full refresh on
-  fix/weekly-full-refresh once merged; between Mondays old rows can drift by one week of payouts.
+  misses monthly bond-ETF steps of ~0.3-0.5%): fixed by the weekly full refresh (PR #14);
+  between Mondays old rows can drift by one week of payouts.
 - Guard caveat (between full refreshes): the overlap check sees only the fetched window. Using
   the oldest 10 overlap dates, it catches a split or distribution while most of those dates
   precede the ex-date (ex-date within roughly the last ~50 calendar days), so missed runs are
@@ -77,6 +83,13 @@ Last updated: 2026-12-21 (weekly full refresh)
   `layer1_data.py` INSTRUMENT_REGISTRY (lines 183, 194) -> `data/panel_v22_metadata.csv` (^IRX row;
   export reads only `asset_class` from it), and `tools/fragility_migration/ticker_mapping.json`
   (`bkiq_name`, copied from UNIVERSE when ticker_mapping.py was last run; matched by ticker, not shown).
+- Half-day sessions (e.g. 2026-12-24, close 18:00Z): the gap-repair metadata fallback requires
+  regularMarketTime >= 20:00Z, so it never fires on a half day (history path still works).
+- volumes_cache.csv 2026-12-23: BTC-USD, ETH-USD, SOL-USD volume NaN while their prices exist; not a
+  price gap, so gap repair leaves it. Volume merge uses concat + keep="last" (whole-row replace), unlike
+  the price update() merge.
+- Gap-repair coverage counts every cached price column (crypto included), so weekend rows (~6/116) and
+  pre-close rows are always skipped, as intended.
 - Archived 2026-12-19 to C:\Users\bhave\Python trial\_archive_2026-12-19\ (outside the repo);
   refresh_volumes_cache.py still untracked, decision pending.
 
