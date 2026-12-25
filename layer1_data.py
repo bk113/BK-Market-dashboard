@@ -15,14 +15,14 @@ Four components
    read-only sets/lists/dicts so existing callers need no immediate changes.
    Migration plan: import from here → verify metrics match → delete old constants.
 
-3. ClipLog — append-only structured log (ticker, date, horizon, raw, clipped, reason).
-   Written to data/clip_log.csv on flush(). Fires on every sanity-clip or data-quality
+3. ClipLog — structured log (ticker, date, horizon, raw, clipped, bound, reason).
+   data/clip_log.csv is rewritten with the latest run on flush(). Fires on every sanity-clip or data-quality
    fallback so the Data Health strip has a source of truth.
 
 4. get_clean_prices() / get_clean_returns() — the single enforced data-access path:
    - Consistent ffill policy (limit=5 for point-in-time ratios, limit=3 for rolling stats)
    - Generalised self-relative daily-return winsorization (replaces RETURN_SANITY_MAX's
-     hardcoded 7-ticker list with per-instrument IQR-derived bounds from the v2.3 engine's
+     hardcoded 7-ticker list with per-instrument 0.1%/99.9% quantile bounds from the v2.3 engine's
      winsorization_report.csv, applied uniformly to every scored instrument)
    - Period-return clip (YTD/1M/3M) computed self-relatively from rolling history,
      replacing the hardcoded per-ticker caps
@@ -365,16 +365,20 @@ FRAGILITY_V23_SCORED: dict[str, str] = {
 # ══════════════════════════════════════════════════════════════════════════════
 
 _CLIP_LOG_PATH = _DATA_DIR / "clip_log.csv"
-_CLIP_LOG_FIELDS = ["run_ts", "ticker", "date", "horizon", "raw_value", "clipped_value", "reason"]
+_CLIP_LOG_FIELDS = ["run_ts", "ticker", "date", "horizon", "raw_value", "clipped_value",
+                    "bound", "reason"]
 
 
 class ClipLog:
-    """Append-only structured log of every sanity clip or data-quality fallback.
+    """Structured log of every sanity clip or data-quality fallback in one run.
 
     Usage:
         log = ClipLog()
         log.record("SLV", pd.Timestamp("2026-01-15"), "1M", 0.82, 0.40, "period_return_cap")
-        log.flush()    # writes to data/clip_log.csv
+        log.flush()    # rewrites data/clip_log.csv with this run (header only if no clips)
+
+    flush() overwrites the file (temp file + os.replace), so the file always
+    holds exactly the latest run and does not grow day by day.
     """
 
     def __init__(self) -> None:
@@ -389,6 +393,7 @@ class ClipLog:
         raw_value: float,
         clipped_value: float,
         reason: str,
+        bound: Optional[float] = None,
     ) -> None:
         self._entries.append({
             "run_ts":        self._run_ts,
@@ -397,22 +402,22 @@ class ClipLog:
             "horizon":       horizon,
             "raw_value":     round(float(raw_value), 6),
             "clipped_value": round(float(clipped_value), 6),
+            "bound":         "" if bound is None else round(float(bound), 6),
             "reason":        reason,
         })
         print(f"[ClipLog] {ticker} {horizon} {date}: raw={raw_value:+.4f} -> clipped={clipped_value:+.4f} ({reason})")
 
     def flush(self, path: Optional[str] = None) -> None:
-        if not self._entries:
-            return
+        """Rewrite the clip log with this run's entries (header only when there are none)."""
         out = Path(path) if path else _CLIP_LOG_PATH
         out.parent.mkdir(parents=True, exist_ok=True)
-        file_exists = out.exists()
-        with open(out, "a", newline="") as f:
+        tmp = out.with_name(out.name + ".tmp")
+        with open(tmp, "w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=_CLIP_LOG_FIELDS)
-            if not file_exists:
-                writer.writeheader()
+            writer.writeheader()
             writer.writerows(self._entries)
-        print(f"[ClipLog] Flushed {len(self._entries)} entries → {out}")
+        os.replace(tmp, out)
+        print(f"[ClipLog] Wrote {len(self._entries)} entries -> {out}")
         self._entries.clear()
 
     @property
@@ -426,8 +431,10 @@ class ClipLog:
 
 # Winsorization bounds from the v2.3 engine (build_canonical_panel.py).
 # Keyed by canonical_name (e.g. "EQ | US (S&P 500)").
-# These are the IQR-derived bounds for *daily* returns.
-# Loaded lazily on first use (the CSV is only present after a build_canonical_panel run).
+# These are whole-sample 0.1% / 99.9% quantile bounds for *daily* returns
+# (refresh_winsor_bounds(): WINSOR_LO_Q / WINSOR_HI_Q), not IQR-based.
+# Loaded lazily on first use. The file is (re)written only by refresh_winsor_bounds(),
+# which build_canonical_panel.main() calls when winsor_refresh_due() says so.
 _winsor_bounds_cache: Optional[dict[str, tuple[float, float]]] = None
 
 
@@ -463,7 +470,7 @@ def clip_daily_returns(
     clean data without needing its own clip.
 
     Returns a prices DataFrame with extreme daily moves replaced by the
-    instrument-specific IQR-derived bounds from winsorization_report.csv.
+    instrument-specific 0.1%/99.9% quantile bounds from winsorization_report.csv.
     Instruments with no winsorization record are passed through unchanged.
     """
     bounds = _load_winsor_bounds()
@@ -471,7 +478,10 @@ def clip_daily_returns(
         return prices
 
     prices_out = prices.copy()
-    rets = prices.pct_change()
+    # Returns across gaps are measured against the last valid price (same as the
+    # pandas "pad" default that refresh_winsor_bounds() relies on), but stated
+    # explicitly so a pandas default change cannot drop the post-holiday return.
+    rets = prices.ffill().pct_change(fill_method=None).where(prices.notna())
 
     for ticker, meta in INSTRUMENT_REGISTRY.items():
         if ticker not in prices.columns:
@@ -491,16 +501,21 @@ def clip_daily_returns(
             for dt in col_rets.index[mask]:
                 clip_log.record(ticker, dt, "daily_ret",
                                 float(col_rets[dt]), float(clipped_rets[dt]),
-                                "daily_return_winsorization")
-        # Reconstruct price series: start from base price before first change,
-        # then apply clipped returns cumulatively.
-        base_idx = prices.index[0]
-        base_price = prices_out[ticker].iloc[0]
-        reconstructed = (1 + clipped_rets.fillna(0)).cumprod() * base_price
+                                "daily_return_winsorization",
+                                bound=float(clipped_rets[dt]))
+        # Reconstruct price series from the first valid price, applying clipped
+        # returns cumulatively. Rows that were NaN in the input (holidays, a
+        # missing latest close, pre-inception) stay NaN: winsorization must not
+        # fill gaps or hide a stale bar.
+        col_px = prices[ticker]
+        first_valid = col_px.first_valid_index()
+        base_price = col_px.loc[first_valid]
+        growth = (1 + clipped_rets.loc[first_valid:].fillna(0)).cumprod()
+        reconstructed = (growth / growth.iloc[0] * base_price).where(col_px.loc[first_valid:].notna())
         # Only replace from the first clipped date onward; leave prior prices intact.
         first_clip_pos = int(np.argmax(mask.values))
         slice_idx = prices.index[first_clip_pos:]
-        prices_out.loc[slice_idx, ticker] = reconstructed.loc[slice_idx]
+        prices_out.loc[slice_idx, ticker] = reconstructed.reindex(slice_idx)
         print(f"[Layer1] {ticker}: {mask.sum()} daily returns winsorized "
               f"(bounds [{lo:.4f}, {hi:.4f}])")
 
@@ -815,6 +830,27 @@ def build_panel_from_layer1(
     }
 
 
+def winsor_bounds_missing(path: Optional[str] = None) -> bool:
+    """True when the bounds file is absent or too small to hold a row (same test as
+    _load_winsor_bounds())."""
+    p = Path(path) if path else _DATA_DIR / "winsorization_report.csv"
+    return (not p.exists()) or p.stat().st_size < 10
+
+
+def winsor_refresh_due(now_utc=None, path: Optional[str] = None) -> Tuple[bool, str]:
+    """(due, reason): regenerate the winsorization bounds only when the file is
+    missing/empty, or on Mondays (UTC) -- the weekly full-refresh day in
+    bk_market_dashboard.download(). Never otherwise."""
+    if winsor_bounds_missing(path):
+        return True, "bounds file missing or empty"
+    now = pd.Timestamp(now_utc) if now_utc is not None else pd.Timestamp.now(tz="UTC")
+    if now.tzinfo is None:
+        now = now.tz_localize("UTC")
+    if now.tz_convert("UTC").weekday() == 0:
+        return True, "Monday (UTC)"
+    return False, ""
+
+
 def refresh_winsor_bounds(
     prices_cache_path: Optional[str] = None,
     out_path: Optional[str] = None,
@@ -859,8 +895,11 @@ def refresh_winsor_bounds(
             rows.append({"column": cn, "lower_bound": round(lo, 4),
                          "upper_bound": round(hi, 4), "n_clipped": n_clipped})
 
-    report = pd.DataFrame(rows).sort_values("column")
-    report.to_csv(report_path, index=False)
+    report = pd.DataFrame(rows, columns=["column", "lower_bound", "upper_bound", "n_clipped"]
+                          ).sort_values("column")
+    _tmp = report_path.with_name(report_path.name + ".tmp")
+    report.to_csv(_tmp, index=False)
+    os.replace(_tmp, report_path)
     print(f"[Layer1] refresh_winsor_bounds: wrote {len(report)} rows -> {report_path}")
 
     # Invalidate the in-process cache so next clip call reloads

@@ -3708,12 +3708,15 @@ def _build_data_health_strip(data_dir: str) -> str:
     last_run_ts    = None
     clip_log_valid = False
 
+    # The clip log is rewritten every panel build (layer1_data.ClipLog.flush); a
+    # header-only file is a real "0 clipped" run, so it counts as present.
     if clip_log_path.exists() and clip_log_path.stat().st_size > 10:
         try:
             clog = pd.read_csv(clip_log_path)
-            if not clog.empty and "run_ts" in clog.columns:
-                last_run_ts    = pd.to_datetime(clog["run_ts"], utc=True).max().to_pydatetime()
+            if "run_ts" in clog.columns:
                 clip_log_valid = True
+                if not clog.empty:
+                    last_run_ts = pd.to_datetime(clog["run_ts"], utc=True).max().to_pydatetime()
         except Exception:
             pass
 
@@ -3745,8 +3748,8 @@ def _build_data_health_strip(data_dir: str) -> str:
     if clip_log_valid:
         try:
             clog          = pd.read_csv(clip_log_path)
-            latest_ts_str = clog["run_ts"].max()
-            latest_rows   = clog[clog["run_ts"] == latest_ts_str]
+            latest_ts_str = clog["run_ts"].max() if not clog.empty else None
+            latest_rows   = clog[clog["run_ts"] == latest_ts_str] if latest_ts_str else clog
             n_clips       = len(latest_rows)
             detail_parts  = [
                 f"{r.get('ticker','?')} {r.get('date','?')} ({r.get('reason','?')})"
@@ -3767,7 +3770,7 @@ def _build_data_health_strip(data_dir: str) -> str:
     else:
         # No clip log on disk: do not imply a green "0 clipped".
         clip_h = ('<span style="color:#8b949e;cursor:help;" '
-                  'title="No clip log is written by the pipeline; winsorization status unknown">'
+                  'title="data/clip_log.csv is absent; winsorization status unknown">'
                   'clip log: not recorded</span>')
 
     # ── 3. FRED staleness ─────────────────────────────────────────────────────

@@ -50,7 +50,9 @@ DATA_DIR = BUILD_DIR / "data"
 # this script can import it without installing a package.
 if str(BUILD_DIR) not in sys.path:
     sys.path.insert(0, str(BUILD_DIR))
-from layer1_data import build_panel_from_layer1  # noqa: E402
+from layer1_data import (  # noqa: E402
+    ClipLog, build_panel_from_layer1, refresh_winsor_bounds, winsor_refresh_due,
+)
 
 # WINSOR_LOWER_Q / WINSOR_UPPER_Q are now owned by layer1_data.refresh_winsor_bounds().
 # Kept here as comments for reference only — the old inline winsorize_returns()
@@ -355,15 +357,29 @@ def main():
     # Prices, returns, and volumes all come from Layer 1's single enforced path.
     # The old build_prices_and_returns() + build_volumes() are retired; mapping
     # is now owned by INSTRUMENT_REGISTRY in layer1_data.py.
+    # Winsorization bounds: kept as they are on a normal run. Regenerated from
+    # prices_cache.csv (already repaired by download(): gap repair + Monday full
+    # refresh) only when the file is missing/empty or on Mondays (UTC).
+    winsor_path = DATA_DIR / "winsorization_report.csv"
+    due, why = winsor_refresh_due(path=str(winsor_path))
+    if due:
+        print(f"[Winsor] refreshing bounds ({why}) -> {winsor_path}")
+        refresh_winsor_bounds(prices_cache_path=str(DATA_DIR / "prices_cache.csv"),
+                              out_path=str(winsor_path))
+    else:
+        print(f"[Winsor] bounds kept (refreshed on Mondays UTC or when missing): {winsor_path}")
+
     print("Building prices/returns/volumes via Layer 1 clean data path...")
+    clip_log = ClipLog()
     l1_panel = build_panel_from_layer1(
         prices_cache_path=str(DATA_DIR / "prices_cache.csv"),
         volumes_cache_path=str(DATA_DIR / "volumes_cache.csv"),
+        clip_log=clip_log,
     )
     prices   = l1_panel["prices"]
     returns  = l1_panel["returns"]
     volumes  = l1_panel["volumes"]
-    winsor_report = l1_panel["winsor_report"]  # empty — bounds from winsorization_report.csv
+    clip_log.flush(str(DATA_DIR / "clip_log.csv"))
 
     print(f"  {prices.shape[1]} columns x {prices.shape[0]} rows "
           f"({prices.index.min().date()} -> {prices.index.max().date()})")
@@ -440,9 +456,8 @@ def main():
     volumes.to_csv(DATA_DIR / "panel_v22_volumes.csv", index_label="Date")
     levels.to_csv(DATA_DIR / "panel_v22_levels.csv", index_label="Date")
     metadata.to_csv(DATA_DIR / "panel_v22_metadata.csv", index=False)
-    winsor_report.to_csv(DATA_DIR / "winsorization_report.csv", index=False)
-
-    print(f"\nWrote 5 canonical panel files + winsorization_report.csv to {DATA_DIR}")
+    print(f"\nWrote 5 canonical panel files to {DATA_DIR} (winsorization_report.csv untouched "
+          f"unless refreshed above; clip_log.csv written)")
     print(f"\n*** VOLUMES ARE {vol_staleness_days} DAYS STALE — sandbox build only ***")
     if levels_are_stub:
         print("*** LEVELS ARE A SYNTHETIC STUB — sandbox build only ***")
