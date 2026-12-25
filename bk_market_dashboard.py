@@ -494,7 +494,7 @@ def _historical_dd_percentiles(prices_df: pd.DataFrame, min_obs: int = 300) -> d
 
 
 def _rag(dd: float, amber: float = _UNIVERSAL_AMBER, red: float = _UNIVERSAL_RED) -> tuple[str, str]:
-    """RAG signal based on max drawdown from 52-week high.
+    """RAG signal based on the drawdown from the 1Y high (252-session peak; not a maximum over a period).
     amber/red default to universal thresholds; pass per-instrument percentiles
     from _historical_dd_percentiles() for self-relative assessment.
     Missing data falls back to AMBER so every instrument has a signal
@@ -1289,7 +1289,8 @@ def compute_metrics(prices: pd.DataFrame) -> pd.DataFrame:
     vol_1y_adj   = vol_1y.clip(lower=0.005)
     sharpe       = ((ann_ret_1y - RISK_FREE_RATE) / vol_1y_adj.replace(0, np.nan)).clip(-5, 5)
 
-    # Max drawdown from 252-day rolling peak.
+    # Drawdown from the 1Y high (252-session rolling peak) -- the current
+    # drawdown, not the maximum drawdown over a period. Labelled "DD 1Y high".
     # THIRD BUG FIX (08 Sep 2026, found while verifying the fix above):
     # cummax() does NOT backfill a NaN input position -- peak.iloc[-1] was
     # itself NaN for every ticker whose "today" row was NaN (confirmed:
@@ -1499,7 +1500,7 @@ def render_report(df: pd.DataFrame, as_of: str, out_dir: str) -> tuple[str, str]
         ("3m",     "3M",      "center"),
         ("ytd",    "YTD",     "center"),
         ("vol",    "Vol 20D", "center"),
-        ("dd",     "Max DD",  "center"),
+        ("dd",     "DD 1Y high",  "center"),
         ("sharpe", "Sharpe",  "center"),
         ("sig",    "Signal",  "center"),
     ]
@@ -1579,7 +1580,7 @@ def render_report(df: pd.DataFrame, as_of: str, out_dir: str) -> tuple[str, str]
         ax.text(CX["vol"], mid, _fmt(row["vol_20d"], signed=False),
                 fontsize=FS_DATA, color=GREY, ha="center", va="center", family="monospace")
 
-        # Max drawdown
+        # Drawdown from 1Y high
         v_dd = row["max_dd"]
         ax.text(CX["dd"], mid, _fmt(v_dd),
                 fontsize=FS_DATA, color=_ret_color(v_dd), ha="center", va="center",
@@ -1787,7 +1788,7 @@ def build_email_html(df: pd.DataFrame) -> str:
           font-family:monospace;border-left:2px solid #3a1a1a;
           border-right:1px solid #1f2937;">Vol 20D</th>
         <th style="padding:9px 9px;text-align:right;color:#9ca3af;font-size:8px;
-          font-family:monospace;border-right:1px solid #1f2937;">Max DD</th>
+          font-family:monospace;border-right:1px solid #1f2937;">DD 1Y high</th>
         <th style="padding:9px 9px;text-align:right;color:#9ca3af;font-size:8px;
           font-family:monospace;border-right:1px solid #1f2937;">Sharpe</th>
         <th style="padding:9px 9px;text-align:center;color:#9ca3af;font-size:8px;
@@ -3470,10 +3471,11 @@ def compute_bk_opportunity_scores(df: pd.DataFrame,
     Each factor is scored 0–100 independently, then weighted:
 
       MOMENTUM (30%)
-        Blended price return: 1M×0.2 + 3M×0.5 + 6M×0.3
+        Blended price return over 21 / 63 / 126 daily rows (weights 0.2 / 0.5 / 0.3).
+        The rows are on the calendar panel passed in (weekend rows included), so
+        the windows are about 3 / 9 / 18 weeks, not 1M / 3M / 6M.
         Then percentile-ranked across the full universe (0=worst, 100=best).
-        Captures trend-following alpha — 3M gets the heaviest weight because
-        it balances noise (1M) vs. mean-reversion risk (6M).
+        The 63-row return gets the heaviest weight.
         Bar shows: percentile rank of the blended momentum.
 
       FRAGILITY INVERTED (25%)
@@ -4081,7 +4083,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
                f'while Brent crude spot prices have declined. Likely cause: unadjusted corporate action '
                f'(reverse split or NAV reset) in the upstream data source. '
                f'YTD / 3M / 1M return cells are dashed until the source data is confirmed clean. '
-               f'Vol, Max DD, and RAG signal calculations are unaffected.'
+               f'Vol, drawdown from 1Y high, and RAG signal calculations are unaffected.'
                f'</div>'
              ))(
                (lambda r: f'{r["ret_ytd"]*100:+.1f}%' if r is not None and pd.notna(r.get("ret_ytd")) else '+73.3%')(
@@ -4133,7 +4135,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         _dd_txt  = f'{_add*100:.1f}%'  if pd.notna(_add)  else '—'
         _sh_txt  = f'{_ash:.2f}'       if pd.notna(_ash)  else '—'
         _risk_sum[_sec] = (
-            f'Avg vol: {_vol_txt} &nbsp;|&nbsp; Avg DD: {_dd_txt} &nbsp;|&nbsp; Avg Sharpe: {_sh_txt}',
+            f'Avg vol: {_vol_txt} &nbsp;|&nbsp; Avg DD 1Y high: {_dd_txt} &nbsp;|&nbsp; Avg Sharpe: {_sh_txt}',
             int(len(_sub))
         )
 
@@ -4165,7 +4167,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
           _acc_controls("risk") +
           f'<div class="tw"><table><thead><tr><th style="text-align:left;">Asset</th><th>Ticker</th>'
           f'<th>Vol 20D</th><th>Vol 1M Ago</th><th>30D &Delta; Vol</th>'
-          f'<th>Max DD</th><th>Sharpe</th><th>Signal</th></tr></thead>{rr}</tbody></table></div>'
+          f'<th title="Drawdown from 1Y high (252-session peak)">DD 1Y high</th><th>Sharpe</th><th>Signal</th></tr></thead>{rr}</tbody></table></div>'
           f'<div style="margin-top:10px;font-size:9px;color:#8b949e;font-family:monospace;line-height:1.8;">'
           f'&#11014;&#11014; Vol rising (&ge;+3pp) &nbsp;&#183;&nbsp; &#11014; +1pp&ndash;+3pp &nbsp;&#183;&nbsp; '
           f'&#8594; stable (&pm;1pp) &nbsp;&#183;&nbsp; &#11015; easing (&le;&minus;1pp) &nbsp;&#183;&nbsp; '
@@ -4264,10 +4266,9 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'{svg_parts}'
             f'<div style="display:flex;gap:16px;margin-top:6px;font-size:9px;color:#8b949e;">'
             f'<span><span style="color:#f85149;">&#9632;</span> CRITICAL &#8805;70</span>'
-            f'<span><span style="color:#f0883e;">&#9632;</span> ELEVATED 55&#8211;69</span>'
-            f'<span><span style="color:#e3b341;">&#9632;</span> WATCH 40&#8211;54</span>'
-            f'<span><span style="color:#3fb950;">&#9632;</span> LOW &lt;40</span>'
-            f'<span style="margin-left:8px;">Dashed lines = regime thresholds</span>'
+            f'<span><span style="color:#e3b341;">&#9632;</span> ELEVATED 55&#8211;69</span>'
+            f'<span><span style="color:#3fb950;">&#9632;</span> WATCH 40&#8211;54 / LOW &lt;40 (one band; the chart does not split at 40)</span>'
+            f'<span style="margin-left:8px;">Dashed lines: 70 = CRITICAL threshold; 50 = reference line (ELEVATED starts at 55)</span>'
             f'</div></div>'
         )
     else:
@@ -4408,9 +4409,10 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
               f'not in the v2.3 engine\'s scored universe. Shown unchanged on Performance and Risk tabs.'
               f'</div>'
               f'<div style="margin-top:10px;font-size:9px;color:#8b949e;font-family:monospace;line-height:1.8;">'
-              f'BK Fragility Framework v2.3 &#183; Volatility 27.8% + CVaR 26.4% + Drawdown 18.8% + Trend 11.8% + Contagion 10.3% + Liquidity 4.9% (walk-forward IC-derived weights) &#183; '
+              f'BK Fragility Framework &#183; 47 core instruments: v2.3 engine, six pillars Volatility 27.8% + CVaR 26.4% + Drawdown 18.8% + Trend 11.8% + Contagion 10.3% + Liquidity 4.9% (walk-forward IC-derived weights) &#183; '
+              f'All other instruments: legacy engine, Drawdown 22% + CVaR 20% + Correlation 18% + Vol 15% + Trend 15% + Volume 10% &#183; '
               f'Thresholds (critical/elevated/watch): EQ 70/55/40 &#183; FI 55/38/25 &#183; CMD 75/58/40 &#183; CRYPTO 80/65/50 &#183; FX/Rates/other 70/55/40 &#183; LOW = below watch<br>'
-              f'Pillar scores are standardised z-scores relative to history (positive = above average stress) &#183; '
+              f'Pillar numbers are contribution points = pillar weight &#215; robust z-score &#215; 100 (legacy rows: weight share of available pillars); positive = above-average stress &#183; '
               f'Top Driver = highest contributing pillar &#183; '
               f'Negative scores = below historical stress average (healthy signal)</div>')
     else:
@@ -4522,7 +4524,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'<div>'
             f'<div style="font-size:10px;color:#8b949e;margin-bottom:6px;letter-spacing:2px;">WHAT WAS TESTED</div>'
             f'<div style="font-size:11px;color:#e6edf3;line-height:1.8;">'
-            f'Model: 3-regime allocation (Calm/Stressed/Crisis)<br>'
+            f'Model: 3-regime allocation (Moderate/Stressed/Crisis)<br>'
             f'Universe: 6 instruments only<br>'
             f'&nbsp;&nbsp;SPY &middot; TLT &middot; GLD &middot; BIL &middot; HYG &middot; EEM<br>'
             f'Period: {_bt_txt["period"]} ({_bt_txt["years"]} years, NYSE sessions)<br>'
@@ -5607,7 +5609,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     #
     # Factor key (what each bar means):
     #   Mom (30%)       — momentum percentile rank across universe (blue #58a6ff)
-    #                     Blended: 1M×0.2 + 3M×0.5 + 6M×0.3. Higher = stronger trend.
+    #                     Blended: 21 / 63 / 126 daily rows (calendar panel, about
+    #                     3 / 9 / 18 weeks) x 0.2 / 0.5 / 0.3. Higher = stronger trend.
     #   Frag Inv (25%)  — 100 minus fragility score (green #3fb950)
     #                     Higher = safer instrument. Penalises high-risk momentum plays.
     #   Fit (20%)       — regime-fit matrix: how well this bucket performs in current regime (purple #bc8cff)
@@ -6776,15 +6779,15 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
         ax.grid(color="#21262d", linewidth=0.5, alpha=0.6)
         legend_elements = [
             Line2D([0], [0], marker="o", color="w", markerfacecolor="#f85149",
-                   markersize=9, label="RED  —  Max DD < −15%"),
+                   markersize=9, label="RED  —  DD 1Y high < −15%"),
             Line2D([0], [0], marker="o", color="w", markerfacecolor="#e3b341",
-                   markersize=9, label="AMBER  —  Max DD −15% to −7%"),
+                   markersize=9, label="AMBER  —  DD 1Y high −15% to −7%"),
             Line2D([0], [0], marker="o", color="w", markerfacecolor="#3fb950",
-                   markersize=9, label="GREEN  —  Max DD > −7%"),
+                   markersize=9, label="GREEN  —  DD 1Y high > −7%"),
         ]
         ax.legend(handles=legend_elements, fontsize=9, framealpha=0.4,
                   facecolor="#0d1117", labelcolor="#e6edf3", loc="upper right")
-        ax.text(0.01, 0.97, "Bubble size ∝ magnitude of Max Drawdown  ·  Extreme outliers clipped to axis bounds",
+        ax.text(0.01, 0.97, "Bubble size ∝ magnitude of drawdown from 1Y high  ·  Extreme outliers clipped to axis bounds",
                 transform=ax.transAxes, fontsize=8, color="#6b7280", va="top")
         fig.tight_layout(pad=0.4)
         buf = BytesIO()
@@ -7055,7 +7058,7 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
     slide = prs.slides.add_slide(blank)
     _slide_header(slide, "RISK SNAPSHOT — ALL INSTRUMENTS",
                   "Volatility (20D ann.) vs Sharpe Ratio (1Y)  ·  "
-                  "Bubble size = Max Drawdown magnitude  ·  Colour = Signal")
+                  "Bubble size = drawdown from 1Y high  ·  Colour = Signal")
     buf = _risk_scatter_img()
     if buf:
         slide.shapes.add_picture(buf, Inches(0.2), Inches(0.88),
