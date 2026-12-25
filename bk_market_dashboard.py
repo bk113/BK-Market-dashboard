@@ -2012,12 +2012,11 @@ def compute_fragility_legacy(prices: pd.DataFrame,
 #    - 1/3 agreement = low conviction → hedge, reduce sizing
 #    - Displayed as badge on the regime tab for at-a-glance reading
 #
-#  TRANSITION RISK — EARLY WARNING SIGNAL
-#    - Fires when HMM posterior probability of a worse regime is rising
-#      while the deterministic SM has not yet flipped
+#  TRANSITION RISK — DIVERGENCE FLAG (not displayed)
+#    - Compares the SM label with the HMM filtered posterior
 #    - Example: SM says "Calm" but HMM p_stressed > 40% → "Elevated"
-#    - Gives 5–15 trading days of lead time vs. the SM alone
 #    - Three levels: Low / Elevated / High
+#    - Retired from the Regime tab until a lead-time test exists
 #
 #  The deterministic SM remains the headline/governance regime.
 #  HMM and GMM provide conviction, early-warning, and confirmation.
@@ -2039,6 +2038,9 @@ except ImportError:
     pass
 
 
+HMM_FILTER_WINDOW = 252   # rows scored as a sequence for the filtered posterior
+
+
 def _detect_regime_hmm(rets: pd.Series, vol20: pd.Series, dd: pd.Series,
                        n_states: int = 3, seed: int = 42,
                        min_history: int = 504, retrain_step: int = 21,
@@ -2052,7 +2054,9 @@ def _detect_regime_hmm(rets: pd.Series, vol20: pd.Series, dd: pd.Series,
     3. Model retrained every `retrain_step` days on the full expanding window
     4. State-to-regime mapping: rank HMM states by avg(vol) + avg(|dd|)
        → lowest risk = Calm, mid = Stressed, highest = Crisis
-    5. Posterior probabilities give conviction level for each regime
+    5. Daily call and probabilities = filtered posterior P(state_t | x_1..x_t):
+       the trailing HMM_FILTER_WINDOW rows (all rows if fewer) of z-scored
+       features are scored as one sequence and the last row is taken
 
     Returns:
         (regime_series, probs_dict)
@@ -2106,7 +2110,13 @@ def _detect_regime_hmm(rets: pd.Series, vol20: pd.Series, dd: pd.Series,
             xz = ((x_t - mu) / sd).replace([np.inf, -np.inf], np.nan).dropna()
             if xz.empty:
                 continue
-            post = model.predict_proba(xz.values)[0]
+            # Filtered posterior: score the trailing window (ending at t) as one
+            # sequence. For the last row the forward-backward posterior equals the
+            # forward (filtered) posterior, so no future data is used. A single
+            # row would return startprob x emission, i.e. the start state.
+            seq = X.iloc[max(0, i - HMM_FILTER_WINDOW + 1): i + 1]
+            seq_z = ((seq - mu) / sd).replace([np.inf, -np.inf], np.nan).dropna()
+            post = model.predict_proba(seq_z.values)[-1]
             pred_state = int(np.argmax(post))
             regimes.loc[idx_t] = mapping.get(pred_state, np.nan)
             # Store latest posteriors for dashboard display
@@ -2223,17 +2233,14 @@ def _regime_consensus(sm: str, hmm: str, gmm: str) -> tuple:
 
 def _transition_risk(sm_regime: str, hmm_probs: dict) -> tuple:
     """
-    Compute regime transition risk — early warning when HMM sees what SM doesn't.
-
-    This is the key institutional value-add of the multi-model approach:
-    the HMM's posterior probabilities shift BEFORE the deterministic SM
-    flips state, giving 5–15 trading days of lead time.
+    Divergence flag between the SM label and the HMM filtered posterior.
+    Not displayed on the Regime tab (retired until a lead-time test exists).
 
     Logic:
-    - If SM=Calm and HMM p_stressed+p_crisis > 40% → Elevated
-    - If SM=Calm and HMM p_crisis > 25% → High
-    - If SM=Stressed and HMM p_crisis > 40% → High
-    - Otherwise → Low
+    - SM=Calm:     p_crisis > 25% → High; p_stressed+p_crisis > 40% → Elevated; else Low
+    - SM=Stressed: p_crisis > 40% → High; p_calm > 50% → Low;
+                   HMM most likely state Stressed (aligned) → Low; else Elevated
+    - SM=Crisis:   p_calm > 40% → Elevated; else Low
 
     Returns:
         (risk_level, risk_description)
@@ -2256,8 +2263,10 @@ def _transition_risk(sm_regime: str, hmm_probs: dict) -> tuple:
         if p_crisis > 0.40:
             return "High", f"SM: Stressed and HMM sees {p_crisis*100:.0f}% crisis probability — escalation risk"
         if p_calm > 0.50:
-            return "Low", f"HMM sees {p_calm*100:.0f}% calm probability — de-escalation likely"
-        return "Elevated", "Models disagree — regime transition possible"
+            return "Low", f"HMM p_calm {p_calm*100:.0f}%"
+        if p_stressed >= p_calm and p_stressed >= p_crisis:
+            return "Low", f"HMM p_stressed {p_stressed*100:.0f}% (aligned with SM)"
+        return "Elevated", f"HMM p_calm {p_calm*100:.0f}%, p_stressed {p_stressed*100:.0f}%, p_crisis {p_crisis*100:.0f}%"
     else:  # Crisis
         if p_calm > 0.40:
             return "Elevated", f"HMM sees {p_calm*100:.0f}% calm probability — crisis may be easing"
@@ -2477,8 +2486,8 @@ def compute_regime(prices: pd.DataFrame) -> dict:
     print(f"[Regime]  Consensus: {consensus} | Agreement: {agreement}/{n_models} models")
 
     # ── TRANSITION RISK ──────────────────────────────────────────────────
-    # Early warning: HMM posteriors shift before deterministic SM flips.
-    # This is the institutional value-add — 5-15 days lead time.
+    # Divergence flag between SM and HMM. Returned for logs/tests only; not
+    # displayed (retired until a lead-time test exists).
     tr_level, tr_desc = _transition_risk(current, hmm_probs)
     if tr_level != "Low" and tr_level != "N/A":
         print(f"[Regime]  >> Transition risk: {tr_level} -- {tr_desc}")
@@ -4938,7 +4947,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     # Layout (top → bottom):
     #   1. HERO CARD — headline regime (SM) + days-in-regime counter
     #   2. MODEL CONVICTION ROW — agreement badge + HMM probability bars
-    #      + transition risk alert + consensus regime
+    #      + consensus regime (transition risk not displayed)
     #   3. DRIVERS — vol percentile + drawdown percentile (unchanged)
     #   4. TIMELINE — 2-year colour strip (unchanged)
     #   5. STATS + EPISODES — regime distribution + crisis history (unchanged)
@@ -4959,8 +4968,6 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         consensus       = regime_data.get("consensus", reg)
         model_agreement = regime_data.get("model_agreement", 1)
         models_avail    = regime_data.get("models_available", 1)
-        tr_level            = regime_data.get("transition_risk", "N/A")
-        tr_desc             = regime_data.get("transition_desc", "")
         stress_contributors = regime_data.get("stress_contributors", [])
 
         # Pre-build stress contributor rows
@@ -5005,12 +5012,6 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         rc_ = {"Crisis":"#f85149","Stressed":"#e3b341","Calm":"#3fb950"}.get(reg,"#8b949e")
         rb_ = {"Crisis":"#2d0f0e","Stressed":"#2d2106","Calm":"#0d2318"}.get(reg,"#161b22")
         _rc_cons = {"Crisis":"#f85149","Stressed":"#e3b341","Calm":"#3fb950"}.get(consensus,"#8b949e")
-
-        reg_desc = {
-            "Calm":     "Markets are operating within normal historical ranges. Volatility and drawdowns are contained. Risk appetite is stable.",
-            "Stressed": "Elevated volatility or meaningful drawdown detected. Markets are pricing in uncertainty.",
-            "Crisis":   "Extreme volatility or severe drawdown detected. Historical crisis-level conditions. Defensive positioning warranted.",
-        }.get(reg, "")
 
         # ── Regime timeline SVG ───────────────────────────────────────────────
         if timeline:
@@ -5114,11 +5115,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
                 f'HMM probabilities unavailable &mdash; install <code style="background:#21262d;padding:2px 5px;border-radius:3px;">pip install hmmlearn</code> for conviction bars</div>'
             )
 
-        # ── TRANSITION RISK BADGE ─────────────────────────────────────────────
-        # Early warning: fires when HMM sees a regime the SM hasn't flagged yet.
-        # This is the institutional value-add — gives 5-15 days lead time.
-        _tr_color = {"High": "#f85149", "Elevated": "#e3b341", "Low": "#3fb950", "N/A": "#8b949e"}.get(tr_level, "#8b949e")
-        _tr_bg    = {"High": "#2d0f0e", "Elevated": "#2d2106", "Low": "#0d2318", "N/A": "#161b22"}.get(tr_level, "#161b22")
+        # Transition risk (compute_regime "transition_risk") is not displayed:
+        # retired until a lead-time test exists.
 
         # ── PER-MODEL CALL TABLE ─────────────────────────────────────────────
         # Shows what each model is saying independently — transparency for the PM.
@@ -5162,7 +5160,6 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'<div>'
             f'<div style="font-size:9px;color:{rc_};letter-spacing:3px;font-family:monospace;margin-bottom:8px;">CURRENT MARKET REGIME</div>'
             f'<div style="font-size:42px;font-weight:700;color:{rc_};font-family:monospace;letter-spacing:2px;">{reg_display.upper()}</div>'
-            f'<div style="font-size:11px;color:#e6edf3;margin-top:8px;max-width:500px;line-height:1.6;">{reg_desc}</div>'
             f'</div>'
             f'<div style="text-align:center;">'
             f'<div style="font-size:9px;color:#8b949e;letter-spacing:2px;margin-bottom:6px;">DAYS IN REGIME</div>'
@@ -5174,7 +5171,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             # This is the institutional value-add: multi-model conviction at a glance.
             # Left: agreement badge + per-model calls.
             # Centre: HMM posterior probability bars (conviction gauge).
-            # Right: transition risk alert + consensus regime.
+            # Right: consensus regime (transition risk not displayed).
             f'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px;">'
 
             # ── Left panel: Model Agreement + Per-Model Table ─────────────────
@@ -5182,9 +5179,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'<div class="lbl">MODEL AGREEMENT</div>'
             f'<div style="display:flex;align-items:center;gap:14px;margin:10px 0;">'
             f'<div style="font-size:36px;font-weight:700;color:{_agree_color};font-family:monospace;">{_agree_label}</div>'
-            f'<div style="font-size:11px;color:#e6edf3;line-height:1.5;">'
-            f'{"All models aligned" if model_agreement == models_avail else "Partial agreement &mdash; reduced conviction" if model_agreement >= 2 else "Models diverge &mdash; high uncertainty"}'
-            f'</div></div>'
+            f'<div style="font-size:11px;color:#8b949e;line-height:1.5;">models on the consensus call</div>'
+            f'</div>'
             f'<div style="font-size:9px;color:#8b949e;line-height:1.6;margin-bottom:10px;border-top:1px solid #21262d;padding-top:8px;">'
             f'Three independent models vote on the current regime. '
             f'<strong style="color:#c8cfe0;">State Machine</strong> is deterministic (vol + drawdown thresholds &mdash; the headline call). '
@@ -5212,16 +5208,9 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'{hmm_bars_html}'
             f'</div>'
 
-            # ── Right panel: Transition Risk + Consensus ──────────────────────
+            # ── Right panel: Consensus ────────────────────────────────────────
             f'<div class="fc">'
-            f'<div class="lbl">TRANSITION RISK &amp; CONSENSUS</div>'
-            # Transition risk alert box
-            f'<div style="background:{_tr_bg};border:1px solid {_tr_color};border-radius:8px;padding:12px 14px;margin:8px 0;">'
-            f'<div style="display:flex;align-items:center;gap:8px;">'
-            f'<div style="font-size:9px;color:#8b949e;letter-spacing:2px;font-family:monospace;">TRANSITION RISK</div>'
-            f'<div style="font-size:14px;font-weight:700;color:{_tr_color};font-family:monospace;">{tr_level.upper()}</div></div>'
-            f'<div style="font-size:9px;color:#c8cfe0;margin-top:6px;line-height:1.5;">{tr_desc}</div>'
-            f'</div>'
+            f'<div class="lbl">MODEL CONSENSUS</div>'
             # Consensus regime box
             f'<div style="background:#161b22;border:1px solid {_rc_cons};border-radius:8px;padding:12px 14px;margin-top:8px;">'
             f'<div style="display:flex;align-items:center;gap:8px;">'
@@ -5316,8 +5305,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'Auditable, no ML dependencies.<br>'
             f'<strong style="color:#c8cfe0;">Tier 2 &mdash; Hidden Markov Model (conviction):</strong> '
             f'3-state Gaussian HMM on [returns, vol, dd]. Walk-forward retrain every 21 days. '
-            f'Posterior probabilities = conviction gauge. High entropy = regime uncertainty. '
-            f'Transition risk fires when HMM diverges from SM (5&ndash;15 day lead time).<br>'
+            f'Probabilities = filtered posterior over the trailing 252 rows (data to today only). '
+            f'Posterior probabilities = conviction gauge. High entropy = regime uncertainty.<br>'
             f'<strong style="color:#c8cfe0;">Tier 3 &mdash; Gaussian Mixture (cross-validation):</strong> '
             f'3-component GMM on [returns, vol, dd]. Walk-forward retrain every 21 days. '
             f'Captures non-linear clusters that HMM may miss.<br>'
