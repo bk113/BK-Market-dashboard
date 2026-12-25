@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-12-25T04:37:48Z",
+    "generated_at": "2026-12-25T07:25:22Z",
     "price_as_of_date": "2026-12-24",
     "fresh": true,
     "instrument_count": 115,
@@ -236,7 +236,7 @@
       "chg_mtd": -0.77
     },
     {
-      "name": "Europe Dev (EFA)",
+      "name": "Developed ex-US (EAFE)",
       "ticker": "EFA",
       "asset_class": "EQ_DM",
       "close": 100.62,
@@ -296,7 +296,7 @@
       "chg_mtd": 0.93
     },
     {
-      "name": "FTSE 100 (UK)",
+      "name": "UK (FTSE UK)",
       "ticker": "FLGB",
       "asset_class": "EQ_DM",
       "close": 35.62,
@@ -496,7 +496,7 @@
       "chg_mtd": -3.38
     },
     {
-      "name": "Hang Seng / HK",
+      "name": "Hong Kong (MSCI)",
       "ticker": "EWH",
       "asset_class": "EQ_APAC",
       "close": 22.14,
@@ -556,7 +556,7 @@
       "chg_mtd": 0.79
     },
     {
-      "name": "BAE Aerospace & Defence",
+      "name": "S&P Aerospace & Defence",
       "ticker": "XAR",
       "asset_class": "DEFENCE",
       "close": 241.07,
@@ -636,7 +636,7 @@
       "chg_mtd": 0.93
     },
     {
-      "name": "Treasuries 0-3Y",
+      "name": "Treasuries 1-3Y",
       "ticker": "SHY",
       "asset_class": "FI",
       "close": 81.13,
@@ -756,7 +756,7 @@
       "chg_mtd": -0.21
     },
     {
-      "name": "US IG Credit (Intl)",
+      "name": "US IG Corp 5-10Y",
       "ticker": "IGIB",
       "asset_class": "FI_INTL",
       "close": 50.66,
@@ -906,7 +906,7 @@
       "chg_mtd": 5.48
     },
     {
-      "name": "Uranium",
+      "name": "Uranium (equities)",
       "ticker": "URA",
       "asset_class": "CMD",
       "close": 30.71,
@@ -926,7 +926,7 @@
       "chg_mtd": -5.61
     },
     {
-      "name": "Lithium",
+      "name": "Lithium & Battery (equities)",
       "ticker": "LIT",
       "asset_class": "CMD",
       "close": 55.42,
@@ -989,31 +989,31 @@
       "name": "Bitcoin",
       "ticker": "BTC-USD",
       "asset_class": "CRYPTO",
-      "close": 47135.88,
+      "close": 49187.5,
       "unit": "%",
-      "chg_1d": 0.29,
-      "chg_5d": 5.28,
-      "chg_mtd": -20.83
+      "chg_1d": 4.66,
+      "chg_5d": 9.86,
+      "chg_mtd": -17.38
     },
     {
       "name": "Ethereum",
       "ticker": "ETH-USD",
       "asset_class": "CRYPTO",
-      "close": 1528.51,
+      "close": 1560.0,
       "unit": "%",
-      "chg_1d": 0.29,
-      "chg_5d": 6.5,
-      "chg_mtd": -8.09
+      "chg_1d": 2.35,
+      "chg_5d": 8.69,
+      "chg_mtd": -6.2
     },
     {
       "name": "Solana",
       "ticker": "SOL-USD",
       "asset_class": "CRYPTO",
-      "close": 59.06,
+      "close": 61.26,
       "unit": "%",
-      "chg_1d": -0.14,
-      "chg_5d": 5.49,
-      "chg_mtd": -18.5
+      "chg_1d": 3.57,
+      "chg_5d": 9.41,
+      "chg_mtd": -15.47
     },
     {
       "name": "AUD/USD",
@@ -1086,7 +1086,7 @@
       "chg_mtd": 0.83
     },
     {
-      "name": "Canadian Dollar",
+      "name": "USD/CAD",
       "ticker": "CAD=X",
       "asset_class": "FX",
       "close": 1.44,
@@ -1096,7 +1096,7 @@
       "chg_mtd": 0.8
     },
     {
-      "name": "Mexican Peso",
+      "name": "USD/MXN",
       "ticker": "MXN=X",
       "asset_class": "FX",
       "close": 19.91,
@@ -1106,7 +1106,7 @@
       "chg_mtd": 1.39
     },
     {
-      "name": "Korean Won",
+      "name": "USD/KRW",
       "ticker": "KRW=X",
       "asset_class": "FX",
       "close": 1336.25,
@@ -1116,7 +1116,7 @@
       "chg_mtd": 0.36
     },
     {
-      "name": "Brazilian Real",
+      "name": "USD/BRL",
       "ticker": "BRL=X",
       "asset_class": "FX",
       "close": 5.65,
@@ -1351,11 +1351,11 @@
       "name": "Bitcoin",
       "ticker": "BTC-USD",
       "asset_class": "CRYPTO",
-      "close": 47135.88,
+      "close": 49187.5,
       "unit": "%",
-      "chg_1d": 0.29,
-      "chg_5d": 5.28,
-      "chg_mtd": -20.83
+      "chg_1d": 4.66,
+      "chg_5d": 9.86,
+      "chg_mtd": -17.38
     }
   ],
   "top_movers": {
@@ -1413,6 +1413,26 @@
     ],
     "gainers": [
       {
+        "name": "Bitcoin",
+        "ticker": "BTC-USD",
+        "asset_class": "CRYPTO",
+        "close": 49187.5,
+        "unit": "%",
+        "chg_1d": 4.66,
+        "chg_5d": 9.86,
+        "chg_mtd": -17.38
+      },
+      {
+        "name": "Solana",
+        "ticker": "SOL-USD",
+        "asset_class": "CRYPTO",
+        "close": 61.26,
+        "unit": "%",
+        "chg_1d": 3.57,
+        "chg_5d": 9.41,
+        "chg_mtd": -15.47
+      },
+      {
         "name": "Platinum",
         "ticker": "PPLT",
         "asset_class": "CMD",
@@ -1423,6 +1443,16 @@
         "chg_mtd": 5.48
       },
       {
+        "name": "Ethereum",
+        "ticker": "ETH-USD",
+        "asset_class": "CRYPTO",
+        "close": 1560.0,
+        "unit": "%",
+        "chg_1d": 2.35,
+        "chg_5d": 8.69,
+        "chg_mtd": -6.2
+      },
+      {
         "name": "Listed Private Equity",
         "ticker": "PSP",
         "asset_class": "ALT",
@@ -1431,36 +1461,6 @@
         "chg_1d": 1.65,
         "chg_5d": 3.81,
         "chg_mtd": -1.45
-      },
-      {
-        "name": "Germany",
-        "ticker": "EWG",
-        "asset_class": "EQ_DM",
-        "close": 41.24,
-        "unit": "%",
-        "chg_1d": 1.35,
-        "chg_5d": 5.1,
-        "chg_mtd": 2.54
-      },
-      {
-        "name": "Communications",
-        "ticker": "XLC",
-        "asset_class": "EQ_SECT",
-        "close": 118.03,
-        "unit": "%",
-        "chg_1d": 1.21,
-        "chg_5d": 6.56,
-        "chg_mtd": 8.38
-      },
-      {
-        "name": "Eurozone",
-        "ticker": "EZU",
-        "asset_class": "EQ_DM",
-        "close": 64.84,
-        "unit": "%",
-        "chg_1d": 1.19,
-        "chg_5d": 3.84,
-        "chg_mtd": 1.77
       }
     ]
   }
