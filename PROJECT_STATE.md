@@ -40,10 +40,10 @@ Last updated: 2026-12-25 (latest-bar gap repair)
   after the price merge (last 5 closed cache dates with >= GAP_MIN_COVERAGE present; fill NaN from
   history(period=10d), else chart metadata gated on date D, >= 20:00Z, <= 25% jump). Volume cells only
   where the same cell was a price gap and is NaN. market_pulse.json fresh=false if < 95% of price
-  columns have a close on price_as_of_date. 11 stubbed tests pass. Live check 2026-12-25: 23 Dec has
-  100/116 = 86% coverage, so with GAP_MIN_COVERAGE 0.90 (spec value) the date is SKIPPED; with 0.80
-  (process-only override) all 16 filled via history (100 -> 116), values match Yahoo, 24 Dec row and
-  volumes untouched. DECISION PENDING: GAP_MIN_COVERAGE 0.90 vs 0.80. Caches not committed.
+  columns have a close on price_as_of_date. 12 stubbed tests pass. Live check 2026-12-25: 23 Dec has
+  100/116 = 86% coverage; GAP_MIN_COVERAGE set to 0.80 (BK decision 2026-12-25; spec said 0.90,
+  which skipped the date). At 0.80 all 16 filled via history (100 -> 116), values match Yahoo, 24 Dec
+  row and volumes untouched. Caches not committed.
 
 ## Known issues
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.

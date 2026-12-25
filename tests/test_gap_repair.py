@@ -23,12 +23,13 @@ def _cache():
     # weekend rows: only 2 columns (crypto-like)
     for wk in ("2026-12-19", "2026-12-20"):
         df.loc[wk, COLS[2:]] = np.nan
-    df.loc[D, ["T00", "T01"]] = np.nan              # 18/20 = 90% coverage -> checked
+    df.loc[D, ["T00", "T01"]] = np.nan              # 18/20 = 90% coverage (>= 80%) -> checked
     return df
 
 
 def _hist(date, close, volume=1000.0):
-    return pd.DataFrame({"Close": [close], "Volume": [volume]}, index=pd.DatetimeIndex([date]))
+    idx = pd.DatetimeIndex(date) if isinstance(date, (list, pd.DatetimeIndex)) else pd.DatetimeIndex([date])
+    return pd.DataFrame({"Close": [close] * len(idx), "Volume": [volume] * len(idx)}, index=idx)
 
 
 def _meta(price, when):
@@ -95,7 +96,7 @@ class GapRepairTests(unittest.TestCase):
 
     def test_d_low_coverage_date_untouched(self):
         df = _cache()
-        df.loc[D, ["T02", "T03"]] = np.nan                  # 16/20 = 80% -> holiday/partial
+        df.loc[D, ["T02", "T03", "T04"]] = np.nan           # 15/20 = 75% (< 80%) -> holiday/partial
         stub = Stub({t: (_hist(D, 1.0), _meta(100.0, "2026-12-23 21:00")) for t in COLS})
         new, rep, _ = bk._gap_repair(df, COLS, NOW, fetch=stub)
         pd.testing.assert_frame_equal(new, df)
@@ -154,6 +155,26 @@ class GapRepairTests(unittest.TestCase):
         src = inspect.getsource(bk.export_market_pulse)
         self.assertIn("_close_coverage(_real, _pad_ts)", src)
         self.assertIn("fresh = False", src)
+
+    def test_h_116_universe_coverage_threshold(self):
+        # Real case: 100/116 (86%) on a session date is repaired; a holiday/weekend
+        # row at ~10% (12/116) is skipped.
+        cols = [f"U{i:03d}" for i in range(116)]
+        df = pd.DataFrame(50.0, index=DATES, columns=cols)
+        hol = pd.Timestamp("2026-12-22")
+        df.loc[hol, cols[12:]] = np.nan                    # 12/116 = 10.3%
+        for wk in ("2026-12-19", "2026-12-20"):
+            df.loc[wk, cols[6:]] = np.nan                  # 6/116 weekend rows
+        gaps = cols[:16]
+        df.loc[D, gaps] = np.nan                           # 100/116 = 86.2%
+        stub = Stub({t: (_hist(pd.DatetimeIndex([hol, D]), 51.0), None) for t in cols})
+        new, rep, _ = bk._gap_repair(df, cols, NOW, fetch=stub)
+        self.assertEqual(int(df.loc[D].notna().sum()), 100)
+        self.assertEqual(int(new.loc[D].notna().sum()), 116)
+        self.assertEqual(sorted(t for _d, t, _v in rep["by_history"]), sorted(gaps))
+        pd.testing.assert_series_equal(new.loc[hol], df.loc[hol])
+        self.assertIn((hol, "coverage 12/116"), rep["skipped"])
+        self.assertEqual(sorted(stub.calls), sorted(gaps))  # holiday NaNs never fetched
 
     def test_g_real_bar_overwrites_fallback(self):
         # Same merge as download(): cache reindexed, update(prices_new, overwrite=True).

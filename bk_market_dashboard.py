@@ -577,7 +577,7 @@ FULL_REFRESH_REPORT_TOL  = 0.001  # report tickers whose oldest-10 fresh/old rat
 # metadata already holds the official close; _yf_download_safe() drops the null, so the
 # cache keeps NaN on that date and the ticker is carried forward from the day before.
 GAP_LOOKBACK_DAYS         = 5     # check the last N cache dates
-GAP_MIN_COVERAGE          = 0.90  # a date is checked only if at least this share of price columns has a value
+GAP_MIN_COVERAGE          = 0.80  # a date is checked only if at least this share of price columns has a value
 GAP_MAX_JUMP              = 0.25  # metadata fallback: reject if |price / previous cached close - 1| is above this
 GAP_FRESH_MIN             = 0.95  # market_pulse.json: fresh=false if fewer price columns have a close on price_as_of_date
 GAP_FALLBACK_MIN_UTC_HOUR = 20    # metadata fallback: regularMarketTime must be on date D at/after this hour UTC
