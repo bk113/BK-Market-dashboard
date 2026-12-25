@@ -43,7 +43,12 @@ jobs:
           ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
         run: python scripts/fetch_ai_pulse.py
 
+      # Runs even when the fetch step failed: fetch_ai_pulse.py writes an honest
+      # ai_pulse.json (fresh=false) and then exits non-zero when the data is stale
+      # past close + 90 min. The JSON is still committed; the job still ends red
+      # because the fetch step failed.
       - name: Commit updated data
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "bkiq-bot"
           git config user.email "actions@github.com"

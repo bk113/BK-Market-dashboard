@@ -719,6 +719,25 @@ def refresh_fred_only(json_path):
     return True
 
 
+STALE_FAIL_AFTER_MIN = 90   # stale JSON fails the run once this long after the session close
+
+
+def stale_exit_code(fresh, latest_session, now_utc):
+    """Exit code after the JSON is written: 0 if fresh; if stale, 0 with a
+    ::warning:: until session_close_utc(latest_session) + STALE_FAIL_AFTER_MIN
+    (early closes come from the NYSE calendar), then 1 with an ::error::."""
+    if fresh:
+        return 0
+    deadline = session_close_utc(latest_session) + pd.Timedelta(minutes=STALE_FAIL_AFTER_MIN)
+    if now_utc > deadline:
+        print(f"::error::AI Pulse is stale (session {latest_session}); past close + "
+              f"{STALE_FAIL_AFTER_MIN} min ({deadline:%Y-%m-%d %H:%MZ}) -> failing the run")
+        return 1
+    print(f"::warning::AI Pulse is stale (session {latest_session}); run fails if still stale "
+          f"after {deadline:%Y-%m-%d %H:%MZ}")
+    return 0
+
+
 def align_latest_bar(closes_by, now_utc, fetch=None):
     """price_as_of_date = newest last-close date across ALL names (closes are already
     trimmed to latest_nyse). Names whose last close is older get the shared gap repair
@@ -1046,6 +1065,12 @@ def main():
           f"{concentration_top3_pct}%, avg corr {avg_pairwise_corr}, "
           f"{len(benchmarks_etfs)} benchmark ETFs, synthesis via {generated_by}, "
           f"FRED stale={stale_fred or 'none'}")
+
+    # The JSON above is written either way (the page stays honest); a stale run
+    # past close + 90 min then ends non-zero so the workflow shows red.
+    code = stale_exit_code(fresh, latest_nyse, pd.Timestamp.now(tz="UTC"))
+    if code:
+        sys.exit(code)
 
 
 if __name__ == "__main__":
