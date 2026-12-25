@@ -2491,9 +2491,10 @@ def compute_regime(prices: pd.DataFrame, prices_td: pd.DataFrame = None) -> dict
     thresholds["dd_test"] = ("Crisis" if thresholds["dd"] <= thresholds["dd_p10"] else
                              "Stressed" if thresholds["dd"] <= thresholds["dd_p30"] else "Calm")
 
-    # Crisis episodes: drawdown from the 252-session high below -15% on at least
-    # MIN_EPISODE_DAYS sessions; the episode runs from the first close below -15%
-    # to the first close at or above -10% (sessions counted up to that close).
+    # Crisis episodes: drawdown from the 252-session high; an episode runs from the
+    # first close below -15% to the first close at or above -10%, both counted, and
+    # is kept when that span is at least MIN_EPISODE_DAYS sessions (rule unchanged,
+    # now on sessions).
     MIN_EPISODE_DAYS = 5
     episodes = []
     in_ep = False; ep_start = None
@@ -2502,8 +2503,8 @@ def compute_regime(prices: pd.DataFrame, prices_td: pd.DataFrame = None) -> dict
             in_ep = True; ep_start = date
         elif val >= -0.10 and in_ep:
             in_ep = False
-            _seg = dd_s[ep_start:date].iloc[:-1]
-            if int((_seg < -0.15).sum()) < MIN_EPISODE_DAYS:
+            _seg = dd_s[ep_start:date]
+            if len(_seg) < MIN_EPISODE_DAYS:
                 continue
             try:
                 day_fmt = "%#d" if os.name == "nt" else "%-d"
@@ -5413,7 +5414,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'<th style="text-align:right;padding:6px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">Peak DD</th>'
             f'</tr></thead><tbody>{ep_rows if ep_rows else "<tr><td colspan=4 style=padding:8px;color:#8b949e;>No episodes detected</td></tr>"}</tbody></table>'
             f'<div style="font-size:8px;color:#6a7485;margin-top:6px;">Drawdown from the 252-session high: first close below &#8722;15% '
-            f'to the first close at or above &#8722;10%, at least 5 sessions below &#8722;15%; sessions counted to that close. '
+            f'to the first close at or above &#8722;10%, both counted; at least 5 sessions. '
             f'The first episode is measured from ACWI&#8217;s first close{(" (" + _fmt_d(_wh.get("first_close")) + ")") if _wh.get("first_close") else ""}, '
             f'not from a full 252-session high.</div></div></div>'
 
