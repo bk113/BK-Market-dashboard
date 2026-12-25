@@ -3650,6 +3650,28 @@ def _ordinal_suffix(n: float) -> str:
     return {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
 
 
+CLIP_RECENT_SESSIONS = 5   # Data Health "tail trim" headline window (NYSE sessions)
+
+
+def _last_n_nyse_sessions(n: int, now_utc=None) -> pd.DatetimeIndex:
+    """The n most recent completed NYSE sessions up to now (NYSE calendar via
+    market_freshness; business days if pandas_market_calendars is missing)."""
+    if now_utc is not None and getattr(now_utc, "tzinfo", None) is not None:
+        now_utc = pd.Timestamp(now_utc).tz_convert("UTC").tz_localize(None).to_pydatetime()
+    end = pd.Timestamp(_last_completed_nyse_session(now_utc))
+    try:
+        import pandas_market_calendars as _mcal
+        sched = _mcal.get_calendar("NYSE").schedule(
+            start_date=str((end - pd.Timedelta(days=4 * n + 10)).date()), end_date=str(end.date()))
+        days = pd.DatetimeIndex(sched.index).normalize()
+    except Exception:
+        days = pd.bdate_range(end=end, periods=n)
+    days = pd.DatetimeIndex(days)
+    if days.tz is not None:
+        days = days.tz_localize(None)
+    return days[days <= end][-n:]
+
+
 def _build_data_health_strip(data_dir: str) -> str:
     """Read-only: build the Data Health status strip HTML rendered above all tabs."""
     from pathlib import Path
@@ -3664,12 +3686,15 @@ def _build_data_health_strip(data_dir: str) -> str:
     last_run_ts    = None
     clip_log_valid = False
 
+    # The clip log is rewritten every panel build (layer1_data.ClipLog.flush); a
+    # header-only file is a real "0 clipped" run, so it counts as present.
     if clip_log_path.exists() and clip_log_path.stat().st_size > 10:
         try:
             clog = pd.read_csv(clip_log_path)
-            if not clog.empty and "run_ts" in clog.columns:
-                last_run_ts    = pd.to_datetime(clog["run_ts"], utc=True).max().to_pydatetime()
+            if "run_ts" in clog.columns:
                 clip_log_valid = True
+                if not clog.empty:
+                    last_run_ts = pd.to_datetime(clog["run_ts"], utc=True).max().to_pydatetime()
         except Exception:
             pass
 
@@ -3694,36 +3719,51 @@ def _build_data_health_strip(data_dir: str) -> str:
     else:
         refresh_h = '<span style="color:#8b949e;">Last run: <span style="color:#e3b341;">unknown</span></span>'
 
-    # ── 2. Clip / winsorization count ─────────────────────────────────────────
-    n_clips      = 0
+    # ── 2. Tail trim (Layer 1 winsorization) ─────────────────────────────────
+    # Headline = clips dated in the last CLIP_RECENT_SESSIONS NYSE sessions, in a
+    # neutral colour: the bounds are full-sample 0.1%/99.9% quantiles, so every
+    # run trims a fixed set of real historical tail days; that total is context
+    # (tooltip), not an alarm.
+    n_recent     = 0
+    n_total      = 0
     clip_tip_txt = ""
 
     if clip_log_valid:
         try:
             clog          = pd.read_csv(clip_log_path)
-            latest_ts_str = clog["run_ts"].max()
-            latest_rows   = clog[clog["run_ts"] == latest_ts_str]
-            n_clips       = len(latest_rows)
+            latest_ts_str = clog["run_ts"].max() if not clog.empty else None
+            latest_rows   = clog[clog["run_ts"] == latest_ts_str] if latest_ts_str else clog
+            n_total       = len(latest_rows)
+            recent_days   = _last_n_nyse_sessions(CLIP_RECENT_SESSIONS, now_utc)
+            rdates        = pd.to_datetime(latest_rows["date"], errors="coerce")
+            recent_rows   = latest_rows[rdates.dt.normalize().isin(recent_days)]
+            n_recent      = len(recent_rows)
             detail_parts  = [
-                f"{r.get('ticker','?')} {r.get('date','?')} ({r.get('reason','?')})"
-                for _, r in latest_rows.head(8).iterrows()
+                f"{r.get('ticker','?')} {r.get('date','?')} "
+                f"{float(r.get('raw_value', 0)):+.2%} -> {float(r.get('clipped_value', 0)):+.2%}"
+                for _, r in recent_rows.head(8).iterrows()
             ]
-            if n_clips > 8:
-                detail_parts.append(f"… +{n_clips - 8} more")
-            clip_tip_txt = " | ".join(detail_parts)
+            if n_recent > 8:
+                detail_parts.append(f"... +{n_recent - 8} more")
+            clip_tip_txt = (
+                f"Tail trim: daily returns outside each instrument's full-sample 0.1%/99.9% "
+                f"quantiles (look-ahead; real tail days) are clipped in the Fragility inputs only. "
+                f"Last {CLIP_RECENT_SESSIONS} sessions: {n_recent}"
+                + (" (" + " | ".join(detail_parts) + ")" if detail_parts else "")
+                + f". Whole history this run: {n_total}."
+            )
         except Exception:
             pass
 
     if clip_log_valid:
-        clip_col = "#3fb950" if n_clips == 0 else ("#e3b341" if n_clips <= 5 else "#f85149")
-        clip_lbl = "0 clipped" if n_clips == 0 else f"{n_clips} clipped"
-        clip_h   = f'<span style="color:{clip_col};">{clip_lbl}</span>'
+        clip_h = (f'<span style="color:#8b949e;">tail trim:</span>&nbsp;'
+                  f'<span style="color:#c9d1d9;">{n_recent} in last {CLIP_RECENT_SESSIONS} sessions</span>')
         if clip_tip_txt:
             clip_h += f'&nbsp;<span style="color:#444d56;cursor:help;" title="{clip_tip_txt}">[details]</span>'
     else:
-        # No clip log on disk: do not imply a green "0 clipped".
+        # No clip log on disk: do not imply a "0".
         clip_h = ('<span style="color:#8b949e;cursor:help;" '
-                  'title="No clip log is written by the pipeline; winsorization status unknown">'
+                  'title="data/clip_log.csv is absent; winsorization status unknown">'
                   'clip log: not recorded</span>')
 
     # ── 3. FRED staleness ─────────────────────────────────────────────────────
@@ -3787,7 +3827,7 @@ def _build_data_health_strip(data_dir: str) -> str:
     )
 
     # ── 5. Coverage disclaimer ────────────────────────────────────────────────
-    cov_tip = ("Monitors winsorization clips and FRED staleness. "
+    cov_tip = ("Monitors the Fragility tail trim and FRED staleness. "
                "Does not yet detect missing fetches or non-FRED staleness/delisting.")
     cov_h   = (
         f'<span style="color:#444d56;cursor:help;" title="{cov_tip}">'

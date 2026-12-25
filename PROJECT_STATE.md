@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-25 (display accuracy merged; calibration audit 2)
+Last updated: 2026-12-25 (display accuracy merged; calibration audit 2; Layer 1 winsorization restored)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -49,10 +49,21 @@ Last updated: 2026-12-25 (display accuracy merged; calibration audit 2)
   badge/note replaced by one neutral BNO line; Fragility caption "44 scored instruments" from
   frag_df.attrs n_system; display names fixed (XAR, IGIB, SHY, EFA, EWH, FLGB, LIT, URA, USD/BRL,
   USD/CAD, USD/KRW, USD/MXN). Fragility, regime and Opportunity values unchanged.
+- PR #20 `docs/audit-2` (517b7e8): docs only; Audit 2 (25 Dec) findings below.
 
 ## Open
-- fix/restore-winsorization (PR B, until merged): Layer 1 winsorization back on; see that branch.
-- docs/audit-2 (until merged): docs only; Audit 2 (25 Dec) findings below.
+- fix/restore-winsorization (PR B, until merged): Layer 1 daily-return winsorization back on.
+  Bounds are full-sample (look-ahead) 0.1%/99.9% quantiles (layer1_data.py:879-880, 6 dp) that
+  trim real tail days (e.g. EWT +18.0% on 23 Nov 2026, confirmed by Yahoo adjusted close); they
+  are kept between runs and refit only when the file is missing/empty or on Mondays UTC.
+  data/clip_log.csv is written every run; the Data Health strip shows a neutral "tail trim: N in
+  last 5 sessions". Clipped returns feed the Fragility inputs only; displayed returns, vol, DD 1Y
+  high, Sharpe and the regime use raw adjusted closes. clip_daily_returns() no longer fills NaN rows.
+  Same cache: 461 clips / 112 instruments (497 before 6-dp rounding; BIL 40 -> 4), system Fragility 68.8 both sides, max core change SLV +1.3,
+  no label change. The first CI run after merge writes winsorization_report.csv (112 rows) and
+  clip_log.csv (both already in the workflow's git add list).
+- Look-ahead: winsorization bounds are fitted on the full history and applied back to it. Fine for
+  the live score; the Fragility out-of-sample test must use point-in-time bounds.
 - Calculation fix pending (calendar-panel PR): Opportunity momentum uses 21/63/126 rows of the
   calendar panel (bk compute_bk_opportunity_scores, called from build_web_html with `prices`); it
   should move to trading sessions (1M/3M/6M = 21/63/126 sessions). Text now describes it as is.
@@ -138,10 +149,8 @@ Read-only, on main 4133b4a's code (bk line numbers are main's) and the 2026-12-2
 - `docs/data/manual_indicators.json`: all values are null.
 - Breadth history has no marker for the basket change from 25 to 27 equity names.
 - `CODE_MAP.md` §13.x needs a review against the current code.
-- Layer 1 winsorization is OFF since 2026-10-12: build_canonical_panel.py:443 overwrites
-  winsorization_report.csv with an empty table every run; _load_winsor_bounds() treats <10 bytes
-  as missing; ClipLog.flush() and refresh_winsor_bounds() are never called. Needs BK go-ahead +
-  before/after Fragility regression.
+- Winsorization side note (PR B): FRAGILITY_V23_SCORED has 44 tickers (BND, EWQ and USO of the
+  native 47 are not scored in the registry), so the system "median of 47" is a median of 44.
 - Distribution drift (Yahoo re-adjusts all earlier closes at every distribution; the 2% guard
   misses monthly bond-ETF steps of ~0.3-0.5%): fixed by the weekly full refresh (PR #14);
   between Mondays old rows can drift by one week of payouts.
@@ -192,7 +201,6 @@ Read-only, on main 4133b4a's code (bk line numbers are main's) and the 2026-12-2
   forward-filled, 0% returns dilute vol); the Edge backtest uses those labels as is. Its warm-up is
   252 calendar rows of valid vol/dd (first label 2020-08-22 on the current cache, 187 sessions after
   the first price).
-- Edge weights table header says MODERATE for the column the backtest calls Calm.
 - Backtest vol is the root mean square of daily returns (not the demeaned std); kept as is.
 - build_web_html() raises if frag_df or regime_data is None (unbound rc_ / drivers).
 - PPTX bubble legend states fixed DD thresholds (-15% / -7%), but the RAG signal is self-relative
