@@ -1,7 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-25 (display accuracy + calibration audit)
-Last updated: 2026-12-25 (audit 2, read-only)
+Last updated: 2026-12-25 (display accuracy merged; calibration audit 2)
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -44,15 +43,16 @@ Last updated: 2026-12-25 (audit 2, read-only)
   sessions with labels from the full rule-based regime history (no Calm default), period text from data.
 - PR #18 `fix/labels-accuracy` (15aa1a5): text only: "DD 1Y high" labels, momentum rows, Fragility
   and pillar captions, trend legend, Edge backtest Moderate wording.
-
-## Open
-- fix/restore-winsorization (PR B, until merged): Layer 1 winsorization back on; see that branch.
-- fix/display-accuracy (until merged): displayed returns and DD 1Y high use raw adjusted closes for
-  every ticker (RETURN_SANITY_MAX blanking and the +/-15% DD cap removed; BNO YTD now +108.18%,
+- PR #19 `fix/display-accuracy` (cbc8d99): displayed returns and DD 1Y high use raw adjusted closes
+  for every ticker (RETURN_SANITY_MAX blanking and the +/-15% DD cap removed; BNO YTD now +108.18%,
   SLV DD 1Y high -56.5% -> -63.7%, PPLT -48.3% -> -50.4%, PALL -54.3% -> -54.7%); DATA REVIEW
   badge/note replaced by one neutral BNO line; Fragility caption "44 scored instruments" from
   frag_df.attrs n_system; display names fixed (XAR, IGIB, SHY, EFA, EWH, FLGB, LIT, URA, USD/BRL,
   USD/CAD, USD/KRW, USD/MXN). Fragility, regime and Opportunity values unchanged.
+
+## Open
+- fix/restore-winsorization (PR B, until merged): Layer 1 winsorization back on; see that branch.
+- docs/audit-2 (until merged): docs only; Audit 2 (25 Dec) findings below.
 - Calculation fix pending (calendar-panel PR): Opportunity momentum uses 21/63/126 rows of the
   calendar panel (bk compute_bk_opportunity_scores, called from build_web_html with `prices`); it
   should move to trading sessions (1M/3M/6M = 21/63/126 sessions). Text now describes it as is.
@@ -167,9 +167,9 @@ Read-only, on main 4133b4a's code (bk line numbers are main's) and the 2026-12-2
   ~6970); now redundant with the corrected UNIVERSE names but harmless. Its comment still says the
   UNIVERSE names are wrong.
 - Module docstrings still say "114-instrument" (line 4) and "all 97 instruments" (~1604).
-- Old names "2Y Treasury Yield" (^IRX) and "WTI Oil (BNO proxy)" remain outside the dashboard UNIVERSE:
-  `layer1_data.py` INSTRUMENT_REGISTRY (lines 183, 194) -> `data/panel_v22_metadata.csv` (^IRX row;
-  export reads only `asset_class` from it), and `tools/fragility_migration/ticker_mapping.json`
+- Old names "2Y Treasury Yield" (^IRX) and "WTI Oil (BNO proxy)" remain outside the dashboard UNIVERSE
+  (the `layer1_data.py` INSTRUMENT_REGISTRY names were fixed in PR #19) in
+  `tools/fragility_migration/ticker_mapping.json`
   (`bkiq_name`, copied from UNIVERSE when ticker_mapping.py was last run; matched by ticker, not shown).
 - Half-day sessions (e.g. 2026-12-24, close 18:00Z): the gap-repair metadata fallback requires
   regularMarketTime >= 20:00Z, so it never fires on a half day (history path still works).
