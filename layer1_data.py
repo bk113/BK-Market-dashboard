@@ -110,13 +110,13 @@ _REGISTRY_ROWS: list[tuple] = [
 
     # ── EQ_DM ────────────────────────────────────────────────────────────────
     ("EQ_DM", "EWA",     "Australia",               "EQ Growth",    "AUD", "EQ | Australia",               "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
-    ("EQ_DM", "EFA",     "Europe Dev (EFA)",        "EQ Growth",    "USD", "EQ | Europe Dev (EAFE)",       "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
+    ("EQ_DM", "EFA",     "Developed ex-US (EAFE)",        "EQ Growth",    "USD", "EQ | Europe Dev (EAFE)",       "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("EQ_DM", "EZU",     "Eurozone",                "EQ Growth",    "EUR", "EQ | Eurozone",                "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("EQ_DM", "EWG",     "Germany",                 "EQ Growth",    "EUR", "EQ | Germany",                 "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("EQ_DM", "EWJ",     "Japan",                   "EQ Growth",    "JPY", "EQ | Japan",                   "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("EQ_DM", "EWS",     "Singapore",               "EQ Growth",    "SGD", "EQ | Singapore",               "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("EQ_DM", "EWU",     "UK",                      "EQ Defensive", "GBP", "EQ | UK",                      "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
-    ("EQ_DM", "FLGB",    "FTSE 100 (UK)",           "EQ Defensive", "GBP", "EQ | FTSE 100 (UK)",           "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
+    ("EQ_DM", "FLGB",    "UK (FTSE UK)",           "EQ Defensive", "GBP", "EQ | FTSE 100 (UK)",           "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
 
     # ── EQ_IDX ───────────────────────────────────────────────────────────────
     ("EQ_IDX", "GURU",   "Global X Guru ETF",       "EQ Growth",    "USD", "EQ | Global X Guru ETF",       "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
@@ -142,7 +142,7 @@ _REGISTRY_ROWS: list[tuple] = [
 
     # ── EQ_APAC ──────────────────────────────────────────────────────────────
     ("EQ_APAC", "AAXJ",  "Asia ex-Japan",           "EQ Growth",    "USD", "EQ | Asia ex-Japan",           "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
-    ("EQ_APAC", "EWH",   "Hang Seng / HK",          "EQ Growth",    "HKD", "EQ | Hong Kong",               "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
+    ("EQ_APAC", "EWH",   "Hong Kong (MSCI)",          "EQ Growth",    "HKD", "EQ | Hong Kong",               "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("EQ_APAC", "VPL",   "Asia Pacific",            "EQ Growth",    "USD", "EQ | Asia Pacific",            "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("EQ_APAC", "CNYA",  "China A-Shares",          "EQ Growth",    "CNY", "EQ | China A-Shares",          "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("EQ_APAC", "ASEA",  "ASEAN",                   "EQ Growth",    "USD", "EQ | ASEAN",                   "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
@@ -150,7 +150,7 @@ _REGISTRY_ROWS: list[tuple] = [
     ("EQ_APAC", "EPHE",  "Philippines",             "EQ Growth",    "USD", "EQ | Philippines",             "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
 
     # ── DEFENCE ──────────────────────────────────────────────────────────────
-    ("DEFENCE", "XAR",   "BAE Aerospace & Defence", "Alts",         "USD", "EQ | BAE Aerospace & Defence", "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
+    ("DEFENCE", "XAR",   "S&P Aerospace & Defence", "Alts",         "USD", "EQ | BAE Aerospace & Defence", "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("DEFENCE", "ITA",   "US Aerospace & Defence",  "Alts",         "USD", "EQ | US Aerospace & Defence",  "EQ",  True,  True,  True,  True,  True,  False, None,    True,  None),
 
     # ── FI ───────────────────────────────────────────────────────────────────
@@ -160,7 +160,7 @@ _REGISTRY_ROWS: list[tuple] = [
     ("FI", "HYG",        "HY Credit",               "EQ Growth",    "USD", "FI | HY Credit",               "FI",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("FI", "LQD",        "IG Credit",               "Fixed Income", "USD", "FI | IG Credit",               "FI",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("FI", "BKLN",       "Senior Loans",            "Fixed Income", "USD", "FI | Senior Loans",            "FI",  True,  True,  True,  True,  True,  False, None,    True,  None),
-    ("FI", "SHY",        "Treasuries 0-3Y",         "Cash",         "USD", "FI | US Treasuries (1-3y)",    "FI",  True,  True,  True,  False, True,  False, None,    True,  None),
+    ("FI", "SHY",        "Treasuries 1-3Y",         "Cash",         "USD", "FI | US Treasuries (1-3y)",    "FI",  True,  True,  True,  False, True,  False, None,    True,  None),
     ("FI", "TLT",        "Treasuries 20Y+",         "Fixed Income", "USD", "FI | US Treasuries (20+y)",    "FI",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("FI", "IEF",        "Treasuries 7-10Y",        "Fixed Income", "USD", "FI | US Treasuries (7-10y)",   "FI",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("FI", "AGG",        "US Aggregate",            "Fixed Income", "USD", "FI | US Aggregate Bond",       "FI",  True,  True,  True,  True,  True,  False, None,    True,  None),
@@ -174,13 +174,13 @@ _REGISTRY_ROWS: list[tuple] = [
     # ── FI_INTL ──────────────────────────────────────────────────────────────
     ("FI_INTL", "BNDW",  "Global Aggregate",        "Fixed Income", "USD", "FI | Global Aggregate",        "FI",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("FI_INTL", "IHY",   "Intl High Yield",         "EQ Growth",    "USD", "FI | Intl High Yield",         "FI",  True,  True,  True,  True,  True,  False, None,    True,  None),
-    ("FI_INTL", "IGIB",  "US IG Credit (Intl)",     "Fixed Income", "USD", "FI | US IG Credit (Intl)",     "FI",  True,  True,  True,  True,  True,  False, None,    True,  None),
+    ("FI_INTL", "IGIB",  "US IG Corp 5-10Y",     "Fixed Income", "USD", "FI | US IG Credit (Intl)",     "FI",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("FI_INTL", "BNDX",  "Intl Bonds",              "Fixed Income", "USD", "FI | Global ex-US Aggregate",  "FI",  True,  True,  True,  True,  True,  False, None,    True,  None),
     ("FI_INTL", "IGOV",  "Intl Govt Bonds",         "Fixed Income", "USD", "FI | Intl Govt Bonds",         "FI",  True,  True,  True,  True,  True,  False, None,    True,  None),
 
     # ── RATES — yield indices (×10 correction, not rankable/Sharpe) ──────────
     ("RATES", "^TNX",    "10Y Treasury Yield",      "Fixed Income", "USD", "",                             "",    False, True,  False, False, False, True,  None,    False, None),
-    ("RATES", "^IRX",    "2Y Treasury Yield",       "Fixed Income", "USD", "",                             "",    False, True,  False, False, False, True,  None,    False, None),
+    ("RATES", "^IRX",    "13-Week T-Bill Yield",       "Fixed Income", "USD", "",                             "",    False, True,  False, False, False, True,  None,    False, None),
     ("RATES", "^FVX",    "5Y Treasury Yield",       "Fixed Income", "USD", "",                             "",    False, True,  False, False, False, True,  None,    False, None),
     ("RATES", "^TYX",    "30Y Treasury Yield",      "Fixed Income", "USD", "",                             "",    False, True,  False, False, False, True,  None,    False, None),
 
@@ -191,11 +191,11 @@ _REGISTRY_ROWS: list[tuple] = [
     ("CMD", "GLD",       "Gold",                    "Real Assets",  "USD", "CMD | Gold",                   "CMD", True,  True,  True,  True,  True,  False, None,    True,  (0.75, 0.30, 0.50)),
     ("CMD", "UNG",       "Natural Gas",             "Real Assets",  "USD", "CMD | Natural Gas",            "CMD", True,  True,  True,  True,  True,  False, None,    True,  (1.00, 0.50, 0.75)),
     ("CMD", "SLV",       "Silver",                  "Real Assets",  "USD", "CMD | Silver",                 "CMD", True,  True,  True,  True,  True,  False, None,    True,  (1.00, 0.40, 0.60)),
-    ("CMD", "BNO",       "WTI Oil (BNO proxy)",     "Real Assets",  "USD", "CMD | Brent Oil",              "CMD", True,  True,  True,  True,  True,  False, None,    True,  (0.50, 0.30, 0.40)),
+    ("CMD", "BNO",       "Brent Oil (BNO)",     "Real Assets",  "USD", "CMD | Brent Oil",              "CMD", True,  True,  True,  True,  True,  False, None,    True,  (0.50, 0.30, 0.40)),
     ("CMD", "PPLT",      "Platinum",                "Real Assets",  "USD", "CMD | Platinum",               "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
-    ("CMD", "URA",       "Uranium",                 "Alts",         "USD", "CMD | Uranium",                "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
+    ("CMD", "URA",       "Uranium (equities)",                 "Alts",         "USD", "CMD | Uranium",                "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
     ("CMD", "WEAT",      "Wheat",                   "Real Assets",  "USD", "CMD | Wheat",                  "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
-    ("CMD", "LIT",       "Lithium",                 "Alts",         "USD", "CMD | Lithium",                "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
+    ("CMD", "LIT",       "Lithium & Battery (equities)",                 "Alts",         "USD", "CMD | Lithium",                "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
     ("CMD", "VALE",      "Iron Ore (VALE)",         "Real Assets",  "USD", "CMD | Iron Ore (VALE)",        "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
     ("CMD", "CORN",      "Corn",                    "Real Assets",  "USD", "CMD | Corn",                   "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
     ("CMD", "SOYB",      "Soybeans",                "Real Assets",  "USD", "CMD | Soybeans",               "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
@@ -215,10 +215,10 @@ _REGISTRY_ROWS: list[tuple] = [
     ("FX", "CHF=X",      "USD/CHF",                 "Cash",         "CHF", "FX | USD/CHF",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
     ("FX", "JPY=X",      "USD/JPY",                 "Cash",         "JPY", "FX | USD/JPY",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
     ("FX", "SGD=X",      "USD/SGD",                 "Alts",         "SGD", "FX | USD/SGD",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
-    ("FX", "CAD=X",      "Canadian Dollar",         "Real Assets",  "CAD", "FX | Canadian Dollar",         "FX",  True,  True,  False, True,  True,  False, None,    False, None),
-    ("FX", "MXN=X",      "Mexican Peso",            "Alts",         "MXN", "FX | Mexican Peso",            "FX",  True,  True,  False, True,  True,  False, None,    False, None),
-    ("FX", "KRW=X",      "Korean Won",              "Alts",         "KRW", "FX | Korean Won",              "FX",  True,  True,  False, True,  True,  False, None,    False, None),
-    ("FX", "BRL=X",      "Brazilian Real",          "Alts",         "BRL", "FX | Brazilian Real",          "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "CAD=X",      "USD/CAD",         "Real Assets",  "CAD", "FX | Canadian Dollar",         "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "MXN=X",      "USD/MXN",            "Alts",         "MXN", "FX | Mexican Peso",            "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "KRW=X",      "USD/KRW",              "Alts",         "KRW", "FX | Korean Won",              "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "BRL=X",      "USD/BRL",          "Alts",         "BRL", "FX | Brazilian Real",          "FX",  True,  True,  False, True,  True,  False, None,    False, None),
 
     # ── VOL — volatility instruments ─────────────────────────────────────────
     # ^VIX3M is hidden (DISPLAY_EXCLUSIONS) but kept in registry for completeness
