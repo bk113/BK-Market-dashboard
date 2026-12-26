@@ -1,16 +1,16 @@
 {
   "metadata": {
-    "generated_at": "2026-12-26T04:15:15Z",
+    "generated_at": "2026-12-26T05:44:28Z",
     "price_as_of_date": "2026-12-24",
     "fresh": true,
     "instrument_count": 115,
     "source": "Yahoo Finance"
   },
   "fear_greed": {
-    "score": 57.3,
+    "score": 64.1,
     "label": "Greed",
     "components": {
-      "Volatility": 50.94,
+      "Volatility": 98.41,
       "Momentum": 19.47,
       "Breadth": 43.52,
       "Safe Haven": 81.48,
@@ -18,8 +18,8 @@
       "Strength": 29.63,
       "Term Structure": 98.02
     },
-    "score_1d_ago": 48.8,
-    "score_5d_ago": 20.8,
+    "score_1d_ago": 56.7,
+    "score_5d_ago": 24.9,
     "components_used": 7,
     "breadth_n_instruments": 108,
     "strength_n_instruments": 108
