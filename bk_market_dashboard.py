@@ -217,19 +217,22 @@ UNIVERSE = [
     ("RATES",    "^FVX",     "5Y Treasury Yield",       "Fixed Income"),
     ("RATES",    "^TYX",     "30Y Treasury Yield",      "Fixed Income"),
 
-    # ── CMD — Commodities (12) ───────────────────────────────
+    # ── CMD — Commodities (12) and CMD_EQ — Commodity Equities (4) ──
+    # Rows keep their original order (it sets the price-panel column order);
+    # COPX, URA, LIT and VALE are miners / resource-equity ETFs and carry
+    # their own group key so they are not shown or summarised as commodities.
     ("CMD",      "DBA",      "Agriculture",             "Real Assets"),
     ("CMD",      "DBC",      "Broad Commodities",       "Real Assets"),
-    ("CMD",      "COPX",     "Copper Miners",           "Real Assets"),
+    ("CMD_EQ",   "COPX",     "Copper Miners",           "Real Assets"),
     ("CMD",      "GLD",      "Gold",                    "Real Assets"),
     ("CMD",      "UNG",      "Natural Gas",             "Real Assets"),
     ("CMD",      "SLV",      "Silver",                  "Real Assets"),
     ("CMD",      "BNO",      "Brent Oil (BNO)",         "Real Assets"),
     ("CMD",      "PPLT",     "Platinum",                "Real Assets"),
-    ("CMD",      "URA",      "Uranium (equities)",                 "Alts"),
+    ("CMD_EQ",   "URA",      "Uranium (equities)",                 "Alts"),
     ("CMD",      "WEAT",     "Wheat",                   "Real Assets"),
-    ("CMD",      "LIT",      "Lithium & Battery (equities)",                 "Alts"),
-    ("CMD",      "VALE",     "Iron Ore (VALE)",         "Real Assets"),
+    ("CMD_EQ",   "LIT",      "Lithium & Battery (equities)",                 "Alts"),
+    ("CMD_EQ",   "VALE",     "Iron Ore (VALE)",         "Real Assets"),
     ("CMD",      "CORN",     "Corn",                    "Real Assets"),
     ("CMD",      "SOYB",     "Soybeans",                "Real Assets"),
     ("CMD",      "PALL",     "Palladium",               "Real Assets"),
@@ -241,17 +244,17 @@ UNIVERSE = [
     ("CRYPTO",   "SOL-USD",  "Solana",                  "Alts"),
 
     # ── FX (12) ──────────────────────────────────────────────
-    ("FX",       "AUDUSD=X", "AUD/USD",                 "Alts"),
-    ("FX",       "EURUSD=X", "EUR/USD",                 "Alts"),
-    ("FX",       "GBPUSD=X", "GBP/USD",                 "Alts"),
-    ("FX",       "DX-Y.NYB", "US Dollar Index",         "Cash"),
-    ("FX",       "CHF=X",    "USD/CHF",                 "Cash"),
-    ("FX",       "JPY=X",    "USD/JPY",                 "Cash"),
-    ("FX",       "SGD=X",    "USD/SGD",                 "Alts"),
-    ("FX",       "CAD=X",    "USD/CAD",         "Real Assets"),
-    ("FX",       "MXN=X",    "USD/MXN",            "Alts"),
-    ("FX",       "KRW=X",    "USD/KRW",              "Alts"),
-    ("FX",       "BRL=X",    "USD/BRL",          "Alts"),
+    ("FX",       "AUDUSD=X", "AUD/USD (USD per AUD)",   "Alts"),
+    ("FX",       "EURUSD=X", "EUR/USD (USD per EUR)",   "Alts"),
+    ("FX",       "GBPUSD=X", "GBP/USD (USD per GBP)",   "Alts"),
+    ("FX",       "DX-Y.NYB", "US Dollar Index (higher = USD stronger)", "Cash"),
+    ("FX",       "CHF=X",    "USD/CHF (CHF per USD)",   "Cash"),
+    ("FX",       "JPY=X",    "USD/JPY (JPY per USD)",   "Cash"),
+    ("FX",       "SGD=X",    "USD/SGD (SGD per USD)",   "Alts"),
+    ("FX",       "CAD=X",    "USD/CAD (CAD per USD)",   "Real Assets"),
+    ("FX",       "MXN=X",    "USD/MXN (MXN per USD)",   "Alts"),
+    ("FX",       "KRW=X",    "USD/KRW (KRW per USD)",   "Alts"),
+    ("FX",       "BRL=X",    "USD/BRL (BRL per USD)",   "Alts"),
 
     # ── VOL — Volatility (5; GVZ/OVX computed from GLD/BNO) ─
     ("VOL",      "^VIX",     "VIX Index",               "Alts"),
@@ -272,7 +275,7 @@ UNIVERSE = [
 ]
 
 SECTION_ORDER = ["EQ_US", "EQ_SECT", "EQ_DM", "EQ_IDX", "EQ_APAC", "EQ_EM", "DEFENCE",
-                 "FI", "FI_INTL", "RATES", "CMD", "CRYPTO", "FX", "VOL", "ALT"]
+                 "FI", "FI_INTL", "RATES", "CMD", "CMD_EQ", "CRYPTO", "FX", "VOL", "ALT"]
 
 SECTION_LABELS = {
     "EQ_US":   "EQUITIES — US BROAD",
@@ -286,6 +289,7 @@ SECTION_LABELS = {
     "FI_INTL": "FIXED INCOME — INTERNATIONAL",
     "RATES":   "SOVEREIGN RATES",
     "CMD":     "COMMODITIES",
+    "CMD_EQ":  "COMMODITY EQUITIES",
     "CRYPTO":  "CRYPTO",
     "FX":      "FX",
     "VOL":     "VOLATILITY",
@@ -328,6 +332,32 @@ def get_regime_fit_score(ticker: str, current_regime: str) -> int:
 # ── SPECIAL TICKERS ───────────────────────────────────────────────────────────
 # Yield tickers from yfinance come back x10 (45.0 = 4.5%). Divide after download.
 YIELD_TICKERS = ["^TNX", "^IRX", "^FVX", "^TYX"]
+# The cache already holds yields in percent (^TNX 5.028), so after the /10 above
+# the price panels hold percent / 10. Display-only bp changes multiply back.
+YIELD_PANEL_TO_PCT = 10.0
+# YTD base: last close on or before 31 Dec of the prior year, at most this many
+# calendar days before it (else NaN).
+YTD_BASE_MAX_GAP_DAYS = 7
+
+# Displayed 1D/1W/1M/3M/YTD for yields: change in level in basis points.
+BP_COLUMNS = {"ret_1d": "chg_bp_1d", "ret_1w": "chg_bp_1w", "ret_1m": "chg_bp_1m",
+              "ret_3m": "chg_bp_3m", "ret_ytd": "chg_bp_ytd"}
+# Groups whose 1D..YTD figures are changes in an index level, not price returns.
+LEVEL_CHANGE_SECTIONS = ("RATES", "VOL")
+LEVEL_CHANGE_FOOTNOTE = ("\u2020 Change in level (basis points for yields, index points percent "
+                         "for volatility indices), not a price return.")
+
+
+def _bp_text(v, na: str = "-") -> str:
+    """Basis-point change for display, e.g. '+86 bp'."""
+    return na if v is None or pd.isna(v) else f"{v:+.0f} bp"
+
+
+def _perf_value(row, col: str):
+    """(value, is_bp) for a Performance column: bp change for yields, else the return."""
+    if row.get("ticker") in YIELD_TICKERS and col in BP_COLUMNS:
+        return row.get(BP_COLUMNS[col], np.nan), True
+    return row.get(col, np.nan), False
 
 # Synthetic tickers — NOT fetched from yfinance. Computed from underlying series.
 SYNTHETIC_TICKERS = {"GVZ": "GLD", "OVX": "BNO"}  # proxy -> source for 20D vol
@@ -391,7 +421,7 @@ VOL_VALUE_EXCLUSIONS = ["^VIX", "^VIX3M"]
 CURRENCY_MAP = {
     "EQ_US": "USD", "EQ_SECT": "USD", "EQ_IDX": "USD",
     "EQ_DM": "USD", "EQ_EM": "USD", "DEFENCE": "USD",
-    "FI": "USD", "FI_INTL": "USD", "RATES": "USD", "CMD": "USD",
+    "FI": "USD", "FI_INTL": "USD", "RATES": "USD", "CMD": "USD", "CMD_EQ": "USD",
     "CRYPTO": "USD", "VOL": "USD", "FX": "USD", "ALT": "USD",
 }
 # Per-ticker currency override for FX / cross-currency instruments
@@ -542,7 +572,7 @@ def calculate_market_tone(regime, fragility_score, rising_risk_count, total_inst
 
 
 def _count_rising_risk(df) -> int:
-    """Count instruments whose 20D vol is >= 5% above vol 1M ago."""
+    """Count instruments whose 21D vol is >= 5% above vol 1M ago."""
     # vol_20d, not vol_now: both sides of the comparison are 21-return windows.
     n = 0
     for _, row in df.iterrows():
@@ -1207,21 +1237,34 @@ def compute_metrics(prices: pd.DataFrame) -> pd.DataFrame:
             return prices.iloc[-1] / prices.iloc[-1 - n] - 1
         return prices_lv.iloc[-1] / prices.iloc[-1 - n] - 1
 
-    # YTD vs first trading day of current calendar year.
-    # SECOND BUG FIX (08 Sep 2026, found while verifying the fix above): this
-    # took ytd_slice.iloc[0] literally, i.e. whatever calendar row is first
-    # in the year -- almost always 1 January, a market holiday with no real
-    # close for ~all tickers (confirmed: 112/115 NaN). bfill() within the
-    # year slice finds each column's actual first real trading print instead
-    # (typically 1-3 days later); unrelated to the sparse-"today" issue
-    # above, a separate pre-existing bug in the YTD denominator itself.
-    ytd_slice = prices[prices.index.year == today.year]
-    ytd_base = ytd_slice.bfill().iloc[0] if len(ytd_slice) > 1 else None
-    ytd = (
-        prices_lv.iloc[-1] / ytd_base - 1
-        if ytd_base is not None
-        else pd.Series(np.nan, index=prices.columns)
-    )
+    # YTD vs the prior year-end close (Dec 2026, D11): per ticker, the last valid
+    # close on or before 31 Dec of the previous year. The base may sit at most
+    # YTD_BASE_MAX_GAP_DAYS calendar days before 31 Dec; a ticker with no close in
+    # that window (e.g. listed after year-end) gets NaN and the cell shows "-".
+    # Was the first close of the current year (bfill within the year slice).
+    # Numerator unchanged: each column's last known close (prices_lv).
+    _ye = pd.Timestamp(year=today.year - 1, month=12, day=31)
+    _pre = prices[prices.index <= _ye]
+    ytd_base = pd.Series(np.nan, index=prices.columns)
+    for _c in prices.columns:
+        _lv = _pre[_c].last_valid_index() if len(_pre) else None
+        if _lv is not None and (_ye - _lv).days <= YTD_BASE_MAX_GAP_DAYS:
+            ytd_base[_c] = _pre[_c].loc[_lv]
+    ytd = prices_lv.iloc[-1] / ytd_base - 1
+
+    # Yields: change in level in basis points for display (ret_* stay as computed).
+    # The panel holds yields /10 (_finish_price_panel), so x YIELD_PANEL_TO_PCT
+    # gives percent and x100 gives bp. Same windows and fills as _ret() / ytd.
+    def _bp(then: pd.Series, now: pd.Series) -> pd.Series:
+        return (now - then) * YIELD_PANEL_TO_PCT * 100.0
+    _nan_s = pd.Series(np.nan, index=prices.columns)
+    chg_bp = {
+        "chg_bp_1d":  _bp(prices.iloc[-2], prices.iloc[-1]) if len(prices) > 1 else _nan_s,
+        "chg_bp_1w":  _bp(prices.iloc[-6], prices_lv.iloc[-1]) if len(prices) > 5 else _nan_s,
+        "chg_bp_1m":  _bp(prices.iloc[-22], prices_lv.iloc[-1]) if len(prices) > 21 else _nan_s,
+        "chg_bp_3m":  _bp(prices.iloc[-64], prices_lv.iloc[-1]) if len(prices) > 63 else _nan_s,
+        "chg_bp_ytd": _bp(ytd_base, prices_lv.iloc[-1]),
+    }
 
     # Displayed returns are the raw adjusted-close returns for every ticker. The old
     # RETURN_SANITY_MAX blanking (BNO/UNG/SLV/GLD/DBC/DBA/COPX) was removed in Dec 2026:
@@ -1239,14 +1282,14 @@ def compute_metrics(prices: pd.DataFrame) -> pd.DataFrame:
     # Vol as of latest date: 5-day realised vol annualised (captures current regime)
     vol_now  = prices_lv.pct_change().tail(6).std() * np.sqrt(252)
 
-    # Vol 1 month ago: 20-day window ending ~21 trading days back
+    # Vol 1 month ago: 21 returns ending 21 trading days back
     vol_1m_ago = (
         ret_chg.iloc[-42:-21].std() * np.sqrt(252)
         if len(ret_chg) >= 42
         else pd.Series(np.nan, index=prices.columns)
     )
 
-    # 20-day annualised vol (short-term, for signal column)
+    # 21-return annualised vol ("Vol 21D"; short-term, for the signal column)
     vol_20d = ret_chg.tail(21).std() * np.sqrt(252)
 
     # 1-year annualised vol + Sharpe
@@ -1318,6 +1361,8 @@ def compute_metrics(prices: pd.DataFrame) -> pd.DataFrame:
             "spark":            spark,
             "market_open":      market_open_today,
             "currency":         FX_CCY_MAP.get(ticker, CURRENCY_MAP.get(sec, "USD")),
+            **{k: (v.get(ticker, np.nan) if ticker in YIELD_TICKERS else np.nan)
+               for k, v in chg_bp.items()},
         })
 
     ord_map = {s: i for i, s in enumerate(SECTION_ORDER)}
@@ -1452,7 +1497,7 @@ def render_report(df: pd.DataFrame, as_of: str, out_dir: str) -> tuple[str, str]
         ("1m",     "1M",      "center"),
         ("3m",     "3M",      "center"),
         ("ytd",    "YTD",     "center"),
-        ("vol",    "Vol 20D", "center"),
+        ("vol",    "Vol 21D", "center"),
         ("dd",     "DD 1Y high",  "center"),
         ("sharpe", "Sharpe",  "center"),
         ("sig",    "Signal",  "center"),
@@ -1473,7 +1518,8 @@ def render_report(df: pd.DataFrame, as_of: str, out_dir: str) -> tuple[str, str]
             s_y      = y - SEC_ROWS
             ax.add_patch(Rectangle((0, s_y), 100, SEC_ROWS, facecolor=CARD, zorder=0))
             ax.text(CX["name"], s_y + SEC_ROWS * 0.5,
-                    SECTION_LABELS.get(row["section"], row["section"]),
+                    SECTION_LABELS.get(row["section"], row["section"])
+                    + (" \u2020" if row["section"] in LEVEL_CHANGE_SECTIONS else ""),
                     fontsize=FS_SECHDR, fontweight="bold", color=ACNT,
                     ha="left", va="center", alpha=0.9)
             y = s_y
@@ -1525,11 +1571,12 @@ def render_report(df: pd.DataFrame, as_of: str, out_dir: str) -> tuple[str, str]
         ret_cols += [("1w", "ret_1w"), ("1m", "ret_1m"), ("3m", "ret_3m"), ("ytd", "ret_ytd")]
         for key, col_key in ret_cols:
             v = row[col_key]
-            ax.text(CX[key], mid, _fmt(v),
+            _pv, _is_bp = _perf_value(row, col_key)   # yields: bp change as text
+            ax.text(CX[key], mid, _bp_text(_pv) if _is_bp else _fmt(v),
                     fontsize=FS_DATA, color=_ret_color(v), ha="center", va="center",
                     family="monospace")
 
-        # Vol 20D (unsigned, grey — informational)
+        # Vol 21D (21 daily returns; unsigned, grey — informational)
         ax.text(CX["vol"], mid, _fmt(row["vol_20d"], signed=False),
                 fontsize=FS_DATA, color=GREY, ha="center", va="center", family="monospace")
 
@@ -1556,7 +1603,8 @@ def render_report(df: pd.DataFrame, as_of: str, out_dir: str) -> tuple[str, str]
     # ── Footer ──
     ax.text(2, FOOT_ROWS * 0.5,
             "Signal: Self-relative to each instrument's own drawdown history (P10/P30 = red/amber) — falls back to RED < -15% / AMBER -15% to -7% / GREEN > -7% only when history is thin (<14mo)   |   "
-            "Vol 20D = annualised 20-day vol   |   Sharpe = 1Y excess return / vol  (rf = 4.5%)",
+            "Vol 21D = annualised vol of the last 21 daily returns   |   Sharpe = 1Y excess return / vol  (rf = 4.5%)   |   "
+            + LEVEL_CHANGE_FOOTNOTE,
             fontsize=FS_FOOT, color=GREY, ha="left", va="center")
     ax.text(98, FOOT_ROWS * 0.5,
             f"Generated {datetime.now().strftime('%Y-%m-%d %H:%M')}   |   CONFIDENTIAL",
@@ -1640,17 +1688,24 @@ def build_email_html(df: pd.DataFrame) -> str:
         if row["section"] != prev_sec:
             prev_sec  = row["section"]
             sec_label = SECTION_LABELS.get(row["section"], row["section"])
+            if row["section"] in LEVEL_CHANGE_SECTIONS:
+                sec_label += " &#8224;"
             rows_html += (
                 f'<tr><td colspan="11" style="background:#f1f3f5;font-size:9px;font-weight:700;'
                 f'letter-spacing:2px;text-transform:uppercase;color:#6b7280;'
                 f'padding:7px 12px;border-top:2px solid #cbd2d9;">{sec_label}</td></tr>'
             )
 
-        c1d,  v1d  = _ec_ret(row["ret_1d"])
-        c1w,  v1w  = _ec_ret(row["ret_1w"])
-        c1m,  v1m  = _ec_ret(row["ret_1m"])
-        c3m,  v3m  = _ec_ret(row["ret_3m"])
-        cytd, vytd = _ec_ret(row["ret_ytd"])
+        def _ecp(col):
+            # Yields: bp change as text, colour from the return as before.
+            v, is_bp = _perf_value(row, col)
+            c, t = _ec_ret(row[col])
+            return (c, _bp_text(v)) if is_bp else (c, t)
+        c1d,  v1d  = _ecp("ret_1d")
+        c1w,  v1w  = _ecp("ret_1w")
+        c1m,  v1m  = _ecp("ret_1m")
+        c3m,  v3m  = _ecp("ret_3m")
+        cytd, vytd = _ecp("ret_ytd")
         cvol, vvol = _ec_vol(row["vol_20d"])
         cdd,  vdd  = _ec_dd(row["max_dd"])
         csh,  vsh  = _ec_sharpe(row["sharpe"])
@@ -1739,7 +1794,7 @@ def build_email_html(df: pd.DataFrame) -> str:
           font-family:monospace;border-right:1px solid #1f2937;">YTD</th>
         <th style="padding:9px 9px;text-align:right;color:#f87171;font-size:8px;
           font-family:monospace;border-left:2px solid #3a1a1a;
-          border-right:1px solid #1f2937;">Vol 20D</th>
+          border-right:1px solid #1f2937;">Vol 21D</th>
         <th style="padding:9px 9px;text-align:right;color:#9ca3af;font-size:8px;
           font-family:monospace;border-right:1px solid #1f2937;">DD 1Y high</th>
         <th style="padding:9px 9px;text-align:right;color:#9ca3af;font-size:8px;
@@ -1757,6 +1812,7 @@ def build_email_html(df: pd.DataFrame) -> str:
     <div style="font-size:9px;color:#9ca3af;font-family:monospace;line-height:1.9;">
       Signal: Self-relative to each instrument's own drawdown history (P10/P30 = red/amber) &mdash; falls back to RED &lt; &minus;15% / AMBER &minus;15% to &minus;7% / GREEN &gt; &minus;7% only when history is thin (&lt;14mo)<br>
       Sharpe = 1Y annualised excess return / vol &nbsp;(rf = 4.5%)<br>
+      {LEVEL_CHANGE_FOOTNOTE.replace(chr(8224), "&#8224;")}<br>
       Prices via Yahoo Finance (15 min delay)
     </div>
     <div style="text-align:right;">
@@ -3637,7 +3693,7 @@ def compute_bk_opportunity_scores(df: pd.DataFrame,
         Bar shows: signal strength (green/amber/red → 100/50/0).
 
       VOL TREND (10%)
-        Binary: 100 if current 20D vol < 1-month-ago vol, else 0.
+        Binary: 100 if current 21D vol < 1-month-ago vol, else 0.
         Rewards instruments where volatility is compressing (de-risking).
         Penalises those with expanding vol (risk is increasing).
         Bar shows: 100 (vol falling) or 0 (vol rising).
@@ -4113,10 +4169,11 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     def _srow(sec, cs=14):
         return f'<tr class="sh"><td colspan="{cs}">{SECTION_LABELS.get(sec,sec)}</td></tr>'
 
-    def _srow_acc(sec, tab_prefix, summary, count, cs=14, first=False):
-        """Accordion-header variant of _srow. Wraps each section in <tbody>."""
+    def _srow_acc(sec, tab_prefix, summary, count, cs=14, first=False, dagger=False):
+        """Accordion-header variant of _srow. Wraps each section in <tbody>.
+        dagger=True appends a dagger (footnote marker) to the group label."""
         key = f"{tab_prefix}_{sec.lower()}"
-        label = SECTION_LABELS.get(sec, sec)
+        label = SECTION_LABELS.get(sec, sec) + (" &#8224;" if dagger else "")
         prefix = '' if first else '</tbody>'
         return (
             f'{prefix}<tbody class="bk-accordion-section">'
@@ -4199,17 +4256,40 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         return f'<td style="padding:4px 8px;">{svg}</td>'
 
     # Per-section summaries for Performance accordion headers
+    # FX: no Best/Worst (pairs are quoted both ways, so a higher number is not
+    # comparable across rows). RATES: Best/Worst picked by ret_1m as before,
+    # shown as the bp change.
     _perf_sum = {}
     for _sec in df["section"].unique():
         _sub = df[df["section"] == _sec].dropna(subset=["ret_1m"])
+        if _sec == "FX":
+            _perf_sum[_sec] = ('<span style="color:#8b949e;">Mixed quote conventions</span>',
+                               int((df["section"] == _sec).sum()))
+            continue
         if _sub.empty:
             _perf_sum[_sec] = ("", len(df[df["section"] == _sec]))
             continue
         _best = _sub.loc[_sub["ret_1m"].idxmax()]
         _worst = _sub.loc[_sub["ret_1m"].idxmin()]
-        _txt = (f'Best: <span style="color:#3fb950;">{_best["name"]} {_best["ret_1m"]*100:+.1f}%</span>'
-                f' &nbsp;|&nbsp; Worst: <span style="color:#f85149;">{_worst["name"]} {_worst["ret_1m"]*100:+.1f}%</span>')
+        def _bw(r):
+            v, is_bp = _perf_value(r, "ret_1m")
+            return _bp_text(v, na="&mdash;") if is_bp else f'{v*100:+.1f}%'
+        _txt = (f'Best: <span style="color:#3fb950;">{_best["name"]} {_bw(_best)}</span>'
+                f' &nbsp;|&nbsp; Worst: <span style="color:#f85149;">{_worst["name"]} {_bw(_worst)}</span>')
         _perf_sum[_sec] = (_txt, int((df["section"] == _sec).sum()))
+
+    def _pc(row, col):
+        """Performance cell: the return, or for yields the bp change (colour band
+        from the return, as before)."""
+        v, is_bp = _perf_value(row, col)
+        if not is_bp:
+            return _rc(v)
+        r = row.get(col, np.nan)
+        if pd.isna(v) or pd.isna(r):
+            return '<td class="num gr">&mdash;</td>'
+        p = r * 100
+        cl = "ps" if p >= 2 else "pl" if p >= 0 else "ng" if p >= -2 else "nr"
+        return f'<td class="num {cl}">{_bp_text(v)}</td>'
 
     _perf_cs = 10  # colspan: Asset,Ticker,CCY,Trend,[1D],1W,1M,3M,YTD,Signal
     pr=""; pv=None; _perf_first=True
@@ -4217,9 +4297,10 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         if row["section"]!=pv:
             pv=row["section"]
             _sum, _cnt = _perf_sum.get(pv, ("", 0))
-            pr += _srow_acc(pv, "perf", _sum, _cnt, cs=_perf_cs, first=_perf_first)
+            pr += _srow_acc(pv, "perf", _sum, _cnt, cs=_perf_cs, first=_perf_first,
+                            dagger=pv in LEVEL_CHANGE_SECTIONS)
             _perf_first=False
-        d1=_rc(row["ret_1d"]) if market_open else ""
+        d1=_pc(row, "ret_1d") if market_open else ""
         ccy = row.get("currency","USD")
         spark_td = _sparkline(row.get("spark",[]))
         _dr_badge = ''
@@ -4231,7 +4312,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         pr+=(f'<tr class="bk-accordion-body"><td class="an">{row["name"]}{_dr_badge}{_disloc_badge}</td><td class="tk">{row["ticker"]}</td>'
              f'<td class="num gr" style="font-size:9px;">{ccy}</td>'
              f'{spark_td}'
-             f'{d1}{_rc(row["ret_1w"])}{_rc(row["ret_1m"])}{_rc(row["ret_3m"])}{_rc(row["ret_ytd"])}'
+             f'{d1}{_pc(row, "ret_1w")}{_pc(row, "ret_1m")}{_pc(row, "ret_3m")}{_pc(row, "ret_ytd")}'
              f'{_sig(row["rag_label"],row["rag_color"])}</tr>')
 
     perf=(f'<div class="tbar"><div><div class="lbl">MARKET TONE</div>'
@@ -4250,6 +4331,11 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
           + f'<div class="tw"><table><thead><tr><th style="text-align:left;">Asset</th><th>Ticker</th><th>CCY</th><th style="min-width:80px;">Trend 20D</th>'
           f'{d1th}<th>1W</th><th>1M</th><th>3M</th><th>YTD</th><th>Signal</th>'
           f'</tr></thead>{pr}</tbody></table></div>'
+          + (
+             f'<div style="margin-top:8px;font-size:9px;color:#8b949e;line-height:1.7;">'
+             f'{LEVEL_CHANGE_FOOTNOTE.replace(chr(8224), "&#8224;")}</div>'
+             if df["section"].isin(LEVEL_CHANGE_SECTIONS).any() else ''
+          )
           + (
              '<div style="margin-top:8px;font-size:9px;color:#8b949e;line-height:1.7;">'
              'BNO is the United States Brent Oil Fund (front-month Brent futures, rolled monthly); '
@@ -4292,7 +4378,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     _risk_sum = {}
     for _sec in df["section"].unique():
         _sub = df[df["section"] == _sec]
-        # vol_20d to match the "Vol 20D" column under this header.
+        # vol_20d to match the "Vol 21D" column under this header.
         _avol = _sub["vol_20d"].mean(skipna=True)
         _add  = _sub["max_dd"].mean(skipna=True)
         _ash  = _sub["sharpe"].mean(skipna=True)
@@ -4331,14 +4417,14 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     risk=(vsumm+
           _acc_controls("risk") +
           f'<div class="tw"><table><thead><tr><th style="text-align:left;">Asset</th><th>Ticker</th>'
-          f'<th>Vol 20D</th><th>Vol 1M Ago</th><th>30D &Delta; Vol</th>'
+          f'<th>Vol 21D</th><th>Vol 1M Ago</th><th>30D &Delta; Vol</th>'
           f'<th title="Drawdown from 1Y high (252-session peak)">DD 1Y high</th><th>Sharpe</th><th>Signal</th></tr></thead>{rr}</tbody></table></div>'
           f'<div style="margin-top:10px;font-size:9px;color:#8b949e;font-family:monospace;line-height:1.8;">'
           f'&#11014;&#11014; Vol rising (&ge;+3pp) &nbsp;&#183;&nbsp; &#11014; +1pp&ndash;+3pp &nbsp;&#183;&nbsp; '
           f'&#8594; stable (&pm;1pp) &nbsp;&#183;&nbsp; &#11015; easing (&le;&minus;1pp) &nbsp;&#183;&nbsp; '
-          f'30D &Delta; Vol = arithmetic difference in pp (Vol&nbsp;20D&nbsp;&minus;&nbsp;Vol&nbsp;1M&nbsp;Ago) &nbsp;&#183;&nbsp; '
+          f'30D &Delta; Vol = arithmetic difference in pp (Vol&nbsp;21D&nbsp;&minus;&nbsp;Vol&nbsp;1M&nbsp;Ago) &nbsp;&#183;&nbsp; '
           f'Sharpe = 1Y excess return / vol (rf=4.5%)<br>'
-          f'Vol 20D = std dev of the last 21 daily returns (trading days) &times; &radic;252 (annualised) &nbsp;&#183;&nbsp; '
+          f'Vol 21D = std dev of the last 21 daily returns (trading days) &times; &radic;252 (annualised) &nbsp;&#183;&nbsp; '
           f'Vol 1M Ago = same calculation on the 21 returns ending 21 trading days earlier &nbsp;&#183;&nbsp; '
           f'20Y Treasury vol &gt; HY Credit vol is expected: duration risk dominates rate-sensitive environments</div>')
 
@@ -5167,7 +5253,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             "EQ_US":"US Eq", "EQ_SECT":"Sector", "EQ_DM":"Dev Mkt",
             "EQ_IDX":"Thematic", "EQ_APAC":"Asia Pac", "EQ_EM":"EM",
             "DEFENCE":"Defence", "FI":"Fixed Inc", "FI_INTL":"FI Intl",
-            "RATES":"Rates", "CMD":"Cmd", "CRYPTO":"Crypto",
+            "RATES":"Rates", "CMD":"Cmd", "CMD_EQ":"Cmd Eq", "CRYPTO":"Crypto",
             "FX":"FX", "VOL":"Vol", "ALT":"Alts",
         }
         _stress_rows = ""
@@ -5824,7 +5910,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     #                     Example: Fixed Income scores high in Stressed; EQ Growth in Calm.
     #   Signal (15%)    — RAG signal mapped to score: GREEN=100, AMBER=50, RED=0 (amber #e3b341)
     #                     Quality gate — prevents recommending deteriorating assets.
-    #   Vol (10%)       — vol trend: 100 if 20D vol < 1M-ago vol, else 0 (cyan #56d4dd)
+    #   Vol (10%)       — vol trend: 100 if 21D vol < 1M-ago vol, else 0 (cyan #56d4dd)
     #                     Rewards compressing volatility (de-risking environment).
     _FACTOR_META = [
         ("mom",        "Mom",      "#58a6ff", "30%"),
@@ -6285,7 +6371,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         f'<div class="lbl" style="margin-bottom:8px;">INSTRUMENTS WITH RISING VOL</div>'
         f'<div style="font-size:32px;font-weight:700;color:#e3b341;font-family:monospace;">{vol_count}</div>'
         f'<div style="font-size:9px;color:#8b949e;margin-top:4px;">of {len(df)} showing elevated vol vs 1M ago</div>'
-        f'<div style="font-size:8px;color:#8b949e;font-family:monospace;margin-top:2px;">Elevated = current 20D vol &gt; vol 1M ago</div>'
+        f'<div style="font-size:8px;color:#8b949e;font-family:monospace;margin-top:2px;">Elevated = current 21D vol &gt; vol 1M ago</div>'
         f'</div>'
         f'</div>'
         # Full backtest in Edge tab
@@ -6871,6 +6957,10 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
         return "14532d", "86efac"
 
     def _fr(v):  return "—" if pd.isna(v) else f"{v*100:+.1f}%"
+    def _frp(r, col):
+        """Return cell text; yields show the bp change."""
+        v, is_bp = _perf_value(r, col)
+        return _bp_text(v, na="—") if is_bp else _fr(v)
     def _fp(v):  return "—" if pd.isna(v) else f"{v*100:.1f}%"
     def _fs(v):  return "—" if pd.isna(v) else f"{v:.2f}"
 
@@ -6976,7 +7066,7 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
         ax.axhline(1, color="#3fb950", linestyle=":", linewidth=0.8, alpha=0.4)
         ax.set_xlim(0, VOL_MAX)
         ax.set_ylim(SHARPE_MIN, ax.get_ylim()[1])
-        ax.set_xlabel("Volatility 20D Annualised (%)", color="#8b949e", fontsize=10)
+        ax.set_xlabel("Volatility 21D Annualised (%)", color="#8b949e", fontsize=10)
         ax.set_ylabel("Sharpe Ratio (1Y)", color="#8b949e", fontsize=10)
         ax.tick_params(colors="#8b949e", labelsize=9)
         for sp in ax.spines.values(): sp.set_edgecolor("#30363d")
@@ -7018,7 +7108,8 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
             sub = df[df["section"] == sec]
             if sub.empty:
                 continue
-            all_specs.append(("hdr", SECTION_LABELS.get(sec, sec)))
+            all_specs.append(("hdr", SECTION_LABELS.get(sec, sec)
+                              + (" \u2020" if sec in LEVEL_CHANGE_SECTIONS else "")))
             for _, row in sub.iterrows():
                 all_specs.append(("data", row))
 
@@ -7105,6 +7196,12 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
                             _set_cell(tbl.cell(ri, ci), text, bg_h=bg, fg_h=fg,
                                       size=11, align=ha)
                 row_top_offset += rh
+
+            # Level-change footnote when a rates / volatility row is on this page
+            if any(rt == "data" and rd.get("section") in LEVEL_CHANGE_SECTIONS
+                   for rt, rd in page_specs):
+                _txbox(sl, LEVEL_CHANGE_FOOTNOTE, 0.18, 7.20, 10.0, 0.22,
+                       size=9, color="8b949e")
 
             # Page indicator
             if total_pages > 1:
@@ -7208,12 +7305,12 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
     ]
     if market_open:
         eq_cols.append(("1D", 1.0, PP_ALIGN.CENTER,
-                        lambda r: (_fr(r["ret_1d"]), *_cc_ret(r["ret_1d"]))))
+                        lambda r: (_frp(r, "ret_1d"), *_cc_ret(r["ret_1d"]))))
     eq_cols += [
-        ("1W",      1.1, PP_ALIGN.CENTER, lambda r: (_fr(r["ret_1w"]),  *_cc_ret(r["ret_1w"]))),
-        ("1M",      1.1, PP_ALIGN.CENTER, lambda r: (_fr(r["ret_1m"]),  *_cc_ret(r["ret_1m"]))),
-        ("3M",      1.1, PP_ALIGN.CENTER, lambda r: (_fr(r["ret_3m"]),  *_cc_ret(r["ret_3m"]))),
-        ("YTD",     1.2, PP_ALIGN.CENTER, lambda r: (_fr(r["ret_ytd"]), *_cc_ret(r["ret_ytd"]))),
+        ("1W",      1.1, PP_ALIGN.CENTER, lambda r: (_frp(r, "ret_1w"), *_cc_ret(r["ret_1w"]))),
+        ("1M",      1.1, PP_ALIGN.CENTER, lambda r: (_frp(r, "ret_1m"), *_cc_ret(r["ret_1m"]))),
+        ("3M",      1.1, PP_ALIGN.CENTER, lambda r: (_frp(r, "ret_3m"), *_cc_ret(r["ret_3m"]))),
+        ("YTD",     1.2, PP_ALIGN.CENTER, lambda r: (_frp(r, "ret_ytd"), *_cc_ret(r["ret_ytd"]))),
         ("Vol (vs 1M)", 1.4, PP_ALIGN.CENTER,
          lambda r: (_vol_chg_str(r["vol_20d"], r["vol_1m_ago"]),
                     *_cc_vol_chg(r["vol_20d"], r["vol_1m_ago"]))),
@@ -7229,7 +7326,7 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
     #  SLIDES — Fixed Income, Commodities & Other (10 rows per slide)
     # ════════════════════════════════════════════════════════════════════════
     FI_TITLE    = "FIXED INCOME, COMMODITIES & OTHER — RETURNS"
-    FI_SUBTITLE = "Fixed Income & Credit · Commodities · Crypto · FX · Volatility  ·  Trend / 1W / 1M / 3M / YTD / Vol / Signal"
+    FI_SUBTITLE = "Fixed Income & Credit · Commodities · Commodity Equities · Crypto · FX · Volatility  ·  Trend / 1W / 1M / 3M / YTD / Vol / Signal"
     slide = prs.slides.add_slide(blank)
     _slide_header(slide, FI_TITLE, FI_SUBTITLE)
     fi_cols = [
@@ -7239,19 +7336,19 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
     ]
     if market_open:
         fi_cols.append(("1D", 1.0, PP_ALIGN.CENTER,
-                        lambda r: (_fr(r["ret_1d"]), *_cc_ret(r["ret_1d"]))))
+                        lambda r: (_frp(r, "ret_1d"), *_cc_ret(r["ret_1d"]))))
     fi_cols += [
-        ("1W",      1.1, PP_ALIGN.CENTER, lambda r: (_fr(r["ret_1w"]),  *_cc_ret(r["ret_1w"]))),
-        ("1M",      1.1, PP_ALIGN.CENTER, lambda r: (_fr(r["ret_1m"]),  *_cc_ret(r["ret_1m"]))),
-        ("3M",      1.1, PP_ALIGN.CENTER, lambda r: (_fr(r["ret_3m"]),  *_cc_ret(r["ret_3m"]))),
-        ("YTD",     1.2, PP_ALIGN.CENTER, lambda r: (_fr(r["ret_ytd"]), *_cc_ret(r["ret_ytd"]))),
+        ("1W",      1.1, PP_ALIGN.CENTER, lambda r: (_frp(r, "ret_1w"), *_cc_ret(r["ret_1w"]))),
+        ("1M",      1.1, PP_ALIGN.CENTER, lambda r: (_frp(r, "ret_1m"), *_cc_ret(r["ret_1m"]))),
+        ("3M",      1.1, PP_ALIGN.CENTER, lambda r: (_frp(r, "ret_3m"), *_cc_ret(r["ret_3m"]))),
+        ("YTD",     1.2, PP_ALIGN.CENTER, lambda r: (_frp(r, "ret_ytd"), *_cc_ret(r["ret_ytd"]))),
         ("Vol (vs 1M)", 1.4, PP_ALIGN.CENTER,
          lambda r: (_vol_chg_str(r["vol_20d"], r["vol_1m_ago"]),
                     *_cc_vol_chg(r["vol_20d"], r["vol_1m_ago"]))),
         ("Signal",  1.3, PP_ALIGN.CENTER,
          lambda r: (r["rag_label"].strip(), *_cc_rag(r["rag_label"]))),
     ]
-    _add_grouped_table(slide, ["FI", "CMD", "CRYPTO", "FX", "VOL"],
+    _add_grouped_table(slide, ["FI", "CMD", "CMD_EQ", "CRYPTO", "FX", "VOL"],
                        fi_cols, spark_col_idx=2,
                        slide_title=FI_TITLE, slide_subtitle=FI_SUBTITLE,
                        rows_per_slide=10)
@@ -7261,7 +7358,7 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
     # ════════════════════════════════════════════════════════════════════════
     slide = prs.slides.add_slide(blank)
     _slide_header(slide, "RISK SNAPSHOT — ALL INSTRUMENTS",
-                  "Volatility (20D ann.) vs Sharpe Ratio (1Y)  ·  "
+                  "Volatility (21D ann.) vs Sharpe Ratio (1Y)  ·  "
                   "Bubble size = drawdown from 1Y high  ·  Colour = Signal")
     buf = _risk_scatter_img()
     if buf:

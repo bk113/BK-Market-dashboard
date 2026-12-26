@@ -64,6 +64,17 @@ Last updated: 2026-12-26
   and market tone unchanged.
 
 ## Open
+- Branch `fix/performance-display` (local commit, NOT pushed; awaiting review), display only. Same cache
+  (main 514982c), before -> after: YTD from the prior 31 Dec close (SPY +9.55 -> +9.76, QQQ +11.62 -> +11.40,
+  BTC-USD -45.31 -> -43.79, GLD -16.53 -> -16.12, BNO +108.18 -> +107.66, EURUSD=X -9.16 -> -9.13, JPY=X +3.24
+  -> +3.45, URA -33.33 -> -28.13; all 115 YTD cells move, 1D/1W/1M/3M byte-identical); yields in bp
+  (^TNX YTD +86.5 bp from 4.163, ^IRX +78.3 bp from 3.547) with a dagger footnote on RATES and VOL; COPX/URA/
+  LIT/VALE in a new "COMMODITY EQUITIES" group (CMD 16 -> 12 + CMD_EQ 4, 115 rows); FX names carry the quote
+  direction and the FX header shows "Mixed quote conventions"; "Vol 20D" -> "Vol 21D". Signals 15/43/57,
+  Fragility (68.8, 44 scored), regime, Opportunity, backtest, F&G, RAS and tone identical before/after.
+  market_pulse.json: FX names and moves[].asset_class CMD_EQ for the four change; breadth unchanged.
+  Brief's BTC/EUR/JPY figures (-44.25/-8.81/+3.23) and 15/44/56 used the calendar panel's latest print
+  (BTC 26 Dec, FX 25 Dec); the dashboard numerator is the 24 Dec session (unchanged, as asked).
 - Branch `fix/backtest-session-labels` (local commit, NOT pushed; awaiting review): Edge backtest on the
   full session-label history (27 Apr 2009 - 24 Dec 2026, 4,445 sessions): BK +405.7% / CAGR 9.6 / vol 9.7
   / Sharpe 0.53 / max DD -20.6; SPY +1,080.6 / 15.0 / 17.2 / 0.61 / -33.7; 60/40 +470.3 / 10.4 / 10.4 /
@@ -90,8 +101,7 @@ Last updated: 2026-12-26
 - (c) tools/fragility_migration/ticker_mapping.json keeps the old bkiq_name values; canonical names
   (panel/bounds keys) still say "EQ | BAE Aerospace & Defence", "FI | US IG Credit (Intl)",
   "EQ | FTSE 100 (UK)"; IGIB sits in section FI_INTL.
-- (d) YTD base is the first close of the year (compute_metrics ytd_slice), not the prior year-end
-  close: BNO +108.18% vs +107.66% from 31 Dec 2025.
+- (d) Done on `fix/performance-display`: YTD base is the prior year-end close (BNO +107.66%).
 
 ## Audit 2 (25 Dec)
 Read-only, on main 4133b4a's code (bk line numbers are main's) and the 2026-12-24 cache. No code change.
@@ -156,6 +166,25 @@ Read-only, on main 4133b4a's code (bk line numbers are main's) and the 2026-12-2
    Tue-Sat. Actual scheduled starts 17-25 Dec: 01:22-03:33 UTC (09:22-11:33 SGT), 3-5 h late (GitHub
    queue), plus manual runs to 04:33 UTC. "Before market open" holds for the US, not for Asia (SGX
    opens 09:00 SGT).
+
+## Performance-display follow-ups (found on fix/performance-display, not fixed)
+- Yield unit: the cache holds yields in percent (^TNX 5.028), but `_finish_price_panel()` still divides
+  YIELD_TICKERS by 10, so every price panel holds percent/10 (0.5028). bp display multiplies back
+  (YIELD_PANEL_TO_PCT); `export_market_pulse()` does the same. ret_* (% change of the yield) is unaffected.
+- Dagger footnote text is applied to the whole VOL group, but VXX and VIXY are ETN/ETF prices (their
+  1D..YTD are price returns); only ^VIX is an index level, and it shows a % change, not points.
+- BNDX -2.16% / BNDW -1.43% on 17 Dec 2026 (AGG -0.40%), step persists, earlier closes still raw: looks
+  like an unadjusted December distribution, not a split, stale print or currency move. Next weekly full
+  refresh (Mon) should re-base it; verify. 252-session vol: BNDX 4.43%, BNDW 4.03%, AGG 4.28%.
+- pptx: RATES, FI_INTL, EQ_IDX, EQ_APAC and ALT are on no pptx table slide; the YTD bar chart includes
+  yields (% change of the yield) and every other row; the cover says "10 Asset Classes".
+- PNG/PDF report truncates names at 32 characters: "US Dollar Index (higher = USD stronger)" is cut.
+- ticker_mapping.json bkiq_name differs from UNIVERSE for 24 tickers (17 before this branch; 11 FX now
+  carry the quote direction); SOXX and SMIN are not in the mapping; yields have no bkiq_name. Not shown.
+- `_build_rsr()` (relative-strength rankings by section) is defined but never called.
+- Rates Best/Worst on the Performance header are still picked by % change of the yield, shown in bp, so
+  "Best" may not be the largest bp move.
+- BCI and PDBC (commodity index funds) stay in LISTED ALTERNATIVES.
 
 ## Known issues
 - Regime follow-ups (not fixed): HMM and GMM still use the calendar panel (holiday rows); the

@@ -60,7 +60,7 @@ _DATA_DIR  = _REPO_ROOT / "data"
 @dataclass(frozen=True)
 class InstrumentMeta:
     ticker:               str
-    section:              str            # EQ_US / FI / CMD / ...
+    section:              str            # EQ_US / FI / CMD / CMD_EQ / ...
     display_name:         str            # shown in UI
     bucket:               str            # regime-fit allocation bucket
     currency:             str            # display currency
@@ -187,16 +187,16 @@ _REGISTRY_ROWS: list[tuple] = [
     # ── CMD — commodities (several have known unadjusted-action issues) ───────
     ("CMD", "DBA",       "Agriculture",             "Real Assets",  "USD", "CMD | Agriculture Broad",      "CMD", True,  True,  True,  True,  True,  False, None,    True,  (0.75, 0.30, 0.50)),
     ("CMD", "DBC",       "Broad Commodities",       "Real Assets",  "USD", "CMD | Broad Commodities",      "CMD", True,  True,  True,  True,  True,  False, None,    True,  (0.75, 0.30, 0.50)),
-    ("CMD", "COPX",      "Copper Miners",           "Real Assets",  "USD", "CMD | Copper Miners",          "CMD", True,  True,  True,  True,  True,  False, None,    True,  (1.00, 0.50, 0.75)),
+    ("CMD_EQ", "COPX",      "Copper Miners",           "Real Assets",  "USD", "CMD | Copper Miners",          "CMD", True,  True,  True,  True,  True,  False, None,    True,  (1.00, 0.50, 0.75)),
     ("CMD", "GLD",       "Gold",                    "Real Assets",  "USD", "CMD | Gold",                   "CMD", True,  True,  True,  True,  True,  False, None,    True,  (0.75, 0.30, 0.50)),
     ("CMD", "UNG",       "Natural Gas",             "Real Assets",  "USD", "CMD | Natural Gas",            "CMD", True,  True,  True,  True,  True,  False, None,    True,  (1.00, 0.50, 0.75)),
     ("CMD", "SLV",       "Silver",                  "Real Assets",  "USD", "CMD | Silver",                 "CMD", True,  True,  True,  True,  True,  False, None,    True,  (1.00, 0.40, 0.60)),
     ("CMD", "BNO",       "Brent Oil (BNO)",     "Real Assets",  "USD", "CMD | Brent Oil",              "CMD", True,  True,  True,  True,  True,  False, None,    True,  (0.50, 0.30, 0.40)),
     ("CMD", "PPLT",      "Platinum",                "Real Assets",  "USD", "CMD | Platinum",               "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
-    ("CMD", "URA",       "Uranium (equities)",                 "Alts",         "USD", "CMD | Uranium",                "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
+    ("CMD_EQ", "URA",       "Uranium (equities)",                 "Alts",         "USD", "CMD | Uranium",                "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
     ("CMD", "WEAT",      "Wheat",                   "Real Assets",  "USD", "CMD | Wheat",                  "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
-    ("CMD", "LIT",       "Lithium & Battery (equities)",                 "Alts",         "USD", "CMD | Lithium",                "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
-    ("CMD", "VALE",      "Iron Ore (VALE)",         "Real Assets",  "USD", "CMD | Iron Ore (VALE)",        "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
+    ("CMD_EQ", "LIT",       "Lithium & Battery (equities)",                 "Alts",         "USD", "CMD | Lithium",                "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
+    ("CMD_EQ", "VALE",      "Iron Ore (VALE)",         "Real Assets",  "USD", "CMD | Iron Ore (VALE)",        "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
     ("CMD", "CORN",      "Corn",                    "Real Assets",  "USD", "CMD | Corn",                   "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
     ("CMD", "SOYB",      "Soybeans",                "Real Assets",  "USD", "CMD | Soybeans",               "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
     ("CMD", "PALL",      "Palladium",               "Real Assets",  "USD", "CMD | Palladium",              "CMD", True,  True,  True,  True,  True,  False, None,    True,  None),
@@ -208,17 +208,17 @@ _REGISTRY_ROWS: list[tuple] = [
     ("CRYPTO", "SOL-USD","Solana",                  "Alts",         "USD", "CRYPTO | Solana",              "CRYPTO", True, True, True, True,  True,  False, None,   True,  None),
 
     # ── FX ───────────────────────────────────────────────────────────────────
-    ("FX", "AUDUSD=X",   "AUD/USD",                 "Alts",         "AUD", "FX | AUD/USD",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
-    ("FX", "EURUSD=X",   "EUR/USD",                 "Alts",         "EUR", "FX | EUR/USD",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
-    ("FX", "GBPUSD=X",   "GBP/USD",                 "Alts",         "GBP", "FX | GBP/USD",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
-    ("FX", "DX-Y.NYB",   "US Dollar Index",         "Cash",         "USD", "FX | USD Index (DXY)",         "FX",  True,  True,  False, True,  True,  False, None,    False, None),
-    ("FX", "CHF=X",      "USD/CHF",                 "Cash",         "CHF", "FX | USD/CHF",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
-    ("FX", "JPY=X",      "USD/JPY",                 "Cash",         "JPY", "FX | USD/JPY",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
-    ("FX", "SGD=X",      "USD/SGD",                 "Alts",         "SGD", "FX | USD/SGD",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
-    ("FX", "CAD=X",      "USD/CAD",         "Real Assets",  "CAD", "FX | Canadian Dollar",         "FX",  True,  True,  False, True,  True,  False, None,    False, None),
-    ("FX", "MXN=X",      "USD/MXN",            "Alts",         "MXN", "FX | Mexican Peso",            "FX",  True,  True,  False, True,  True,  False, None,    False, None),
-    ("FX", "KRW=X",      "USD/KRW",              "Alts",         "KRW", "FX | Korean Won",              "FX",  True,  True,  False, True,  True,  False, None,    False, None),
-    ("FX", "BRL=X",      "USD/BRL",          "Alts",         "BRL", "FX | Brazilian Real",          "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "AUDUSD=X",   "AUD/USD (USD per AUD)",   "Alts",         "AUD", "FX | AUD/USD",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "EURUSD=X",   "EUR/USD (USD per EUR)",   "Alts",         "EUR", "FX | EUR/USD",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "GBPUSD=X",   "GBP/USD (USD per GBP)",   "Alts",         "GBP", "FX | GBP/USD",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "DX-Y.NYB",   "US Dollar Index (higher = USD stronger)", "Cash",         "USD", "FX | USD Index (DXY)",         "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "CHF=X",      "USD/CHF (CHF per USD)",   "Cash",         "CHF", "FX | USD/CHF",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "JPY=X",      "USD/JPY (JPY per USD)",   "Cash",         "JPY", "FX | USD/JPY",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "SGD=X",      "USD/SGD (SGD per USD)",   "Alts",         "SGD", "FX | USD/SGD",                 "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "CAD=X",      "USD/CAD (CAD per USD)",   "Real Assets",  "CAD", "FX | Canadian Dollar",         "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "MXN=X",      "USD/MXN (MXN per USD)",   "Alts",         "MXN", "FX | Mexican Peso",            "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "KRW=X",      "USD/KRW (KRW per USD)",   "Alts",         "KRW", "FX | Korean Won",              "FX",  True,  True,  False, True,  True,  False, None,    False, None),
+    ("FX", "BRL=X",      "USD/BRL (BRL per USD)",   "Alts",         "BRL", "FX | Brazilian Real",          "FX",  True,  True,  False, True,  True,  False, None,    False, None),
 
     # ── VOL — volatility instruments ─────────────────────────────────────────
     # ^VIX3M is hidden (DISPLAY_EXCLUSIONS) but kept in registry for completeness
@@ -305,7 +305,7 @@ UNIVERSE: list[tuple[str, str, str, str]] = [
 
 # Section ordering and labels (unchanged — not instrument-level data)
 SECTION_ORDER = ["EQ_US", "EQ_SECT", "EQ_DM", "EQ_IDX", "EQ_APAC", "EQ_EM", "DEFENCE",
-                 "FI", "FI_INTL", "RATES", "CMD", "CRYPTO", "FX", "VOL", "ALT"]
+                 "FI", "FI_INTL", "RATES", "CMD", "CMD_EQ", "CRYPTO", "FX", "VOL", "ALT"]
 SECTION_LABELS = {
     "EQ_US":   "EQUITIES — US BROAD",
     "EQ_SECT": "EQUITIES — US SECTORS",
@@ -318,6 +318,7 @@ SECTION_LABELS = {
     "FI_INTL": "FIXED INCOME — INTERNATIONAL",
     "RATES":   "SOVEREIGN RATES",
     "CMD":     "COMMODITIES",
+    "CMD_EQ":  "COMMODITY EQUITIES",
     "CRYPTO":  "CRYPTO",
     "FX":      "FX",
     "VOL":     "VOLATILITY",
