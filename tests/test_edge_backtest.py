@@ -4,7 +4,9 @@ Run: python -m unittest tests.test_edge_backtest -v
 """
 import inspect
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -36,6 +38,16 @@ def _labels(start, end):
 
 
 class EdgeBacktestTests(unittest.TestCase):
+    def setUp(self):
+        # temp data folder: no data/deep_history/ is spliced into the synthetic prices
+        self.tmp = tempfile.mkdtemp()
+        self._saved = bk.CACHE_FILE
+        bk.CACHE_FILE = os.path.join(self.tmp, "prices_cache.csv")
+
+    def tearDown(self):
+        bk.CACHE_FILE = self._saved
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
     def test_uses_only_trading_sessions(self):
         idx = _sessions("2024-01-02", 300)
         px = _prices(idx)
@@ -61,12 +73,16 @@ class EdgeBacktestTests(unittest.TestCase):
         self.assertEqual(bt["warmup_sessions"], 120)
         self.assertNotIn(None, [pt["regime"] for pt in bt["timeline"]])
 
-    def test_window_capped_at_backtest_sessions(self):
+    def test_last5y_window_is_backtest_sessions(self):
+        # Since fix/backtest-session-labels the headline stats cover the full history;
+        # the last BACKTEST_SESSIONS sessions are windows["last5y"].
         idx = _sessions("2018-01-02", bk.BACKTEST_SESSIONS + 300)
         bt = bk.compute_backtest(_prices(idx), _labels("2017-01-01", idx[-1]))
-        self.assertEqual(bt["n_sessions"], bk.BACKTEST_SESSIONS)
-        self.assertEqual(pd.Timestamp(bt["end"]), idx[-1])
-        self.assertEqual(pd.Timestamp(bt["start"]), idx[-bk.BACKTEST_SESSIONS])
+        w5 = bt["windows"]["last5y"]
+        self.assertEqual(w5["n_sessions"], bk.BACKTEST_SESSIONS)
+        self.assertEqual(pd.Timestamp(w5["end"]), idx[-1])
+        self.assertEqual(pd.Timestamp(w5["start"]), idx[-bk.BACKTEST_SESSIONS])
+        self.assertEqual(bt["n_sessions"], len(idx) - 1)        # first session has no prior-session label
         months = pd.Series(bt["daily_bk"].index.to_period("M"))
         self.assertEqual(bt["n_rebalances"], int((months != months.shift()).sum()) - 1)
 
