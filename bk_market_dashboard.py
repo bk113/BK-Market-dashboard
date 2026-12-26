@@ -342,10 +342,13 @@ YTD_BASE_MAX_GAP_DAYS = 7
 # Displayed 1D/1W/1M/3M/YTD for yields: change in level in basis points.
 BP_COLUMNS = {"ret_1d": "chg_bp_1d", "ret_1w": "chg_bp_1w", "ret_1m": "chg_bp_1m",
               "ret_3m": "chg_bp_3m", "ret_ytd": "chg_bp_ytd"}
-# Groups whose 1D..YTD figures are changes in an index level, not price returns.
-LEVEL_CHANGE_SECTIONS = ("RATES", "VOL")
-LEVEL_CHANGE_FOOTNOTE = ("\u2020 Change in level (basis points for yields, index points percent "
-                         "for volatility indices), not a price return.")
+# Rows whose 1D..YTD figures are changes in an index or yield level, not price
+# returns: the yields and the VOL-section ^ indices (^VIX). VXX/VIXY are traded
+# securities and are not marked.
+LEVEL_CHANGE_TICKERS = frozenset(t for s, t, _n, _b in UNIVERSE
+                                 if t in YIELD_TICKERS or (s == "VOL" and t.startswith("^")))
+LEVEL_CHANGE_FOOTNOTE = ("\u2020 Change in an index or yield level, not the price return of a traded "
+                         "security (yields in basis points; volatility indices in percent).")
 
 
 def _bp_text(v, na: str = "-") -> str:
@@ -1518,8 +1521,7 @@ def render_report(df: pd.DataFrame, as_of: str, out_dir: str) -> tuple[str, str]
             s_y      = y - SEC_ROWS
             ax.add_patch(Rectangle((0, s_y), 100, SEC_ROWS, facecolor=CARD, zorder=0))
             ax.text(CX["name"], s_y + SEC_ROWS * 0.5,
-                    SECTION_LABELS.get(row["section"], row["section"])
-                    + (" \u2020" if row["section"] in LEVEL_CHANGE_SECTIONS else ""),
+                    SECTION_LABELS.get(row["section"], row["section"]),
                     fontsize=FS_SECHDR, fontweight="bold", color=ACNT,
                     ha="left", va="center", alpha=0.9)
             y = s_y
@@ -1530,7 +1532,8 @@ def render_report(df: pd.DataFrame, as_of: str, out_dir: str) -> tuple[str, str]
         mid = r_y + DATA_ROWS * 0.5
 
         # Name + ticker
-        ax.text(CX["name"],   mid, row["name"][:32],
+        ax.text(CX["name"],   mid, row["name"][:32]
+                + (" \u2020" if row["ticker"] in LEVEL_CHANGE_TICKERS else ""),
                 fontsize=FS_NAME, color=WHITE, ha="left", va="center")
         ax.text(CX["ticker"], mid, row["ticker"],
                 fontsize=FS_TICKER, color=GREY, ha="center", va="center", family="monospace")
@@ -1688,8 +1691,6 @@ def build_email_html(df: pd.DataFrame) -> str:
         if row["section"] != prev_sec:
             prev_sec  = row["section"]
             sec_label = SECTION_LABELS.get(row["section"], row["section"])
-            if row["section"] in LEVEL_CHANGE_SECTIONS:
-                sec_label += " &#8224;"
             rows_html += (
                 f'<tr><td colspan="11" style="background:#f1f3f5;font-size:9px;font-weight:700;'
                 f'letter-spacing:2px;text-transform:uppercase;color:#6b7280;'
@@ -1715,7 +1716,8 @@ def build_email_html(df: pd.DataFrame) -> str:
         rows_html += (
             f'<tr style="border-bottom:1px solid #e2e6ea;">'
             f'<td style="padding:7px 9px;font-size:11px;color:#111827;'
-            f'border-right:1px solid #e2e6ea;white-space:nowrap;">{row["name"]}</td>'
+            f'border-right:1px solid #e2e6ea;white-space:nowrap;">{row["name"]}'
+            f'{" &#8224;" if row["ticker"] in LEVEL_CHANGE_TICKERS else ""}</td>'
             f'<td style="padding:7px 9px;font-family:monospace;font-size:11px;font-weight:700;'
             f'color:#374151;border-right:1px solid #e2e6ea;">{row["ticker"]}</td>'
             f'{_td(c1d,v1d)}{_td(c1w,v1w)}{_td(c1m,v1m)}{_td(c3m,v3m)}{_td(cytd,vytd)}'
@@ -4169,11 +4171,10 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     def _srow(sec, cs=14):
         return f'<tr class="sh"><td colspan="{cs}">{SECTION_LABELS.get(sec,sec)}</td></tr>'
 
-    def _srow_acc(sec, tab_prefix, summary, count, cs=14, first=False, dagger=False):
-        """Accordion-header variant of _srow. Wraps each section in <tbody>.
-        dagger=True appends a dagger (footnote marker) to the group label."""
+    def _srow_acc(sec, tab_prefix, summary, count, cs=14, first=False):
+        """Accordion-header variant of _srow. Wraps each section in <tbody>."""
         key = f"{tab_prefix}_{sec.lower()}"
-        label = SECTION_LABELS.get(sec, sec) + (" &#8224;" if dagger else "")
+        label = SECTION_LABELS.get(sec, sec)
         prefix = '' if first else '</tbody>'
         return (
             f'{prefix}<tbody class="bk-accordion-section">'
@@ -4257,8 +4258,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
 
     # Per-section summaries for Performance accordion headers
     # FX: no Best/Worst (pairs are quoted both ways, so a higher number is not
-    # comparable across rows). RATES: Best/Worst picked by ret_1m as before,
-    # shown as the bp change.
+    # comparable across rows). RATES: Best/Worst picked by the 1M bp change
+    # (chg_bp_1m) and shown in bp.
     _perf_sum = {}
     for _sec in df["section"].unique():
         _sub = df[df["section"] == _sec].dropna(subset=["ret_1m"])
@@ -4269,8 +4270,15 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         if _sub.empty:
             _perf_sum[_sec] = ("", len(df[df["section"] == _sec]))
             continue
-        _best = _sub.loc[_sub["ret_1m"].idxmax()]
-        _worst = _sub.loc[_sub["ret_1m"].idxmin()]
+        _rank_col = "ret_1m"
+        if _sec == "RATES":
+            _rank_col = "chg_bp_1m"
+            _sub = _sub.dropna(subset=[_rank_col])
+            if _sub.empty:
+                _perf_sum[_sec] = ("", int((df["section"] == _sec).sum()))
+                continue
+        _best = _sub.loc[_sub[_rank_col].idxmax()]
+        _worst = _sub.loc[_sub[_rank_col].idxmin()]
         def _bw(r):
             v, is_bp = _perf_value(r, "ret_1m")
             return _bp_text(v, na="&mdash;") if is_bp else f'{v*100:+.1f}%'
@@ -4297,8 +4305,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         if row["section"]!=pv:
             pv=row["section"]
             _sum, _cnt = _perf_sum.get(pv, ("", 0))
-            pr += _srow_acc(pv, "perf", _sum, _cnt, cs=_perf_cs, first=_perf_first,
-                            dagger=pv in LEVEL_CHANGE_SECTIONS)
+            pr += _srow_acc(pv, "perf", _sum, _cnt, cs=_perf_cs, first=_perf_first)
             _perf_first=False
         d1=_pc(row, "ret_1d") if market_open else ""
         ccy = row.get("currency","USD")
@@ -4309,7 +4316,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
                          'style="color:#e3b341;font-size:9px;font-weight:700;">&#9888; VOL DISLOCATION</span>'
                          if row.get("ticker") == "BNO" and not pd.isna(row.get("vol_now", float("nan")))
                          and row.get("vol_now", 0) > 0.50 else '')
-        pr+=(f'<tr class="bk-accordion-body"><td class="an">{row["name"]}{_dr_badge}{_disloc_badge}</td><td class="tk">{row["ticker"]}</td>'
+        _dg = ' &#8224;' if row["ticker"] in LEVEL_CHANGE_TICKERS else ''
+        pr+=(f'<tr class="bk-accordion-body"><td class="an">{row["name"]}{_dg}{_dr_badge}{_disloc_badge}</td><td class="tk">{row["ticker"]}</td>'
              f'<td class="num gr" style="font-size:9px;">{ccy}</td>'
              f'{spark_td}'
              f'{d1}{_pc(row, "ret_1w")}{_pc(row, "ret_1m")}{_pc(row, "ret_3m")}{_pc(row, "ret_ytd")}'
@@ -4334,7 +4342,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
           + (
              f'<div style="margin-top:8px;font-size:9px;color:#8b949e;line-height:1.7;">'
              f'{LEVEL_CHANGE_FOOTNOTE.replace(chr(8224), "&#8224;")}</div>'
-             if df["section"].isin(LEVEL_CHANGE_SECTIONS).any() else ''
+             if df["ticker"].isin(LEVEL_CHANGE_TICKERS).any() else ''
           )
           + (
              '<div style="margin-top:8px;font-size:9px;color:#8b949e;line-height:1.7;">'
@@ -7108,8 +7116,7 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
             sub = df[df["section"] == sec]
             if sub.empty:
                 continue
-            all_specs.append(("hdr", SECTION_LABELS.get(sec, sec)
-                              + (" \u2020" if sec in LEVEL_CHANGE_SECTIONS else "")))
+            all_specs.append(("hdr", SECTION_LABELS.get(sec, sec)))
             for _, row in sub.iterrows():
                 all_specs.append(("data", row))
 
@@ -7197,8 +7204,8 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
                                       size=11, align=ha)
                 row_top_offset += rh
 
-            # Level-change footnote when a rates / volatility row is on this page
-            if any(rt == "data" and rd.get("section") in LEVEL_CHANGE_SECTIONS
+            # Level-change footnote when a yield / volatility-index row is on this page
+            if any(rt == "data" and rd.get("ticker") in LEVEL_CHANGE_TICKERS
                    for rt, rd in page_specs):
                 _txbox(sl, LEVEL_CHANGE_FOOTNOTE, 0.18, 7.20, 10.0, 0.22,
                        size=9, color="8b949e")
@@ -7299,7 +7306,8 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
     slide = prs.slides.add_slide(blank)
     _slide_header(slide, EQ_TITLE, EQ_SUBTITLE)
     eq_cols = [
-        ("Asset",   3.2, PP_ALIGN.LEFT,   lambda r: (r["name"],   "0d1117", "e6edf3")),
+        ("Asset",   3.2, PP_ALIGN.LEFT,   lambda r: (r["name"] + (" \u2020" if r["ticker"] in LEVEL_CHANGE_TICKERS else ""),
+                                                     "0d1117", "e6edf3")),
         ("Ticker",  0.9, PP_ALIGN.CENTER, lambda r: (r["ticker"], "161b22", "8b949e")),
         ("Trend",   1.4, PP_ALIGN.CENTER, lambda r: ("",          "0d1117", "0d1117")),
     ]
@@ -7330,7 +7338,8 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
     slide = prs.slides.add_slide(blank)
     _slide_header(slide, FI_TITLE, FI_SUBTITLE)
     fi_cols = [
-        ("Asset",   3.2, PP_ALIGN.LEFT,   lambda r: (r["name"],   "0d1117", "e6edf3")),
+        ("Asset",   3.2, PP_ALIGN.LEFT,   lambda r: (r["name"] + (" \u2020" if r["ticker"] in LEVEL_CHANGE_TICKERS else ""),
+                                                     "0d1117", "e6edf3")),
         ("Ticker",  0.9, PP_ALIGN.CENTER, lambda r: (r["ticker"], "161b22", "8b949e")),
         ("Trend",   1.4, PP_ALIGN.CENTER, lambda r: ("",          "0d1117", "0d1117")),
     ]

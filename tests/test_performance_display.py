@@ -1,5 +1,5 @@
 """Performance display (fix/performance-display): YTD from the prior year-end close,
-yields in basis points, the rates/volatility dagger, commodity equities group,
+yields in basis points, the yield / volatility-index dagger, commodity equities group,
 FX quote labels, "Vol 21D" label. Synthetic fixtures only; no network.
 
 Run: python -m unittest tests.test_performance_display -v
@@ -176,12 +176,37 @@ class RenderedTabsTests(unittest.TestCase):
         for t in ("URA", "LIT", "COPX", "VALE"):
             self.assertTrue(bk.is_rankable(t))
 
-    def test_dagger_on_rates_and_vol(self):
-        self.assertIn("SOVEREIGN RATES &#8224;", self._header("perf", "RATES"))
-        self.assertIn("VOLATILITY &#8224;", self._header("perf", "VOL"))
-        self.assertNotIn("&#8224;", self._header("perf", "CMD"))
+    def _perf_name(self, ticker):
+        a = self.html.index("bkSetAllAccordions('open','perf')")
+        m = re.search(r'<td class="an">([^<]*(?:&#8224;)?)[^<]*(?:<span[^>]*>.*?</span>)*</td><td class="tk">'
+                      + re.escape(ticker) + '</td>', self.html[a:])
+        self.assertIsNotNone(m, ticker)
+        return m.group(1)
+
+    def test_dagger_on_yield_and_vol_index_rows_only(self):
+        self.assertEqual(bk.LEVEL_CHANGE_TICKERS, frozenset({"^TNX", "^IRX", "^FVX", "^TYX", "^VIX", "^VIX3M"}))
+        for t in ("^TNX", "^IRX", "^FVX", "^TYX", "^VIX"):
+            self.assertIn("&#8224;", self._perf_name(t), t)
+        for t in ("VXX", "VIXY", "SPY", "GLD"):
+            self.assertNotIn("&#8224;", self._perf_name(t), t)
+        for sec in ("RATES", "VOL", "CMD"):
+            self.assertNotIn("&#8224;", self._header("perf", sec), sec)
+        self.assertEqual(bk.LEVEL_CHANGE_FOOTNOTE,
+                         "\u2020 Change in an index or yield level, not the price return of a traded "
+                         "security (yields in basis points; volatility indices in percent).")
         self.assertIn(bk.LEVEL_CHANGE_FOOTNOTE.replace("\u2020", "&#8224;"), self.html)
         self.assertIn(" bp</td>", self.html)
+        email = bk.build_email_html(self.df)
+        self.assertRegex(email, r"VIX Index &#8224;</td>")
+        self.assertNotRegex(email, r"VIX Futures ETN &#8224;")
+
+    def test_rates_best_worst_by_bp(self):
+        r = self.df[self.df["section"] == "RATES"]
+        best = r.loc[r["chg_bp_1m"].idxmax()]
+        worst = r.loc[r["chg_bp_1m"].idxmin()]
+        hdr = self._header("perf", "RATES")
+        self.assertIn(f'{best["name"]} {bk._bp_text(best["chg_bp_1m"])}', hdr)
+        self.assertIn(f'{worst["name"]} {bk._bp_text(worst["chg_bp_1m"])}', hdr)
 
     def test_fx_labels_and_no_best_worst(self):
         names = dict(zip(self.df["ticker"], self.df["name"]))
