@@ -50,7 +50,7 @@ class LabelsAccuracyTests(unittest.TestCase):
     def test_l1_drawdown_label(self):
         h = self.html
         self.assertIn(">DD 1Y high</th>", h)
-        self.assertIn("Avg DD 1Y high:", h)
+        self.assertIn("Median DD 1Y high:", h)   # medians since fix/risk-rules
         # "Max DD" survives only inside the Edge backtest block (a true maximum over the path)
         a, b = h.index("REGIME ALLOCATION BACKTEST"), h.index("BACKTEST METHODOLOGY")
         outside = h[:a].count("Max DD") + h[b:].count("Max DD")
