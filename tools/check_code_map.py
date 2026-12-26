@@ -18,8 +18,10 @@ What is checked (everything outside §12, the update log, and outside fenced cod
 The file a reference points into comes from an explicit "<file>.py" next to it, else the section
 (§9.x, §13 = scripts/fetch_ai_pulse.py, §14 = market_freshness.py, otherwise
 bk_market_dashboard.py), else any module that defines the name.  A reference is stale when the
-cited line is more than TOLERANCE (40) lines from the real one; a "Defined at" line is stale when
-it is off by even one line (DEF_TOLERANCE = 0).  Bare numbers with no anchor are not
+cited line is more than TOLERANCE (40) lines from the real one; a "Defined at" line, and an inline
+`name()` / identifier reference that resolves to a def or assignment (outside "Called from"
+bullets, call-site references and §11), is stale when off by even one line (DEF_TOLERANCE = 0).
+check(def_refs=[]) collects the def-type inline references (CODE_MAP line, anchor, file, cited, kind).  Bare numbers with no anchor are not
 checked (counted with --verbose).
 """
 from __future__ import annotations
@@ -31,8 +33,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE_MAP = os.path.join(ROOT, "CODE_MAP.md")
-TOLERANCE = 40          # inline references
-DEF_TOLERANCE = 0       # "Defined at" lines must name the exact def line
+TOLERANCE = 40          # call sites, code snippets, "Called from" bullets, §11
+DEF_TOLERANCE = 0       # "Defined at" lines and inline def/assignment references are exact
 MAIN = "bk_market_dashboard.py"
 
 MODULES = [
@@ -137,7 +139,7 @@ def _file_for(sec, mods):
 
 
 def _resolve(anchor, called_from_fn, mods, home, cited, context, explicit, call_mode=False, aliases=()):
-    """Return (module, real line) or (None, None)."""
+    """Return (module, real line, kind) or (None, None, None); kind is def, assign, call or literal."""
     a = anchor.strip("`").strip()
     order = [explicit] if explicit else []
     order += [home] + [m for m in mods.values() if m is not home and m is not explicit]
@@ -156,41 +158,42 @@ def _resolve(anchor, called_from_fn, mods, home, cited, context, explicit, call_
             if args and not re.fullmatch(r"[\w\s,*]*|\.\.\.", args):
                 hits = mod.literal(a)
                 if hits:
-                    return mod, _pick(hits, cited, context)
+                    return mod, _pick(hits, cited, context), "literal"
             if call_mode and mod.calls.get(name):
-                return mod, _pick(mod.calls[name], cited, context)
+                return mod, _pick(mod.calls[name], cited, context), "call"
             if called_from_fn and called_from_fn != name:
                 calls = [c for fn in (called_from_fn,) + tuple(aliases)
                          for c in mod.calls.get(fn, []) if name in c[1]]
                 if calls:
-                    return mod, _pick(calls, cited, context)
+                    return mod, _pick(calls, cited, context), "call"
             if name in mod.defs:
-                return mod, _pick(mod.defs[name], cited, context)
+                return mod, _pick(mod.defs[name], cited, context), "def"
             if called_from_fn:
                 continue
             hits = mod.literal(a)
             if hits:
-                return mod, _pick(hits, cited, context)
+                return mod, _pick(hits, cited, context), "literal"
         elif m_ident:
             if a.endswith("*"):
                 pre = a[:-1]
                 cands = sorted(c for k, v in mod.assigns.items() if k.startswith(pre) for c in v)
                 if cands:
-                    return mod, cands[0][0]
+                    return mod, cands[0][0], "assign"
                 continue
             cands = mod.assigns.get(a, []) + mod.defs.get(a, [])
-            if not cands:
-                cands = mod.literal(f'"{a}"') + mod.literal(f"'{a}'")
             if cands:
-                return mod, _pick(cands, cited, context)
+                return mod, _pick(cands, cited, context), "assign"
+            cands = mod.literal(f'"{a}"') + mod.literal(f"'{a}'")
+            if cands:
+                return mod, _pick(cands, cited, context), "literal"
         else:
             hits = mod.literal(a)
             if hits:
-                return mod, _pick(hits, cited, context)
-    return None, None
+                return mod, _pick(hits, cited, context), "literal"
+    return None, None, None
 
 
-def check(write=False, verbose=False, path=None):
+def check(write=False, verbose=False, path=None, def_refs=None):
     path = path or CODE_MAP
     mods = {rel: Module(rel) for rel in MODULES}
     with open(path, encoding="utf-8") as f:
@@ -296,7 +299,7 @@ def check(write=False, verbose=False, path=None):
             if call_mode:
                 cf_fn = None
             aliases = tuple(x for x in re.findall(r"`(\w+)`", hdr) if x != cf_fn)
-            mod, real = _resolve(anchor, cf_fn, mods, home, first, context, explicit, call_mode, aliases)
+            mod, real, kind = _resolve(anchor, cf_fn, mods, home, first, context, explicit, call_mode, aliases)
             checked += 1
             if mod is None:
                 warnings.append(f"CODE_MAP:{i+1} not checked (anchor not found)  {anchor} line {first}")
@@ -321,7 +324,14 @@ def check(write=False, verbose=False, path=None):
                     if repl:
                         pieces.append((m.start("nums"), m.end("nums"), repl))
                 continue
-            if abs(real - first) > TOLERANCE:
+            # def-type: an inline reference to a def or assignment (not a call site, not a
+            # "Called from" bullet, not the historical §11 text) must be exact
+            def_type = (kind in ("def", "assign") and anchor.startswith("`") and not cf_fn
+                        and not call_mode and not sec.startswith("11"))
+            tol = DEF_TOLERANCE if def_type else TOLERANCE
+            if def_type and def_refs is not None:
+                def_refs.append((i + 1, anchor.strip("`"), mod.rel, first, kind))
+            if abs(real - first) > tol:
                 if is_range:
                     last = nums[-1]
                     sep = re.search(r"\s*[–-]\s*", nums_txt).group(0)

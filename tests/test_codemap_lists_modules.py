@@ -53,12 +53,35 @@ class CodeMapListsModules(unittest.TestCase):
             path = os.path.join(d, "CODE_MAP.md")
             with open(path, "w", encoding="utf-8") as f:
                 f.write("## 3. Functions\n\n### 3.32 compute_regime()\n\n"
-                        f"- **Defined at:** line {real + 1}\n"
-                        f"- see `compute_regime()` (line {real + 1})\n")
+                        f"- **Defined at:** line {real + 1}\n")
             findings, checked, _, _ = check_code_map.check(path=path)
-            self.assertEqual(checked, 2)
-            self.assertEqual(len(findings), 1, findings)  # the Defined-at line, not the inline one
+            self.assertEqual(checked, 1)
+            self.assertEqual(len(findings), 1, findings)
             self.assertIn("defined at", findings[0])
+        finally:
+            shutil.rmtree(d)
+
+    def test_def_type_inline_references_exact(self):
+        refs = []
+        findings, _, _, _ = check_code_map.check(def_refs=refs)
+        self.assertGreater(len(refs), 100)
+        self.assertEqual(findings, [], "\n".join(findings))
+        mod = check_code_map.Module("bk_market_dashboard.py")
+        real = mod.defs["compute_regime"][0][0]
+        const = mod.assigns["BACKTEST_SESSIONS"][0][0]
+        d = tempfile.mkdtemp()
+        try:
+            path = os.path.join(d, "CODE_MAP.md")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("## 8. Data flow\n\n"
+                        f"- see `compute_regime()` (line {real + 1}) and `BACKTEST_SESSIONS` (line {const - 1})\n"
+                        "\n## 11. Anomalies\n\n"
+                        f"- old note: `compute_regime()` (line {real + 1})\n")
+            findings, checked, _, _ = check_code_map.check(path=path)
+            self.assertEqual(checked, 3)
+            # the def and the constant, each off by one, are flagged; the §11 note keeps 40
+            self.assertEqual(len(findings), 2, findings)
+            self.assertTrue(all("CODE_MAP:3 " in f for f in findings), findings)
         finally:
             shutil.rmtree(d)
 
@@ -70,6 +93,7 @@ class CodeMapListsModules(unittest.TestCase):
             with open(path, "w", encoding="utf-8") as f:
                 f.write("## 3. Functions\n\n### 3.32 compute_regime()\n\n"
                         f"- **Defined at:** line {real + 41}\n"
+                        "\n## 11. Anomalies\n\n"  # §11 keeps the 40-line tolerance
                         f"- see `compute_regime()` (line {real + 40}) and `compute_regime()` (line {real - 41})\n")
             findings, checked, _, _ = check_code_map.check(path=path)
             self.assertEqual(checked, 3)
