@@ -64,6 +64,17 @@ Last updated: 2026-12-26
   and market tone unchanged.
 
 ## Open
+- Branch `fix/backtest-session-labels` (local commit, NOT pushed; awaiting review): Edge backtest on the
+  full session-label history (27 Apr 2009 - 24 Dec 2026, 4,445 sessions): BK +405.7% / CAGR 9.6 / vol 9.7
+  / Sharpe 0.53 / max DD -20.6; SPY +1,080.6 / 15.0 / 17.2 / 0.61 / -33.7; 60/40 +470.3 / 10.4 / 10.4 /
+  0.57 / -27.2; held 3,566 / 674 / 204. Last 1,260 sessions unchanged from before (BK +31.7 / Sharpe 0.12).
+  Adds controls (static mix at BK average held weights +411.9 / 0.49; static Moderate +465.8 / 0.50),
+  sub-periods and SPY next-session stats by label; no SPY substitution or Calm fallback (unavailable ->
+  {} with the reason on the Edge tab); hard-coded 0.30 correlation removed. Shared
+  `_splice_deep_history()`; regime output unchanged.
+- Backtest follow-ups (not done): volatility is the RMS of daily returns, not the standard deviation;
+  rf is a constant 4.5% (no T-bill series); `generate_ai_commentary()` runs before `compute_backtest()`
+  in run_once, so the AI prompt's backtest fields (incl. years) are always "N/A".
 - Look-ahead: winsorization bounds are fitted on the full history and applied back to it. Fine for
   the live score; the Fragility out-of-sample test must use point-in-time bounds.
 - Calculation fix pending (calendar-panel PR): Opportunity momentum uses 21/63/126 rows of the

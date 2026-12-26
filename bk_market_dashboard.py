@@ -2327,23 +2327,21 @@ def compute_stress_contributors(prices: pd.DataFrame, top_n: int = 7) -> list:
 REGIME_SPLICE_OVERLAP = 20   # overlapping sessions used for the deep-history scale factor
 
 
-def _regime_world_sessions(prices: pd.DataFrame, prices_td, world_col: str):
-    """ACWI closes for the regime state machine: one row per NYSE session.
+def _splice_deep_history(cache_px: pd.Series, ticker: str, tag: str = "[Regime]",
+                         user: str = "state machine"):
+    """Splice data/deep_history/<ticker>.csv in front of a session-indexed close series.
 
-    The cache part comes from the trading-day panel with NaN rows dropped (no
-    weekend or holiday rows). When data/deep_history/<ticker>.csv exists, its
-    older closes are spliced in front, scaled by the median cache/deep price
-    ratio over the first REGIME_SPLICE_OVERLAP overlapping sessions. The factor
-    is recomputed on every run and never stored. Used by the state machine only.
+    The older deep-history closes (before the first cache date) are scaled by the
+    median cache/deep price ratio over the first REGIME_SPLICE_OVERLAP overlapping
+    sessions (at least 5 required). The factor is recomputed on every call and
+    never stored. Missing file or too little overlap: the cache series is returned
+    unchanged. Used by the regime state machine and the Edge backtest.
     Returns (series, info dict).
     """
-    if prices_td is None:
-        prices_td = load_trading_day_panel(prices[[world_col]])
-    cache_px = prices_td[world_col].dropna() if world_col in prices_td.columns else pd.Series(dtype=float)
     info = {"cache_start": str(cache_px.index[0].date()) if len(cache_px) else None,
             "deep_start": None, "factor": None, "n_overlap": 0}
     path = os.path.join(os.path.dirname(os.path.abspath(CACHE_FILE)), "deep_history",
-                        world_col.replace("=", "_") + ".csv")
+                        ticker.replace("=", "_") + ".csv")
     try:
         deep = pd.read_csv(path, index_col=0, parse_dates=True)["Close"].astype(float).dropna()
         if deep.index.tz is not None:
@@ -2357,14 +2355,27 @@ def _regime_world_sessions(prices: pd.DataFrame, prices_td, world_col: str):
                 cache_px = pd.concat([older, cache_px])
                 info.update(deep_start=str(older.index[0].date()), factor=factor,
                             n_overlap=int(len(overlap)))
-                print(f"[Regime]  {world_col} deep history spliced: {older.index[0].date()} -> "
+                print(f"{tag}  {ticker} deep history spliced: {older.index[0].date()} -> "
                       f"{info['cache_start']} scaled by {factor:.4f} (median of first "
                       f"{len(overlap)} overlapping sessions)")
     except FileNotFoundError:
-        print(f"[Regime]  No deep history for {world_col}: state machine uses the cache only")
+        print(f"{tag}  No deep history for {ticker}: {user} uses the cache only")
     except Exception as e:
-        print(f"[Regime]  Deep history not used ({e}): state machine uses the cache only")
+        print(f"{tag}  Deep history not used ({e}): {user} uses the cache only")
     return cache_px, info
+
+
+def _regime_world_sessions(prices: pd.DataFrame, prices_td, world_col: str):
+    """ACWI closes for the regime state machine: one row per NYSE session.
+
+    The cache part comes from the trading-day panel with NaN rows dropped (no
+    weekend or holiday rows); _splice_deep_history() puts data/deep_history/<ticker>.csv
+    in front. Used by the state machine only. Returns (series, info dict).
+    """
+    if prices_td is None:
+        prices_td = load_trading_day_panel(prices[[world_col]])
+    cache_px = prices_td[world_col].dropna() if world_col in prices_td.columns else pd.Series(dtype=float)
+    return _splice_deep_history(cache_px, world_col)
 
 
 def compute_regime(prices: pd.DataFrame, prices_td: pd.DataFrame = None) -> dict:
@@ -3153,8 +3164,7 @@ Current model outputs as of {market_data.get('date', 'today')}:
 - Instruments with Rising Vol: {market_data.get('vol_rising', 0)}
 - Top 1M Gainers: {', '.join(market_data.get('top_gainers', []))}
 - Top 1M Losers: {', '.join(market_data.get('top_losers', []))}
-- Average Cross-Asset Correlation: {market_data.get('avg_corr', 0.3):.2f}
-- Backtest 5Y: BK Allocation {market_data.get('bt_bk', 'N/A')}, SPY {market_data.get('bt_spy', 'N/A')}, 60/40 {market_data.get('bt_6040', 'N/A')}
+- Backtest (full history, {market_data.get('bt_years', 'N/A')} years): BK Allocation {market_data.get('bt_bk', 'N/A')}, SPY {market_data.get('bt_spy', 'N/A')}, 60/40 {market_data.get('bt_6040', 'N/A')}
 
 Generate a JSON response with exactly these fields:
 {{
@@ -3331,152 +3341,233 @@ def select_top_headlines(news_pool: list, regime: str = "Unknown", api_key: str 
 #  BACKTESTING ENGINE
 # ══════════════════════════════════════════════════════════════════════════════
 
-BACKTEST_SESSIONS = 1260   # Edge backtest window: last 1260 NYSE sessions (~5 years) with a regime label
+BACKTEST_SESSIONS = 1260   # Edge backtest "last 5 years" window: last 1260 NYSE sessions
+BACKTEST_TICKERS = ["SPY", "TLT", "GLD", "BIL", "HYG", "EEM"]
+BACKTEST_FFILL_LIMIT = 5   # sessions a missing close may be carried forward inside the window
+BACKTEST_RF = RISK_FREE_RATE   # constant risk-free rate used in the backtest Sharpe ratio
+# Allocation weights per regime label (fixed by the author, not fitted). "Calm" is
+# the internal key of the regime displayed as "Moderate".
+BACKTEST_ALLOC = {
+    "Crisis":   {"SPY": 0.10, "TLT": 0.20, "GLD": 0.25, "BIL": 0.35, "HYG": 0.05, "EEM": 0.05},
+    "Stressed": {"SPY": 0.25, "TLT": 0.20, "GLD": 0.15, "BIL": 0.20, "HYG": 0.15, "EEM": 0.05},
+    "Calm":     {"SPY": 0.45, "TLT": 0.10, "GLD": 0.10, "BIL": 0.05, "HYG": 0.15, "EEM": 0.15},
+}
+BACKTEST_SUBPERIODS = [("2009-04-27", "2013-12-31"), ("2014-01-01", "2019-12-31"),
+                       ("2020-01-01", "2021-12-31"), ("2022-01-01", None)]
+_BACKTEST_STATUS = {"reason": None}   # why the last compute_backtest() returned {} (Edge shows it)
+
+
+def _bt_unavailable(reason: str) -> dict:
+    """Print the reason, remember it for the Edge tab, return {} (no substitution)."""
+    _BACKTEST_STATUS["reason"] = reason
+    print(f"[Backtest] unavailable: {reason}")
+    return {}
+
+
+def _bt_stats(vals) -> dict:
+    """Stats of a cumulative value path (first value = start). CAGR from 252-session
+    years; vol = root-mean-square of daily returns x sqrt(252); Sharpe =
+    (CAGR - BACKTEST_RF) / vol; max drawdown over the whole path."""
+    vals = np.asarray(vals, dtype=float)
+    total_ret = vals[-1] / vals[0] - 1
+    n_years   = (len(vals) - 1) / 252
+    cagr      = (vals[-1] / vals[0]) ** (1 / max(n_years, 0.1)) - 1
+    daily     = vals[1:] / vals[:-1] - 1
+    vol       = float(np.sqrt(np.mean(daily ** 2)) * np.sqrt(252)) if len(daily) else 0.0
+    sharpe    = (cagr - BACKTEST_RF) / max(vol, 0.001)
+    max_dd    = float(np.min(vals / np.maximum.accumulate(vals) - 1))
+    return {
+        "total":  round(total_ret * 100, 1),
+        "cagr":   round(cagr * 100, 1),
+        "vol":    round(vol * 100, 1),
+        "sharpe": round(sharpe, 2),
+        "max_dd": round(max_dd * 100, 1),
+    }
+
+
+def _bt_path(rets: pd.Series) -> np.ndarray:
+    """Cumulative value path starting at 1.0 from daily returns (first return = day 1)."""
+    return np.concatenate([[1.0], np.cumprod(1 + rets.to_numpy(dtype=float))])
+
+
+def _backtest_panel(prices_td: pd.DataFrame):
+    """Closes of BACKTEST_TICKERS on SPY's NYSE sessions, each ticker's cache series
+    (NaN rows dropped) with data/deep_history/<ticker>.csv spliced in front by
+    _splice_deep_history(). Returns (panel, splice info, reason) - panel None on failure."""
+    missing = [t for t in BACKTEST_TICKERS if t not in prices_td.columns or prices_td[t].dropna().empty]
+    if missing:
+        return None, {}, f"missing tickers in the price panel: {', '.join(missing)}"
+    cols, info = {}, {}
+    for t in BACKTEST_TICKERS:
+        cols[t], info[t] = _splice_deep_history(prices_td[t].dropna(), t, tag="[Backtest]", user="backtest")
+    panel = pd.DataFrame(cols).reindex(cols["SPY"].index)
+    return panel, info, None
 
 
 def compute_backtest(prices: pd.DataFrame, regime_series: pd.Series) -> dict:
     """
-    Backtest regime-aware allocation vs SPY buy-and-hold and 60/40, on NYSE
-    trading sessions (pass the trading-day panel). Monthly rebalancing.
+    Regime allocation backtest vs SPY buy-and-hold and 60/40, on NYSE sessions.
 
-    regime_series: full daily labels from compute_regime()["regime_series"]
-    (rule-based engine, expanding percentiles, no look-ahead). Each session
-    trades on the PREVIOUS session's label (one-session lag); no date is
-    defaulted to Calm: the window starts at the first session that has a
-    lagged label and covers at most the last BACKTEST_SESSIONS sessions.
-    Annualisation: 252 per trading-day return.
+    prices: the trading-session panel (prices_td). The six BACKTEST_TICKERS come
+    from it with data/deep_history/<ticker>.csv spliced in front (same helper and
+    factor rule as the regime); sessions = SPY's sessions. regime_series: the full
+    session-indexed label history from compute_regime() (rule-based, expanding
+    percentiles, no look-ahead).
+
+    Method (unchanged): weights reset on the first session of each month from the
+    PREVIOUS session's label (BACKTEST_ALLOC), then held constant, i.e. daily
+    rebalanced to those weights; 60/40 = 0.6 SPY + 0.4 TLT daily rebalanced. The
+    window runs from the first session with a lagged label to the last session
+    (full history); "last5y" re-uses the same labels and weights on the last
+    BACKTEST_SESSIONS sessions. A close missing inside the window is carried
+    forward at most BACKTEST_FFILL_LIMIT sessions, otherwise the backtest is
+    unavailable. A missing ticker or a missing/unknown label also makes it
+    unavailable: it prints "[Backtest] unavailable: <reason>" and returns {}
+    (nothing is substituted).
     """
-    # Allocation weights per regime (fixed by the author, not fitted)
-    ALLOC = {
-        "Crisis":   {"SPY":0.10,"TLT":0.20,"GLD":0.25,"BIL":0.35,"HYG":0.05,"EEM":0.05},
-        "Stressed": {"SPY":0.25,"TLT":0.20,"GLD":0.15,"BIL":0.20,"HYG":0.15,"EEM":0.05},
-        "Calm":     {"SPY":0.45,"TLT":0.10,"GLD":0.10,"BIL":0.05,"HYG":0.15,"EEM":0.15},
-    }
-    if prices is None or prices.empty or regime_series is None or len(regime_series) == 0:
-        return {}
+    _BACKTEST_STATUS["reason"] = None
+    if prices is None or prices.empty:
+        return _bt_unavailable("no price panel")
+    if regime_series is None or len(regime_series) == 0:
+        return _bt_unavailable("no regime labels")
+    panel, splice_info, reason = _backtest_panel(prices)
+    if reason:
+        return _bt_unavailable(reason)
 
-    # Label of each session (no fill before the first label), then a one-session
-    # lag: the rebalance on the first session of month M uses the label of the
-    # last session of M-1.
-    reg = regime_series.reindex(prices.index).ffill()
-    sig = reg.shift(1)
-    first = sig.first_valid_index()
+    reg_all = regime_series.reindex(panel.index).ffill(limit=BACKTEST_FFILL_LIMIT)
+    sig_all = reg_all.shift(1)                  # label known at the close of session t-1
+    first = sig_all.first_valid_index()
     if first is None:
-        return {}
-    px = prices.loc[first:].tail(BACKTEST_SESSIONS).copy()
-    sig = sig.reindex(px.index)
-    reg = reg.reindex(px.index)
-    if len(px) < 2:
-        return {}
+        return _bt_unavailable("no session has a prior-session regime label")
+    sig = sig_all.loc[first:]
+    reg = reg_all.loc[first:]
+    if sig.isna().any():
+        return _bt_unavailable(f"regime label missing for {int(sig.isna().sum())} sessions "
+                               f"(first {sig[sig.isna()].index[0].date()})")
+    bad = sorted(set(sig.unique()) - set(BACKTEST_ALLOC))
+    if bad:
+        return _bt_unavailable(f"regime label not in the allocation table: {', '.join(map(str, bad))}")
 
-    # Check required tickers available
-    required = ["SPY","TLT","GLD","BIL","HYG","EEM"]
-    available = [t for t in required if t in px.columns]
-    if len(available) < 4:
-        return {}
+    # Window prices: forward-fill at most BACKTEST_FFILL_LIMIT sessions, then fail loudly.
+    # The session before the window is kept for the conditional SPY returns.
+    pos0 = panel.index.get_loc(first)
+    full_px = panel.ffill(limit=BACKTEST_FFILL_LIMIT).iloc[max(pos0 - 1, 0):]
+    win_px = full_px.loc[first:]
+    if win_px.isna().any().any():
+        gaps = win_px.isna().sum()
+        gaps = gaps[gaps > 0]
+        return _bt_unavailable("closes missing for more than "
+                               f"{BACKTEST_FFILL_LIMIT} sessions: "
+                               + ", ".join(f"{t} ({int(n)})" for t, n in gaps.items()))
+    if len(win_px) < 2:
+        return _bt_unavailable("fewer than two sessions with a regime label")
 
-    # Fill missing tickers with SPY
-    for t in required:
-        if t not in px.columns:
-            px[t] = px["SPY"]
+    rets = win_px.pct_change().iloc[1:]         # returns of sessions 1..n-1 of the window
+    # Weights in force for each session's return: reset on the first session of each
+    # month (and on the window's first session) from the prior-session label, then held.
+    is_reset = pd.Series(win_px.index.to_period("M"), index=win_px.index)
+    is_reset = is_reset != is_reset.shift()
+    held_lbl = sig.where(is_reset).ffill()      # label of the weights held on each session
+    held = held_lbl.iloc[1:]
+    W = pd.DataFrame([BACKTEST_ALLOC[l] for l in held], index=held.index)[BACKTEST_TICKERS]
+    n_rebalances = int(is_reset.iloc[1:].sum())
 
-    rets = px[required].pct_change().fillna(0)
+    bk_ret   = (W * rets).sum(axis=1)
+    spy_ret  = rets["SPY"]
+    p6040_ret = 0.6 * rets["SPY"] + 0.4 * rets["TLT"]
 
-    # BK Regime Allocation — initial allocation from the first lagged label,
-    # then rebalanced on the first session of each month
-    bk_val = [1.0]; spy_val = [1.0]; port6040_val = [1.0]
-    dates = [px.index[0]]
-
-    cur_month = px.index[0].month
-    cur_weights = ALLOC.get(sig.iloc[0], ALLOC["Calm"])
-    held = []           # allocation held on each return day
-    n_rebalances = 0    # monthly rebalances after the initial allocation
-
-    for i in range(1, len(rets)):
-        date = rets.index[i]
-        r = rets.iloc[i]
-
-        # Rebalance monthly
-        if date.month != cur_month:
-            cur_month = date.month
-            cur_weights = ALLOC.get(sig.iloc[i], ALLOC["Calm"])
-            n_rebalances += 1
-        held.append(next(k for k, v in ALLOC.items() if v is cur_weights))
-
-        # BK portfolio daily return
-        bk_ret = sum(cur_weights.get(t,0) * r.get(t,0) for t in required)
-        # SPY buy and hold
-        spy_ret = r.get("SPY", 0)
-        # 60/40
-        port_ret = 0.6 * r.get("SPY",0) + 0.4 * r.get("TLT",0)
-
-        bk_val.append(bk_val[-1] * (1 + bk_ret))
-        spy_val.append(spy_val[-1] * (1 + spy_ret))
-        port6040_val.append(port6040_val[-1] * (1 + port_ret))
-        dates.append(date)
-
-    import math
-    n_ret = len(dates) - 1   # trading-day returns
-
-    def _stats(vals):
-        total_ret = vals[-1] / vals[0] - 1
-        n_years   = (len(vals) - 1) / 252
-        cagr      = (vals[-1] / vals[0]) ** (1/max(n_years,0.1)) - 1
-        daily_rets = [vals[i]/vals[i-1]-1 for i in range(1,len(vals))]
-        vol       = (sum(r**2 for r in daily_rets)/len(daily_rets))**0.5 * math.sqrt(252)
-        sharpe    = (cagr - 0.045) / max(vol, 0.001)
-        # Max drawdown (true maximum over the whole path)
-        peak = vals[0]; max_dd = 0
-        for v in vals:
-            if v > peak: peak = v
-            dd = v/peak - 1
-            if dd < max_dd: max_dd = dd
+    def _window(idx_slice):
+        """Stats, held days and controls on the return days of a window (labels unchanged)."""
+        r = rets.loc[idx_slice]
+        w = W.loc[idx_slice]
+        avg_w = w.mean()
+        static_avg = (r[BACKTEST_TICKERS] * avg_w).sum(axis=1)
+        static_mod = (r[BACKTEST_TICKERS] * pd.Series(BACKTEST_ALLOC["Calm"])).sum(axis=1)
+        sessions = [win_px.index[win_px.index.get_loc(r.index[0]) - 1]] + list(r.index)
         return {
-            "total":  round(total_ret*100, 1),
-            "cagr":   round(cagr*100, 1),
-            "vol":    round(vol*100, 1),
-            "sharpe": round(sharpe, 2),
-            "max_dd": round(max_dd*100, 1),
+            "start": sessions[0].strftime("%Y-%m-%d"), "end": sessions[-1].strftime("%Y-%m-%d"),
+            "n_sessions": int(len(sessions)),
+            "bk": _bt_stats(_bt_path(bk_ret.loc[idx_slice])),
+            "spy": _bt_stats(_bt_path(spy_ret.loc[idx_slice])),
+            "p6040": _bt_stats(_bt_path(p6040_ret.loc[idx_slice])),
+            "held_days": {k: int(v) for k, v in held.loc[idx_slice].value_counts().items()},
+            "controls": {
+                "static_avg_held": {"weights": {t: round(float(avg_w[t]), 4) for t in BACKTEST_TICKERS},
+                                    "stats": _bt_stats(_bt_path(static_avg))},
+                "static_moderate": {"weights": dict(BACKTEST_ALLOC["Calm"]),
+                                    "stats": _bt_stats(_bt_path(static_mod))},
+            },
         }
 
-    # SINGLE SOURCE OF TRUTH for all backtest stats. Both the Intel tab mini
-    # snapshot and the Edge tab full panel must read from this one dict —
-    # never compute CAGR/Sharpe/MaxDD independently anywhere else.
-    bk_stats   = _stats(bk_val)
-    spy_stats  = _stats(spy_val)
-    p6040_stats= _stats(port6040_val)
+    full = _window(rets.index)
+    last5y = _window(rets.index[-(BACKTEST_SESSIONS - 1):]) if len(win_px) >= BACKTEST_SESSIONS else None
 
-    # Timeline for chart (subsampled ~60 points)
+    subperiods = []
+    for a, b in BACKTEST_SUBPERIODS:
+        s_idx = win_px.loc[a:b].index if b else win_px.loc[a:].index
+        if len(s_idx) < 2:
+            continue
+        r_idx = s_idx[1:]                       # rebased at the period's first session
+        subperiods.append({
+            "start": s_idx[0].strftime("%Y-%m-%d"), "end": s_idx[-1].strftime("%Y-%m-%d"),
+            "bk": _bt_stats(_bt_path(bk_ret.loc[r_idx])),
+            "spy": _bt_stats(_bt_path(spy_ret.loc[r_idx])),
+            "p6040": _bt_stats(_bt_path(p6040_ret.loc[r_idx])),
+        })
+
+    # SPY next-session behaviour by the lagged label: every session with a prior-session
+    # label, its SPY return from the previous close (full history).
+    spy_next = full_px["SPY"].pct_change().loc[first:]
+    conditional = {}
+    for lbl in ("Calm", "Stressed", "Crisis"):
+        x = spy_next[sig == lbl].dropna()
+        n = int(len(x))
+        sd = float(x.std()) if n > 1 else float("nan")
+        conditional[lbl] = {
+            "n": n,
+            "vol_ann": round(sd * np.sqrt(252) * 100, 1) if n > 1 else None,
+            "mean_ann": round(float(x.mean()) * 252 * 100, 1) if n else None,
+            "se_mean_ann": round(sd / np.sqrt(n) * 252 * 100, 1) if n > 1 else None,
+        }
+
+    # Values for the chart and the monthly grid (full window, start = 1.0)
+    bk_val, spy_val, p_val = _bt_path(bk_ret), _bt_path(spy_ret), _bt_path(p6040_ret)
+    dates = win_px.index
     timeline = []
-    step = max(1, len(dates)//60)
+    step = max(1, len(dates) // 60)
     for i in range(0, len(dates), step):
         timeline.append({
             "date":  dates[i].strftime("%Y-%m"),
-            "bk":    round(bk_val[i], 4),
-            "spy":   round(spy_val[i], 4),
-            "p6040": round(port6040_val[i], 4),
+            "bk":    round(float(bk_val[i]), 4),
+            "spy":   round(float(spy_val[i]), 4),
+            "p6040": round(float(p_val[i]), 4),
             "regime": sig.iloc[i],
         })
 
-    # Full daily cumulative series for accurate monthly returns grid
-    daily_bk = pd.Series(bk_val, index=dates)
-
     regime_start = pd.Timestamp(regime_series.index.min())
     return {
-        "bk":     bk_stats,
-        "spy":    spy_stats,
-        "p6040":  p6040_stats,
+        # SINGLE SOURCE OF TRUTH: the Intel snapshot, the Edge tab and the AI prompt
+        # read these full-history stats; nothing recomputes them elsewhere.
+        "bk":     full["bk"],
+        "spy":    full["spy"],
+        "p6040":  full["p6040"],
         "timeline": timeline,
-        "daily_bk": daily_bk,
-        "years":  round(n_ret / 252, 2),
-        "start":  px.index[0].strftime("%Y-%m-%d"),
-        "end":    px.index[-1].strftime("%Y-%m-%d"),
-        "n_sessions":   int(len(px)),
-        "n_rebalances": int(n_rebalances),
+        "daily_bk": pd.Series(bk_val, index=dates),
+        "years":  round((len(dates) - 1) / 252, 2),
+        "start":  full["start"],
+        "end":    full["end"],
+        "n_sessions":   full["n_sessions"],
+        "n_rebalances": n_rebalances,
         "regime_days":  {k: int(v) for k, v in reg.value_counts().items()},
-        "held_days":    {k: int(v) for k, v in pd.Series(held).value_counts().items()},
+        "held_days":    full["held_days"],
         "regime_start": regime_start.strftime("%Y-%m-%d"),
+        # sessions of the price cache (prices_td) before the first label
         "warmup_sessions": int((prices.index < regime_start).sum()),
+        "windows":     {"full": full, "last5y": last5y},
+        "subperiods":  subperiods,
+        "controls":    {"full": full["controls"], "last5y": last5y["controls"] if last5y else None},
+        "conditional": conditional,
+        "splice":      splice_info,
     }
 
 
@@ -4494,21 +4585,43 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
 
 
 
-    def _cmp_text(bk_v, bm_v, tol, higher_txt, lower_txt):
-        """Comparison clause built from the two numbers (display text only)."""
-        if abs(bk_v - bm_v) <= tol:
-            return "similar"
-        return higher_txt if bk_v > bm_v else lower_txt
+    _BT_LBL = {"Calm": "Moderate", "Stressed": "Stressed", "Crisis": "Crisis"}
+    _BT_TH = 'style="text-align:right;padding:6px 10px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;"'
+    _BT_TD = 'style="text-align:right;padding:6px 10px;font-family:monospace;font-size:11px;color:#e6edf3;"'
+    _BT_TL = 'style="text-align:left;padding:6px 10px;font-size:11px;color:#8b949e;"'
+
+    def _bt_table(title, head, rows, note=''):
+        """Plain numbers table for the Edge backtest (no generated text)."""
+        h = ''.join(f'<th {_BT_TH}>{c}</th>' for c in head)
+        b = ''.join('<tr>' + f'<td {_BT_TL}>{r[0]}</td>' + ''.join(f'<td {_BT_TD}>{c}</td>' for c in r[1:]) + '</tr>'
+                    for r in rows)
+        return (f'<div style="margin-top:16px;"><div style="font-size:9px;color:#8b949e;letter-spacing:3px;margin-bottom:8px;">{title}</div>'
+                f'<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;">'
+                f'<thead><tr><th {_BT_TH.replace("text-align:right", "text-align:left")}></th>{h}</tr></thead><tbody>{b}</tbody></table></div>'
+                + (f'<div style="font-size:9px;color:#8b949e;margin-top:4px;">{note}</div>' if note else '') + '</div>')
+
+    def _bt_stat_rows(cols):
+        """Rows Total return / CAGR / Volatility / Sharpe / Max drawdown for a list of stats dicts."""
+        _f = [("Total return", "total", "{:+.1f}%"), ("CAGR", "cagr", "{:+.1f}%"), ("Volatility", "vol", "{:.1f}%"),
+              ("Sharpe", "sharpe", "{:.2f}"), ("Max drawdown", "max_dd", "{:.1f}%")]
+        return [[lbl] + [(fmt.format(c[k]) if c and c.get(k) is not None else 'n/a') for c in cols] for lbl, k, fmt in _f]
+
+    def _bt_window_table(title, w):
+        if not w:
+            return ''
+        c = w.get("controls", {})
+        cols = [w.get("bk"), w.get("spy"), w.get("p6040"),
+                c.get("static_avg_held", {}).get("stats"), c.get("static_moderate", {}).get("stats")]
+        return _bt_table(title, ["BK", "SPY", "60/40", "Static mix (BK avg held weights)", "Static Moderate weights"],
+                         _bt_stat_rows(cols))
 
     def _build_edge_backtest(bt):
         """Build full backtest section for Edge tab."""
-        if not bt: return ''
+        if not bt:
+            _why = _BACKTEST_STATUS.get("reason")
+            return (f'<div class="fc" style="margin-top:14px;color:#8b949e;font-size:12px;">Backtest unavailable: {_why}</div>'
+                    if _why else '')
         bk_s=bt.get('bk',{}); spy_s=bt.get('spy',{}); p_s=bt.get('p6040',{})
-        # Note text follows the numbers: max_dd is negative %, so higher = shallower.
-        _sharpe_cmp = _cmp_text(bk_s.get("sharpe",0), spy_s.get("sharpe",0), 0.01,
-                                "BK is higher", "SPY is higher")
-        _dd_cmp     = _cmp_text(bk_s.get("max_dd",0), spy_s.get("max_dd",0), 0.1,
-                                "BK is shallower", "SPY is shallower")
         _bt_txt=_backtest_period_text(bt); tl=bt.get('timeline',[])
         # Build chart SVG
         svg_w=900; svg_h=200; pad_l=50; pad_r=10; pad_t=10; pad_b=30
@@ -4534,42 +4647,72 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
              f'<polyline points="{spy_pts}" fill="none" stroke="#8b949e" stroke-width="1.5" stroke-dasharray="4,3"/>'
              f'<polyline points="{p_pts}" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-dasharray="2,3"/>'
              f'{xlabels}</svg>')
-        # Stats table
-        rows=''
-        for lbl,bv,sv,pv in [('Total Return',f'{bk_s.get("total",0):+.1f}%',f'{spy_s.get("total",0):+.1f}%',f'{p_s.get("total",0):+.1f}%'),
-                              ('CAGR',f'{bk_s.get("cagr",0):+.1f}%',f'{spy_s.get("cagr",0):+.1f}%',f'{p_s.get("cagr",0):+.1f}%'),
-                              ('Sharpe',f'{bk_s.get("sharpe",0):.2f}',f'{spy_s.get("sharpe",0):.2f}',f'{p_s.get("sharpe",0):.2f}'),
-                              ('Max DD',f'{bk_s.get("max_dd",0):.1f}%',f'{spy_s.get("max_dd",0):.1f}%',f'{p_s.get("max_dd",0):.1f}%')]:
-            rows+=(f'<tr><td style="padding:7px 12px;color:#8b949e;font-size:11px;">{lbl}</td>'
-                   f'<td style="text-align:right;padding:7px 12px;font-family:monospace;font-size:12px;font-weight:700;color:#58a6ff;">{bv}</td>'
-                   f'<td style="text-align:right;padding:7px 12px;font-family:monospace;font-size:11px;color:#8b949e;">{sv}</td>'
-                   f'<td style="text-align:right;padding:7px 12px;font-family:monospace;font-size:11px;color:#8b949e;">{pv}</td></tr>')
+        # Tables (numbers only)
+        _win = bt.get("windows", {})
+        _w5 = _win.get("last5y") or {}
+        _p5 = (f' ({pd.Timestamp(_w5["start"]).strftime("%d %b %Y")} &ndash; {pd.Timestamp(_w5["end"]).strftime("%d %b %Y")}, '
+               f'{_w5["n_sessions"]:,} sessions, full-history labels)') if _w5 else ''
+        _t1 = _bt_window_table(f'FULL HISTORY ({_bt_txt["period"]}, {bt.get("n_sessions", 0):,} sessions)', _win.get("full"))
+        _t2 = _bt_window_table(f'LAST {BACKTEST_SESSIONS:,} SESSIONS{_p5}', _w5)
+        _sp_rows = []
+        for sp in bt.get("subperiods", []):
+            _sp_rows.append([f'{pd.Timestamp(sp["start"]).strftime("%d %b %Y")} &ndash; {pd.Timestamp(sp["end"]).strftime("%d %b %Y")}']
+                            + [f'{sp[k]["total"]:+.1f}% / {sp[k]["sharpe"]:.2f} / {sp[k]["max_dd"]:.1f}%' for k in ("bk", "spy", "p6040")])
+        _t3 = _bt_table('SUB-PERIODS (EACH REBASED AT ITS FIRST SESSION): TOTAL RETURN / SHARPE / MAX DRAWDOWN',
+                        ["BK", "SPY", "60/40"], _sp_rows) if _sp_rows else ''
+        _hd_rows = []
+        for _nm, _w in (("Full history", _win.get("full")), (f"Last {BACKTEST_SESSIONS:,} sessions", _w5)):
+            if not _w:
+                continue
+            _hd = _w.get("held_days", {})
+            _aw = _w.get("controls", {}).get("static_avg_held", {}).get("weights", {})
+            _hd_rows.append([_nm] + [f'{_hd.get(k, 0):,}' for k in ("Calm", "Stressed", "Crisis")]
+                            + [f'{_aw.get(t, 0) * 100:.1f}%' for t in BACKTEST_TICKERS])
+        _t4 = _bt_table('SESSIONS HELD IN EACH REGIME AND AVERAGE HELD WEIGHTS',
+                        ["Moderate", "Stressed", "Crisis"] + BACKTEST_TICKERS, _hd_rows,
+                        'Sessions held = return sessions earned under each regime\'s weights.') if _hd_rows else ''
+        _cd = bt.get("conditional", {})
+        _cd_rows = [[_BT_LBL[k], f'{_cd[k]["n"]:,}',
+                     (f'{_cd[k]["vol_ann"]:.1f}%' if _cd[k]["vol_ann"] is not None else 'n/a'),
+                     (f'{_cd[k]["mean_ann"]:+.1f}%' if _cd[k]["mean_ann"] is not None else 'n/a'),
+                     (f'{_cd[k]["se_mean_ann"]:.1f} pts' if _cd[k]["se_mean_ann"] is not None else 'n/a')]
+                    for k in ("Calm", "Stressed", "Crisis") if k in _cd]
+        _t5 = _bt_table('SPY NEXT-SESSION RETURN BY PRIOR-SESSION REGIME LABEL (FULL HISTORY)',
+                        ["Sessions (n)", "Volatility (ann.)", "Mean return (ann.)", "Std. error of mean (ann.)"], _cd_rows,
+                        'Volatility = standard deviation x &radic;252; mean x 252; standard error = standard deviation / &radic;n x 252.') if _cd_rows else ''
+        _bt_names = {"SPY": "US Equities", "TLT": "Long Treasuries", "GLD": "Gold", "BIL": "Cash / T-Bills",
+                     "HYG": "High Yield Credit", "EEM": "Emerging Markets"}
+        _wt_rows = [[f'{t} ({_bt_names.get(t, t)})'] + [f'{BACKTEST_ALLOC[k][t] * 100:.0f}%' for k in ("Calm", "Stressed", "Crisis")]
+                    for t in BACKTEST_TICKERS]
+        _wc = {"Calm": "#3fb950", "Stressed": "#e3b341", "Crisis": "#f85149"}
+        _t_w = (
+            f'<div style="margin-top:16px;">'
+            f'<div style="font-size:9px;color:#8b949e;letter-spacing:3px;margin-bottom:10px;">REGIME ALLOCATION WEIGHTS</div>'
+            f'<table style="width:100%;border-collapse:collapse;font-size:11px;">'
+            f'<thead><tr style="border-bottom:1px solid #30363d;">'
+            f'<th style="text-align:left;padding:6px 8px;color:#8b949e;">Instrument</th>'
+            + ''.join(f'<th style="text-align:center;padding:6px 8px;color:{_wc[k]};">{_BT_LBL.get(k, k).upper()}</th>'
+                      for k in ("Calm", "Stressed", "Crisis"))
+            + '</tr></thead><tbody>'
+            + ''.join(
+                (f'<tr style="border-bottom:0.5px solid #21262d;">' if i < len(_wt_rows) - 1 else '<tr>')
+                + f'<td style="padding:5px 8px;color:#e6edf3;">{row[0]}</td>'
+                + ''.join(f'<td style="padding:5px 8px;text-align:center;color:{_wc[k]};font-family:monospace;">{v}</td>'
+                          for k, v in zip(("Calm", "Stressed", "Crisis"), row[1:]))
+                + '</tr>'
+                for i, row in enumerate(_wt_rows))
+            + '</tbody></table></div>'
+        )
         return (
             f'<div class="fc" style="margin-top:14px;">'
-            f'<div class="lbl" style="margin-bottom:10px;">REGIME ALLOCATION BACKTEST — {_bt_txt["period"]} ({_bt_txt["years"]} YEARS, SIMPLIFIED 6-INSTRUMENT MODEL)</div>'
+            f'<div class="lbl" style="margin-bottom:10px;">REGIME ALLOCATION BACKTEST, {_bt_txt["period"]} ({_bt_txt["years"]} YEARS, {len(BACKTEST_TICKERS)} INSTRUMENTS, IN-SAMPLE)</div>'
             f'<div style="display:flex;gap:16px;margin-bottom:8px;font-size:10px;">'
             f'<span><span style="color:#58a6ff;">&#9472;&#9472;</span> BK Regime Allocation</span>'
             f'<span><span style="color:#8b949e;">- - -</span> SPY Buy & Hold</span>'
             f'<span><span style="color:#3fb950;">&#183;&#183;&#183;</span> 60/40 Portfolio</span>'
             f'</div>'
-            f'<div style="margin-bottom:10px;padding:10px 14px;background:#0d2318;border:1px solid #3fb950;'
-            f'border-radius:6px;font-size:11px;color:#c8cfe0;line-height:1.7;">'
-            f'<strong style="color:#3fb950;">&#9432; Note:</strong> BK cumulative return is lower by design — '
-            f'the strategy trades raw upside for drawdown protection. '
-            f'Sharpe: <strong style="color:#58a6ff;">{bk_s.get("sharpe",0):.2f}</strong> (BK) vs '
-            f'<strong style="color:#8b949e;">{spy_s.get("sharpe",0):.2f}</strong> (SPY), {_sharpe_cmp}. '
-            f'Maximum drawdown: <strong style="color:#58a6ff;">{bk_s.get("max_dd",0):.1f}%</strong> (BK) vs '
-            f'<strong style="color:#8b949e;">{spy_s.get("max_dd",0):.1f}%</strong> (SPY), {_dd_cmp}. '
-            f'See table below.'
-            f'</div>'
             f'{svg}'
-            f'<table style="width:100%;border-collapse:collapse;margin-top:12px;">'
-            f'<thead><tr>'
-            f'<th style="text-align:left;padding:8px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;"></th>'
-            f'<th style="text-align:right;padding:8px 12px;font-size:9px;color:#58a6ff;border-bottom:1px solid #30363d;">BK ALLOCATION</th>'
-            f'<th style="text-align:right;padding:8px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">SPY B&H</th>'
-            f'<th style="text-align:right;padding:8px 12px;font-size:9px;color:#8b949e;border-bottom:1px solid #30363d;">60/40</th>'
-            f'</tr></thead><tbody>{rows}</tbody></table>'
+            f'{_t1}{_t2}{_t3}{_t4}{_t5}'
             f'<div style="margin-top:10px;padding:10px 12px;background:#0d1117;border-left:3px solid #e3b341;font-size:10px;color:#8b949e;line-height:1.6;">'
             f'<strong style="color:#e3b341;">&#9888; Backtest model note:</strong> This {_bt_txt["years"]}-year simulation ({_bt_txt["period"]}) uses '
             f'a simplified <strong style="color:#c8cfe0;">3-regime, 6-instrument</strong> allocation '
@@ -4577,14 +4720,14 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'regime weights &mdash; <strong style="color:#c8cfe0;">separate from the live BK Dynamic '
             f'Allocation model shown above</strong>, which uses the full {_n_rankable}-instrument rankable universe and '
             f'the RAS formula. Assumptions: monthly rebalancing &middot; zero transaction costs &middot; '
-            f'rf = 4.5% &middot; gross of fees &middot; one-day execution lag applied (regime signal '
+            f'rf = {BACKTEST_RF * 100:.1f}% &middot; gross of fees &middot; one-day execution lag applied (regime signal '
             f'from day i executes on day i+1).<br>'
             f'Allocation weights per regime are fixed by the author (not fitted). Result is historical and '
             f'illustrative, in-sample, with no claim of predictive power. Regime history (rule-based engine, '
             f'expanding percentiles, no look-ahead) begins {_bt_txt["regime_start"]}{_bt_txt["warmup_clause"]}; '
             f'the backtest starts once a regime label exists. '
             f'{_bt_txt["n_ret"]} NYSE trading-day returns, annualised with 252; '
-            f'constant risk-free rate 4.5%.<br>'
+            f'constant risk-free rate {BACKTEST_RF * 100:.1f}%.<br>'
             f'<span style="color:#6a7485;">Chart shows cumulative total return; Sharpe measures '
             f'risk-adjusted return &mdash; a strategy with lower absolute return but significantly '
             f'lower volatility can achieve a higher Sharpe. The chart and Sharpe column can therefore '
@@ -4602,14 +4745,16 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'Universe: 6 instruments only<br>'
             f'&nbsp;&nbsp;SPY &middot; TLT &middot; GLD &middot; BIL &middot; HYG &middot; EEM<br>'
             f'Period: {_bt_txt["period"]} ({_bt_txt["years"]} years, NYSE sessions)<br>'
-            f'Rebalancing: Monthly &middot; First trading day<br>'
-            f'Regime signal: Prior month-end classification</div></div>'
+            f'Rebalancing: Monthly &middot; First trading day</div></div>'
             f'<div>'
             f'<div style="font-size:10px;color:#8b949e;margin-bottom:6px;letter-spacing:2px;">ASSUMPTIONS &amp; LIMITATIONS</div>'
             f'<div style="font-size:11px;color:#e6edf3;line-height:1.8;">'
-            f'Transaction costs: 0 bps (gross of all fees)<br>'
-            f'Risk-free rate: 4.5% annualised<br>'
-            f'Execution: One-day lag applies<br>'
+            f'Weights reset on the first session of each month from the previous session&#39;s regime label, '
+            f'then held constant (daily rebalancing to target). The label known at the close of session t-1 sets '
+            f'the weights that earn session t&#39;s return; no slippage, zero transaction costs, gross of fees. '
+            f'Constant risk-free rate {BACKTEST_RF * 100:.1f}%. Volatility is the root-mean-square of daily returns. '
+            f'Regime weights are fixed by the author, not fitted. In-sample; no claim of predictive power. '
+            f'The static-mix rows hold the same average weights without switching.<br>'
             f'&#9888; Does NOT test the live {_n_rankable}-instrument RAS model<br>'
             f'&#9888; Regime weights are hardcoded, not dynamic<br>'
             f'&#9888; Past performance &#8800; future results</div></div></div>'
@@ -4619,40 +4764,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'&middot; BK Fragility Framework predictive validity (hit rate, false positive rate, avg drawdown after CRISIS signal)<br>'
             f'&middot; BK Composite Score forward returns (top quintile vs bottom quintile, 21-day holding period)<br>'
             f'&middot; Full {_n_rankable}-instrument RAS model backtest</div></div></div>'
-            # ── Regime weights table ──
-            f'<div style="margin-top:16px;">'
-            f'<div style="font-size:9px;color:#8b949e;letter-spacing:3px;margin-bottom:10px;">REGIME ALLOCATION WEIGHTS</div>'
-            f'<table style="width:100%;border-collapse:collapse;font-size:11px;">'
-            f'<thead><tr style="border-bottom:1px solid #30363d;">'
-            f'<th style="text-align:left;padding:6px 8px;color:#8b949e;">Instrument</th>'
-            f'<th style="text-align:center;padding:6px 8px;color:#3fb950;">MODERATE</th>'
-            f'<th style="text-align:center;padding:6px 8px;color:#e3b341;">STRESSED</th>'
-            f'<th style="text-align:center;padding:6px 8px;color:#f85149;">CRISIS</th></tr></thead><tbody>'
-            f'<tr style="border-bottom:0.5px solid #21262d;"><td style="padding:5px 8px;color:#e6edf3;">SPY (US Equities)</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#3fb950;font-family:monospace;">45%</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#e3b341;font-family:monospace;">25%</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#f85149;font-family:monospace;">10%</td></tr>'
-            f'<tr style="border-bottom:0.5px solid #21262d;"><td style="padding:5px 8px;color:#e6edf3;">TLT (Long Treasuries)</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#3fb950;font-family:monospace;">10%</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#e3b341;font-family:monospace;">20%</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#f85149;font-family:monospace;">20%</td></tr>'
-            f'<tr style="border-bottom:0.5px solid #21262d;"><td style="padding:5px 8px;color:#e6edf3;">GLD (Gold)</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#3fb950;font-family:monospace;">10%</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#e3b341;font-family:monospace;">15%</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#f85149;font-family:monospace;">25%</td></tr>'
-            f'<tr style="border-bottom:0.5px solid #21262d;"><td style="padding:5px 8px;color:#e6edf3;">BIL (Cash / T-Bills)</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#3fb950;font-family:monospace;">5%</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#e3b341;font-family:monospace;">20%</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#f85149;font-family:monospace;">35%</td></tr>'
-            f'<tr style="border-bottom:0.5px solid #21262d;"><td style="padding:5px 8px;color:#e6edf3;">HYG (High Yield Credit)</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#3fb950;font-family:monospace;">15%</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#e3b341;font-family:monospace;">15%</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#f85149;font-family:monospace;">5%</td></tr>'
-            f'<tr><td style="padding:5px 8px;color:#e6edf3;">EEM (Emerging Markets)</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#3fb950;font-family:monospace;">15%</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#e3b341;font-family:monospace;">5%</td>'
-            f'<td style="padding:5px 8px;text-align:center;color:#f85149;font-family:monospace;">5%</td></tr>'
-            f'</tbody></table></div>'
+            f'{_t_w}'
             + _build_monthly_returns_grid(bt.get('daily_bk'))
             + f'</div>'
         )
@@ -4714,7 +4826,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'<tbody>{body}</tbody></table></div>'
             f'<div style="margin-top:8px;font-size:9px;color:#30363d;">'
             f'Monthly returns based on simplified 6-instrument backtest model. '
-            f'Gross of fees &#183; Zero transaction costs assumed &#183; rf = 4.5%</div>'
+            f'Gross of fees &#183; Zero transaction costs assumed &#183; rf = {BACKTEST_RF * 100:.1f}%</div>'
             f'</div>'
         )
 
@@ -5917,7 +6029,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         bt_html += (
             f'</tbody></table>'
             f'<div style="font-size:9px;color:#8b949e;margin-top:6px;font-family:monospace;">'
-            f'Regime-aware monthly rebalancing &#183; rf=4.5% &#183; Full detail in Edge tab &#183; Past performance not indicative of future results</div>'
+            f'Regime-aware monthly rebalancing &#183; rf={BACKTEST_RF * 100:.1f}% &#183; Full detail in Edge tab &#183; Past performance not indicative of future results</div>'
             f'</div>'
         )
 
@@ -6066,10 +6178,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         f"Framework state: fragility score {frag_sys:.1f}, volatility at the "
         f"{_vp_val}{_vp_sfx} percentile, drawdown {_dd_abs:.1f}% from peak. "
         f"Signal distribution: {nr} RED, {na} AMBER, {ng} GREEN. "
-        f"Rising-volatility instruments: {vol_count} of {len(df)}. "
-        f"Cross-asset correlation (30-day): 0.30. "
-        f"The regime classification weights the fragility and volatility components more heavily than "
-        f"the drawdown component under the regime-conditional weighting rules documented on the Regime tab."
+        f"Rising-volatility instruments: {vol_count} of {len(df)}."
     )
 
     # Key metrics for context (rankable subset only — excludes indices/proxies)
@@ -6184,7 +6293,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         f'</div>'
         f'</div>'
         # Full backtest in Edge tab
-        + (_build_edge_backtest(backtest_data) if backtest_data else '')
+        + _build_edge_backtest(backtest_data)   # shows "Backtest unavailable: <reason>" when empty
         # Model transparency note
         + f'<div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px 20px;margin:16px 0;">'
         + f'<div style="font-size:10px;font-weight:700;letter-spacing:2px;color:#8b949e;margin-bottom:10px;">MODELS ON THIS PAGE</div>'
@@ -7634,7 +7743,6 @@ def run_once(send_email_flag: bool = False, pptx_flag: bool = False,
         _losers     = [f'{r["name"]} {r["ret_1m"]*100:+.1f}%' for _,r in _df_ai_rank.nsmallest(3,"ret_1m").iterrows()]
         _n_red      = int((df["rag_label"].str.strip()=="RED").sum())
         _vol_rise   = int((df["vol_20d"]>df["vol_1m_ago"]).sum()) if "vol_20d" in df.columns else 0
-        _avg_corr   = 0.3
         market_data_for_ai = {
             "date":          pd.Timestamp.now(tz=SGT).strftime("%A %d %b %Y"),
             "regime":        _reg,
@@ -7650,7 +7758,7 @@ def run_once(send_email_flag: bool = False, pptx_flag: bool = False,
             "vol_rising":    _vol_rise,
             "top_gainers":   _gainers,
             "top_losers":    _losers,
-            "avg_corr":      _avg_corr,
+            "bt_years":      "N/A",
             "bt_bk":         "N/A",
             "bt_spy":        "N/A",
             "bt_6040":       "N/A",
@@ -7663,6 +7771,7 @@ def run_once(send_email_flag: bool = False, pptx_flag: bool = False,
             prices_td, regime_data.get("regime_series") if regime_data else None)
         # Update AI market data with backtest results
         if backtest_data:
+            market_data_for_ai["bt_years"] = f'{backtest_data["years"]:.1f}'
             market_data_for_ai["bt_bk"]   = f'{backtest_data["bk"]["total"]:+.1f}%'
             market_data_for_ai["bt_spy"]  = f'{backtest_data["spy"]["total"]:+.1f}%'
             market_data_for_ai["bt_6040"] = f'{backtest_data["p6040"]["total"]:+.1f}%'
