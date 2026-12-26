@@ -72,7 +72,7 @@ Each entry is an object:
 |---|---|---|
 | `name` | string | Human-readable instrument name |
 | `ticker` | string | Yahoo Finance ticker symbol |
-| `asset_class` | string | UNIVERSE section (e.g. `"EQ_US"`, `"RATES"`, `"CMD"`, `"FX"`) |
+| `asset_class` | string | UNIVERSE section (e.g. `"EQ_US"`, `"RATES"`, `"CMD"`, `"CMD_EQ"`, `"FX"`) |
 | `close` | float \| null | Official close on the last panel row, in native units (yields in percent); rounded to 2 dp. Null if the instrument has no close on that row; never forward-filled |
 | `unit` | string | Unit of the three change fields: `"%"` for prices, `"bp"` for yields, `"pts"` for volatility instruments (the `VOL` section) |
 | `chg_1d` | float \| null | 1-day change. **%**: percentage change (e.g. `1.23`), 2 dp. **bp**: basis-point change (e.g. `10.5`), 1 dp. **pts**: change in index points, 2 dp. Null if there is no official close (never intraday). |

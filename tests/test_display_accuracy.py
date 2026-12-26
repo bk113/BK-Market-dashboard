@@ -72,7 +72,9 @@ class DisplayAccuracyTests(unittest.TestCase):
         want = {"XAR": "S&P Aerospace & Defence", "IGIB": "US IG Corp 5-10Y", "SHY": "Treasuries 1-3Y",
                 "EFA": "Developed ex-US (EAFE)", "EWH": "Hong Kong (MSCI)", "FLGB": "UK (FTSE UK)",
                 "LIT": "Lithium & Battery (equities)", "URA": "Uranium (equities)",
-                "BRL=X": "USD/BRL", "CAD=X": "USD/CAD", "KRW=X": "USD/KRW", "MXN=X": "USD/MXN"}
+                # quote direction added on fix/performance-display
+                "BRL=X": "USD/BRL (BRL per USD)", "CAD=X": "USD/CAD (CAD per USD)",
+                "KRW=X": "USD/KRW (KRW per USD)", "MXN=X": "USD/MXN (MXN per USD)"}
         for t, n in want.items():
             self.assertEqual(u[t], n, t)
         # registry display names now match the site for every ticker
