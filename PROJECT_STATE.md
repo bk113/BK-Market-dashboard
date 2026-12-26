@@ -66,7 +66,41 @@ Last updated: 2026-12-26
   and market tone unchanged.
 
 ## Open
-- Branch `fix/risk-rules` (pushed, awaiting review; from main cf38b53). Same cache (24 Dec session), before
+- Branch `feat/fragility-44-scope` (Task #7; pushed, awaiting review; from main f2a3c33). Same cache (24 Dec
+  session), offline run_once(html) on main vs branch:
+  A. v2.3 score and trend run on US sessions only (`_v23_session_index()` -> `compute_v23(sessions=)` ->
+     `drop_non_session_rows()`, 70 holiday rows dropped, returns not recomputed). System 68.84 ELEVATED (25 Dec
+     holiday row) -> 71.25 CRITICAL as of 24 Dec (old 24 Dec row 70.99). Per name vs the old 24 Dec row: mean
+     |chg| 0.98, max 3.26 (TLT); vs what the site showed (25 Dec row): mean 2.39, max 7.17 (EMB). Trend ends 24
+     Dec (current 68.8 -> 71.2, 2Y peak 90.9 -> 89.8, trough 31.6 -> 31.3, avg 57.4 -> 57.6).
+  B. (D19/D21) Fragility display, screens and Opportunity on the 44 v2.3 names only; legacy engine kept in code
+     (rollback flag / v23 failure), `compute_fragility_hybrid()` unused. Tab rows 104 -> 44, bands 27/10/6/1 =
+     44 = TOTAL; caption "44 scored instruments", no legacy text. Opportunity scores 118 -> 44 (momentum ranked
+     within the 44); INCREASE passing 7 -> 2 (LQD, AGG); REDUCE passing 30 -> 16; top risk SPY -> EWT.
+  C. `_compute_validation_summary()` T1/T2 from the same run (`validation.json`), not 0.074 / 0.005. All-rows
+     run (CLI default): T1 0.0825, EW 0.0999, gain -0.0173. Session run (dashboard): T1 0.0967, EW 0.0802,
+     gain +0.0165.
+  D. RAS 39.5 -> 38.7, Defensive both, bucket weights unchanged; market tone MIXED both; AI prompt fragility
+     68.8 ELEVATED -> 71.2 CRITICAL. Allocation picks: EQ Defensive XLP -> XLV, Alts ITA -> ETH-USD (score 19).
+     Regime (bar HMM `hmm_probs` last-digit run-to-run noise, reproduced on main alone), backtest, F&G,
+     metrics, signal counts 15/43/57 byte-identical; Performance, Risk, Analysis, Regime, About tabs identical.
+- Fragility-scope follow-ups (found on `feat/fragility-44-scope`, not fixed):
+  - The v2.3 panel's return on the session after a US holiday is NaN (holiday price blank, `pct_change()`
+    without fill), so the move across a holiday is lost for exchange-listed names; dropping the holiday row
+    does not restore it. Recomputing returns on sessions gives 67.49 on 24 Dec (not shipped: it also skips
+    winsorization). Crypto's holiday-day return is dropped with the row.
+  - The v2.3 panel is not cut at the last completed NYSE session (unlike `load_trading_day_panel()`): a run
+    during an open session scores a partial row.
+  - `fragility_v23.py` CLI (`compute_v23()` without `sessions`) still scores holiday rows.
+  - `_compute_validation_summary()` < 100-row fallback still returns constants for T5/T6 (0.679 / 0.048); the
+    engine dashboard's crash backtest block is placeholder values.
+  - On a v23 failure (or `USE_V23_FRAGILITY = False`) the legacy frame (115 rows with N/A rows) is shown.
+  - Framework Observations shows "Fragility N/A" for names outside the 44 (3 of 4 today).
+  - Adapter comments in bk (~2996-3018, "imported unmodified", hybrid wording) and `_na_reason()` (reachable on
+    the fallback only) describe the old display; `IFM_43_TICKERS` is legacy-only.
+  - HMM `hmm_probs` differs in the 15th digit between runs of the same code (floating point; regime label,
+    consensus and Regime tab unaffected).
+- Branch `fix/risk-rules` (merged as PR #27). Same cache (24 Dec session), before
   -> after: one vol-direction rule (ratio Vol 21D / Vol 1M ago, rising >= 1.10, easing <= 0.90): Risk tab
   14/18/83 -> 14/18/82 + N/A ^VIX (ratio 0.53, easing in the 115-row count); `_count_rising_risk()` 16 -> 14;
   AI `vol_rising` and Edge "rising-volatility instruments" 23 of 115 -> 14 of 114; tone MIXED both sides.
@@ -98,7 +132,8 @@ Last updated: 2026-12-26
 ## Parked
 - (a) compute_fragility_legacy() still clips PALL/PPLT/SLV/GLD at +/-15% per day (_FRAG_DAILY_CAP,
   bk:1831): their DD 1Y high is now raw, but their legacy Fragility is not. SLV and GLD are shown
-  with the v2.3 score, so the cap reaches the displayed Fragility of PALL and PPLT only.
+  with the v2.3 score, so the cap reaches the displayed Fragility of PALL and PPLT only. Since
+  `feat/fragility-44-scope` PALL/PPLT are not shown (legacy retired from display); fallback path only.
 - (b) _STRESS_RANK_EXCLUSIONS (bk:2270) still drops BNO/UNG/SLV/GLD/DBC/DBA/COPX/PALL/PPLT from the
   stress ranking as "corrupted"; its comment points at the removed RETURN_SANITY_MAX list.
 - (c) tools/fragility_migration/ticker_mapping.json keeps the old bkiq_name values; canonical names

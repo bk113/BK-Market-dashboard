@@ -3040,11 +3040,40 @@ def _load_ticker_mapping() -> tuple:
     return mp["mapped"], mp["excluded"]
 
 
+_V23_SESSION_PREFIXES = ("EQ |", "FI |", "CMD |")   # exchange-listed columns (not crypto/FX)
+
+
+def _v23_session_index(panel_prices: pd.DataFrame) -> pd.DatetimeIndex:
+    """US exchange sessions among the v2.3 panel's weekday rows. NYSE calendar
+    (pandas_market_calendars) when installed; otherwise a row is a session when
+    at least half the exchange-listed (EQ/FI/CMD) columns have a price (holiday
+    rows have none). Passed to compute_v23() so non-session rows are dropped
+    before scoring (score and trend)."""
+    idx = panel_prices.index
+    if len(idx) == 0:
+        return idx
+    try:
+        import pandas_market_calendars as _mcal
+        _sched = _mcal.get_calendar("NYSE").schedule(
+            start_date=str(idx[0].date()), end_date=str(idx[-1].date()))
+        sess = idx[idx.isin(pd.DatetimeIndex(_sched.index))]
+        if len(sess):
+            return sess
+    except Exception:
+        pass
+    cols = [c for c in panel_prices.columns if str(c).startswith(_V23_SESSION_PREFIXES)]
+    if not cols:
+        return idx
+    sub = panel_prices[cols]
+    return idx[(sub.notna().sum(axis=1) >= len(cols) * 0.5).to_numpy()]
+
+
 def _get_v23_output(panel_dir: str = None) -> dict:
     """Rebuilds the canonical panel from whatever is currently on disk
     (prices_cache.csv/volumes_cache.csv just refreshed by download(), plus
     the manually-downloaded FRED files and the static ticker mapping), then
-    runs compute_v23() against it. Memoised per process -- see
+    runs compute_v23() against it on US exchange sessions only (non-session
+    holiday rows dropped, _v23_session_index()). Memoised per process -- see
     _V23_OUTPUT_CACHE above. Raises on any failure; callers (compute_fragility()/
     compute_fragility_trend() below) catch and fall back to the legacy engine
     rather than letting a v23 problem take down the whole daily run."""
@@ -3052,7 +3081,7 @@ def _get_v23_output(panel_dir: str = None) -> dict:
     if panel_dir in _V23_OUTPUT_CACHE:
         return _V23_OUTPUT_CACHE[panel_dir]
     _panel_builder.build_panel()
-    out = ifm23.compute_v23(panel_dir)
+    out = ifm23.compute_v23(panel_dir, sessions=_v23_session_index)
     _V23_OUTPUT_CACHE[panel_dir] = out
     return out
 
@@ -3168,8 +3197,18 @@ def compute_fragility_v23(panel_dir: str = None) -> pd.DataFrame:
         fdf.attrs["system_score"] = round(ss, 1)
         fdf.attrs["n_system"]     = int(len(native_latest))   # names in the system median (44 today)
         fdf.attrs["regime"] = "CRITICAL" if ss >= 70 else "ELEVATED" if ss >= 55 else "WATCH" if ss >= 40 else "LOW"
+        fdf.attrs["as_of"]  = str(pd.Timestamp(latest_date).date())   # last session row scored
 
     return fdf
+
+
+def fragility_v23_scope(v23_df: pd.DataFrame) -> pd.DataFrame:
+    """Only the instruments the v2.3 engine scored (D19/D21): no legacy rows and no
+    N/A rows, so the Fragility tab's band counts equal its table rows and every
+    per-name reader (screens, Opportunity score) sees the same 44 names. attrs kept."""
+    scoped = v23_df[v23_df["fragility"].notna()].reset_index(drop=True)
+    scoped.attrs = dict(v23_df.attrs)
+    return scoped
 
 
 def compute_fragility_trend_v23(panel_dir: str = None) -> dict:
@@ -3246,16 +3285,16 @@ def compute_fragility_hybrid(prices: pd.DataFrame, volumes: pd.DataFrame = None)
 
 
 def compute_fragility(prices: pd.DataFrame, volumes: pd.DataFrame = None) -> pd.DataFrame:
-    """Dispatcher: hybrid engine (v23 native-47 + legacy for the rest) when
-    v23 is available and enabled, legacy-only engine otherwise or on any
-    failure. This is the one-line rollback path (USE_V23_FRAGILITY) plus an
-    automatic safety net -- see the guarded import and flag near the top of
-    this file for why both exist."""
+    """Dispatcher: the v2.3 engine's scored instruments only (fragility_v23_scope();
+    44 today) when v23 is available and enabled. The legacy engine is no longer
+    shown next to it (compute_fragility_hybrid() is kept in code, not called); it
+    runs only as the rollback path (USE_V23_FRAGILITY = False) or when v23 fails
+    -- see the guarded import and flag near the top of this file."""
     if USE_V23_FRAGILITY and _V23_AVAILABLE:
         try:
-            return compute_fragility_hybrid(prices, volumes)
+            return fragility_v23_scope(compute_fragility_v23())
         except Exception as e:
-            print(f"[Fragility] hybrid engine failed ({e!r}) -- falling back to the legacy engine for this run")
+            print(f"[Fragility] v23 engine failed ({e!r}) -- falling back to the legacy engine for this run")
     elif USE_V23_FRAGILITY and not _V23_AVAILABLE:
         print(f"[Fragility] v23 unavailable ({_V23_IMPORT_ERROR!r}) -- using the legacy engine")
     return compute_fragility_legacy(prices, volumes)
@@ -3758,7 +3797,10 @@ def compute_bk_opportunity_scores(df: pd.DataFrame,
         Blended price return over 21 / 63 / 126 daily rows (weights 0.2 / 0.5 / 0.3).
         The rows are on the calendar panel passed in (weekend rows included), so
         the windows are about 3 / 9 / 18 weeks, not 1M / 3M / 6M.
-        Then percentile-ranked across the full universe (0=worst, 100=best).
+        Then percentile-ranked across the scored universe (0=worst, 100=best).
+        Scored universe = the instruments with a Fragility score in frag_df (the
+        44 v2.3 names); only they get an Opportunity score. Without frag_df,
+        every column of `prices` is ranked (Fragility input 50).
         The 63-row return gets the heaviest weight.
         Bar shows: percentile rank of the blended momentum.
 
@@ -3794,10 +3836,13 @@ def compute_bk_opportunity_scores(df: pd.DataFrame,
     frag_map = {}
     if frag_df is not None and not frag_df.empty and "ticker" in frag_df.columns:
         frag_map = dict(zip(frag_df["ticker"], frag_df["fragility"]))
+    # Scope: Fragility-scored names only (all columns when no frag_df).
+    _scope = ([tk for tk in prices.columns if tk in frag_map and pd.notna(frag_map[tk])]
+              if frag_map else list(prices.columns))
 
-    # Pre-compute momentum blend universe-wide for percentile ranking
+    # Pre-compute momentum blend across the scope for percentile ranking
     momentum_raw = {}
-    for tk in prices.columns:
+    for tk in _scope:
         p = prices[tk].dropna()
         if len(p) < 126:
             continue
@@ -4682,8 +4727,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         # FX excluded from Fragility tab: currency pair pillars (Contagion, Trend,
         # Liquidity) return 0.0 or meaningless values for FX pairs.
         _frag_display = _frag_sorted[_frag_sorted["section"] != "FX"]
-        _n_fx_excl    = len([t for sec, t, _, _ in UNIVERSE if sec == "FX" and t not in DISPLAY_EXCLUSIONS])
-        _n_frag_scored = N_INSTRUMENTS - _n_fx_excl
+        # TOTAL = table rows with a score (= CRITICAL + ELEVATED + WATCH + LOW).
+        _n_frag_scored = int(_frag_display["fragility"].notna().sum())
 
         # Per-section summaries for Fragility accordion headers
         _frag_sum = {}
@@ -4743,8 +4788,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
               f'<div style="font-size:9px;color:#8b949e;margin-top:4px;">Score &lt; 40</div></div>'
               f'<div class="fc" style="text-align:center;"><div class="lbl">TOTAL</div>'
               f'<div style="font-size:28px;font-weight:700;color:#e6edf3;font-family:monospace;">{_n_frag_scored}</div>'
-              f'<div style="font-size:9px;color:#8b949e;margin-top:4px;">{_n_frag_scored} of {N_INSTRUMENTS} scored (FX excluded)</div>'
-              f'<div style="font-size:8px;color:#6a7485;margin-top:2px;">Yield indices &amp; FX pairs excluded from fragility scoring</div></div></div>'
+              f'<div style="font-size:9px;color:#8b949e;margin-top:4px;">{_n_frag_scored} of {N_INSTRUMENTS} instruments scored</div></div></div>'
               f'<div class="fc" style="margin-bottom:14px;">'
               f'<div style="font-size:9px;font-weight:700;letter-spacing:2px;color:#8b949e;margin-bottom:12px;text-transform:uppercase;">&#9888; Top 5 Most Fragile</div>'
               f'{t5h}</div>'
@@ -4757,8 +4801,6 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
               f'<strong style="color:#c8cfe0;">What fragility measures:</strong> Fragility tracks '
               f'<em>price stress characteristics</em> &mdash; not the safety or quality of an instrument. '
               f'A safe-haven asset can show elevated fragility when its price is declining.<br>'
-              f'<strong style="color:#c8cfe0;">T-Bills (BIL):</strong> Fragility reflects rate '
-              f'sensitivity and reinvestment risk, not credit or liquidity risk.<br>'
               f'<strong style="color:#c8cfe0;">FX pairs:</strong> Excluded from this tab — '
               f'FX is used as system-context only (correlation-pillar PC1 fitting), not directly scored. '
               f'FX instruments appear on Performance, Risk, and Analysis tabs.<br>'
@@ -4767,9 +4809,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
               f'</div>'
               f'<div style="margin-top:10px;font-size:9px;color:#8b949e;font-family:monospace;line-height:1.8;">'
               f'BK Fragility Framework &#183; {(str(frag_df.attrs["n_system"]) + " scored instruments") if frag_df.attrs.get("n_system") else "Scored instruments"}: v2.3 engine, six pillars Volatility 27.8% + Tail risk (CVaR) 26.4% + Drawdown 18.8% + Trend 11.8% + Co-movement 10.3% + Volume 4.9% (walk-forward IC-derived weights) &#183; '
-              f'All other instruments: legacy engine, Drawdown 22% + CVaR 20% + Correlation 18% + Vol 15% + Trend 15% + Volume 10% &#183; '
               f'Thresholds (critical/elevated/watch): EQ 70/55/40 &#183; FI 55/38/25 &#183; CMD 75/58/40 &#183; CRYPTO 80/65/50 &#183; FX/Rates/other 70/55/40 &#183; LOW = below watch<br>'
-              f'Pillar numbers are contribution points = pillar weight &#215; robust z-score &#215; 100 (legacy rows: weight share of available pillars); positive = above-average stress &#183; '
+              f'Pillar numbers are contribution points = pillar weight &#215; robust z-score &#215; 100; positive = above-average stress &#183; '
               f'Top Driver = highest contributing pillar &#183; '
               f'Negative scores = below historical stress average (healthy signal)</div>')
     else:
@@ -5976,7 +6017,9 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             if not is_rankable(tk):
                 continue
             rf = get_regime_fit_score(tk, reg_now)
-            fr_val = _frag_map.get(tk, 50)
+            fr_val = _frag_map.get(tk)
+            if fr_val is None or pd.isna(fr_val):
+                continue   # Fragility-scored names only (no default 50)
             opp_sc = bk_opp_scores.get(tk)
             if rf >= 75 and fr_val <= 55 and r["rag_label"].strip() == "GREEN" and opp_sc is not None:
                 increase_items.append((r["name"], tk, opp_sc, fr_val, rf))

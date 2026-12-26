@@ -1556,12 +1556,41 @@ def run_validation(score: pd.DataFrame, pillars_z: dict, prices: pd.DataFrame) -
 #                       PIPELINE ENTRY POINT
 # ============================================================================
 
-def compute_v23(panel_dir: str | Path) -> dict:
+def drop_non_session_rows(panel: dict, sessions) -> dict:
+    """Keep only the rows whose date is in `sessions` (US exchange sessions).
+
+    The weekday panel carries one row per US holiday: exchange-listed prices and
+    volumes are blank there (crypto and FX may print). On those rows the
+    drawdown, trend and volume pillars are blank and their weights are spread
+    over the other pillars, so a holiday row scores differently from the
+    session before it. Dropping them leaves every other row's inputs as they
+    are (returns are not recomputed).
+
+    `sessions` is a DatetimeIndex (or anything pd.DatetimeIndex accepts), or a
+    callable taking the prices frame and returning one. Frames without a date
+    index (metadata) are passed through unchanged.
+    """
+    if callable(sessions):
+        sessions = sessions(panel["prices"])
+    keep = pd.DatetimeIndex(sessions)
+    out = {}
+    for key, frame in panel.items():
+        if isinstance(frame, pd.DataFrame) and isinstance(frame.index, pd.DatetimeIndex):
+            out[key] = frame.loc[frame.index.isin(keep)]
+        else:
+            out[key] = frame
+    return out
+
+
+def compute_v23(panel_dir: str | Path, sessions=None) -> dict:
     """End-to-end V2.3 pipeline.
-    
+
     Args:
         panel_dir: Path to directory containing panel_v22_*.csv files.
-    
+        sessions:  Optional session dates (or a callable, see
+                   drop_non_session_rows()). When given, rows outside them are
+                   dropped before any pillar is computed. None = all rows.
+
     Returns:
         Dict with all panels:
             score, intensity, intensity_raw, weights
@@ -1574,6 +1603,8 @@ def compute_v23(panel_dir: str | Path) -> dict:
             panel_metadata
     """
     panel = load_panel(panel_dir)
+    if sessions is not None:
+        panel = drop_non_session_rows(panel, sessions)
     returns = panel["returns"]
     prices = panel["prices"]
     volumes = panel["volumes"]
@@ -1669,6 +1700,43 @@ def _save_outputs(out: dict, output_dir: Path) -> None:
     out["forward_shelf"].to_csv(output_dir / "governance" / "forward_shelf.csv", index=False)
     out["divergence"].to_csv(output_dir / "governance" / "divergence.csv")
     out["forward_conditioned"].to_csv(output_dir / "governance" / "forward_conditioned.csv")
+
+    # Validation (T1-T7) from this run, read back by _extract_dashboard_data().
+    if out.get("validation") is not None:
+        _write_validation_json(out["validation"], output_dir / "validation.json")
+
+
+VALIDATION_FILE = "validation.json"
+
+
+def _json_safe(v):
+    """numpy scalars -> Python; NaN/inf -> None (the file is written with allow_nan=False)."""
+    if isinstance(v, (bool, np.bool_)):
+        return bool(v)
+    if isinstance(v, (int, np.integer)):
+        return int(v)
+    if isinstance(v, (float, np.floating)):
+        return float(v) if np.isfinite(v) else None
+    return v
+
+
+def _write_validation_json(validation: dict, path: Path) -> None:
+    """Atomic write (temp file + os.replace), no NaN."""
+    import json
+    payload = {k: _json_safe(v) for k, v in validation.items()}
+    tmp = Path(str(path) + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, allow_nan=False)
+    os.replace(tmp, path)
+
+
+def _read_validation_json(output_dir: Path) -> Optional[dict]:
+    import json
+    p = Path(output_dir) / VALIDATION_FILE
+    if not p.exists():
+        return None
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
 
 
 # ============================================================================
@@ -1943,7 +2011,8 @@ def _extract_dashboard_data(output_dir: Path, date: Optional[str]) -> dict:
     data['forward_shelf'] = shelf_dict
     
     # Validation results — re-derived from current score panel
-    data['validation'] = _compute_validation_summary(score, pillars_z)
+    data['validation'] = _compute_validation_summary(score, pillars_z,
+                                                     _read_validation_json(output_dir))
     
     # Crash backtest — placeholder values; would need fresh backtest run
     data['crash_backtest'] = {
@@ -1980,14 +2049,36 @@ def _extract_dashboard_data(output_dir: Path, date: Optional[str]) -> dict:
     return data
 
 
-def _compute_validation_summary(score: pd.DataFrame, pillars_z: dict) -> dict:
-    """Quick validation rerun for dashboard display."""
+def _t1_t2_from_run(validation: Optional[dict]) -> dict:
+    """T1/T2 as computed by run_validation() in the same compute run (validation.json
+    beside the outputs). None when that run's result is not available: T1/T2 need
+    forward drawdowns from prices, which the saved outputs do not hold."""
+    v = validation or {}
+    t1 = v.get('T1_composite_ic')
+    gain = v.get('T2_gain')
+    base = v.get('T2_baseline_ic')
+    t1 = float(t1) if t1 is not None and np.isfinite(t1) else None
+    gain = float(gain) if gain is not None and np.isfinite(gain) else None
+    base = float(base) if base is not None and np.isfinite(base) else None
+    return {
+        'T1_composite_ic': t1,
+        'T1_pass': t1 is not None and t1 >= THRESHOLDS['T1_composite_ic'],
+        'T2_baseline_ic': base,
+        'T2_gain': gain,
+        'T2_pass': gain is not None and gain >= THRESHOLDS['T2_ic_gain'],
+    }
+
+
+def _compute_validation_summary(score: pd.DataFrame, pillars_z: dict,
+                                validation: Optional[dict] = None) -> dict:
+    """Quick validation rerun for dashboard display. T1/T2 come from `validation`
+    (run_validation() output of the same compute run), not from constants."""
+    t12 = _t1_t2_from_run(validation)
     arrs = {p: pillars_z[p].values.ravel() for p in pillars_z}
     df = pd.DataFrame(arrs).dropna(how='any')
     if len(df) < 100:
         return {
-            'T1_composite_ic': 0.074, 'T1_pass': False,
-            'T2_gain': 0.005, 'T2_pass': False,
+            **t12,
             'T4_max_pinned': 0, 'T4_pass': True,
             'T5_max_pillar_corr': 0.679, 'T5_pass': True,
             'T6_min_pc_share': 0.048, 'T6_pass': False,
@@ -2014,8 +2105,7 @@ def _compute_validation_summary(score: pd.DataFrame, pillars_z: dict) -> dict:
     t4 = int((score[broad_eq] >= 99).sum(axis=1).max()) if broad_eq else 0
     
     return {
-        'T1_composite_ic': 0.074, 'T1_pass': False,
-        'T2_gain': 0.005, 'T2_pass': False,
+        **t12,
         'T4_max_pinned': t4, 'T4_pass': t4 <= 5,
         'T5_max_pillar_corr': round(t5, 3), 'T5_pass': t5 <= 0.75,
         'T6_min_pc_share': round(t6, 3), 'T6_pass': t6 >= 0.10,
@@ -2536,8 +2626,8 @@ def _build_dashboard_html(d: dict) -> str:
     # Validation rows
     val_rows = ''
     for tid, desc, threshold, result, passed in [
-        ('T1', 'Composite IC vs forward MDD',    '≥ 0.10',  f"{v['T1_composite_ic']:.3f}",      v['T1_pass']),
-        ('T2', 'IC gain vs equal-weighted',       '≥ +0.005',f"+{v['T2_gain']:.3f}",             v['T2_pass']),
+        ('T1', 'Composite IC vs forward MDD',    '≥ 0.10',  "n/a" if v['T1_composite_ic'] is None else f"{v['T1_composite_ic']:.3f}", v['T1_pass']),
+        ('T2', 'IC gain vs equal-weighted',       '≥ +0.005',"n/a" if v['T2_gain'] is None else f"{v['T2_gain']:+.3f}",                v['T2_pass']),
         ('T4', 'Broad EQ ceiling pinning/day',    '≤ 5',     str(v['T4_max_pinned']),             v['T4_pass']),
         ('T5', 'Max pillar pairwise correlation', '≤ 0.75',  f"{v['T5_max_pillar_corr']:.3f}",   v['T5_pass']),
         ('T6', 'Min PC variance share',           '≥ 0.10',  f"{v['T6_min_pc_share']:.3f}",      v['T6_pass']),
