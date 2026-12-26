@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-12-26T03:25:46Z",
+    "generated_at": "2026-12-26T04:15:15Z",
     "price_as_of_date": "2026-12-24",
     "fresh": true,
     "instrument_count": 115,
@@ -848,7 +848,7 @@
     {
       "name": "Copper Miners",
       "ticker": "COPX",
-      "asset_class": "CMD",
+      "asset_class": "CMD_EQ",
       "close": 61.24,
       "unit": "%",
       "chg_1d": 0.08,
@@ -908,7 +908,7 @@
     {
       "name": "Uranium (equities)",
       "ticker": "URA",
-      "asset_class": "CMD",
+      "asset_class": "CMD_EQ",
       "close": 30.71,
       "unit": "%",
       "chg_1d": 0.59,
@@ -928,7 +928,7 @@
     {
       "name": "Lithium & Battery (equities)",
       "ticker": "LIT",
-      "asset_class": "CMD",
+      "asset_class": "CMD_EQ",
       "close": 55.42,
       "unit": "%",
       "chg_1d": -0.57,
@@ -938,7 +938,7 @@
     {
       "name": "Iron Ore (VALE)",
       "ticker": "VALE",
-      "asset_class": "CMD",
+      "asset_class": "CMD_EQ",
       "close": 9.71,
       "unit": "%",
       "chg_1d": -0.21,
@@ -1016,7 +1016,7 @@
       "chg_mtd": -15.47
     },
     {
-      "name": "AUD/USD",
+      "name": "AUD/USD (USD per AUD)",
       "ticker": "AUDUSD=X",
       "asset_class": "FX",
       "close": 0.65,
@@ -1026,7 +1026,7 @@
       "chg_mtd": -2.17
     },
     {
-      "name": "EUR/USD",
+      "name": "EUR/USD (USD per EUR)",
       "ticker": "EURUSD=X",
       "asset_class": "FX",
       "close": 1.07,
@@ -1036,7 +1036,7 @@
       "chg_mtd": -2.37
     },
     {
-      "name": "GBP/USD",
+      "name": "GBP/USD (USD per GBP)",
       "ticker": "GBPUSD=X",
       "asset_class": "FX",
       "close": 1.28,
@@ -1046,7 +1046,7 @@
       "chg_mtd": -2.64
     },
     {
-      "name": "US Dollar Index",
+      "name": "US Dollar Index (higher = USD stronger)",
       "ticker": "DX-Y.NYB",
       "asset_class": "FX",
       "close": 106.06,
@@ -1056,7 +1056,7 @@
       "chg_mtd": 1.6
     },
     {
-      "name": "USD/CHF",
+      "name": "USD/CHF (CHF per USD)",
       "ticker": "CHF=X",
       "asset_class": "FX",
       "close": 0.87,
@@ -1066,7 +1066,7 @@
       "chg_mtd": 3.45
     },
     {
-      "name": "USD/JPY",
+      "name": "USD/JPY (JPY per USD)",
       "ticker": "JPY=X",
       "asset_class": "FX",
       "close": 161.81,
@@ -1076,7 +1076,7 @@
       "chg_mtd": 1.41
     },
     {
-      "name": "USD/SGD",
+      "name": "USD/SGD (SGD per USD)",
       "ticker": "SGD=X",
       "asset_class": "FX",
       "close": 1.3,
@@ -1086,7 +1086,7 @@
       "chg_mtd": 0.83
     },
     {
-      "name": "USD/CAD",
+      "name": "USD/CAD (CAD per USD)",
       "ticker": "CAD=X",
       "asset_class": "FX",
       "close": 1.44,
@@ -1096,7 +1096,7 @@
       "chg_mtd": 0.8
     },
     {
-      "name": "USD/MXN",
+      "name": "USD/MXN (MXN per USD)",
       "ticker": "MXN=X",
       "asset_class": "FX",
       "close": 19.91,
@@ -1106,7 +1106,7 @@
       "chg_mtd": 1.39
     },
     {
-      "name": "USD/KRW",
+      "name": "USD/KRW (KRW per USD)",
       "ticker": "KRW=X",
       "asset_class": "FX",
       "close": 1336.25,
@@ -1116,7 +1116,7 @@
       "chg_mtd": 0.36
     },
     {
-      "name": "USD/BRL",
+      "name": "USD/BRL (BRL per USD)",
       "ticker": "BRL=X",
       "asset_class": "FX",
       "close": 5.65,
@@ -1268,7 +1268,7 @@
       "chg_mtd": -0.03
     },
     {
-      "name": "US Dollar Index",
+      "name": "US Dollar Index (higher = USD stronger)",
       "ticker": "DX-Y.NYB",
       "asset_class": "FX",
       "close": 106.06,
@@ -1278,7 +1278,7 @@
       "chg_mtd": 1.6
     },
     {
-      "name": "USD/JPY",
+      "name": "USD/JPY (JPY per USD)",
       "ticker": "JPY=X",
       "asset_class": "FX",
       "close": 161.81,
