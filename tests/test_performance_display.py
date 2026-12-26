@@ -220,7 +220,7 @@ class RenderedTabsTests(unittest.TestCase):
 
     def test_vol_21d_label(self):
         self.assertIn("<th>Vol 21D</th>", self.html)
-        self.assertIn("Vol 21D = std dev of the last 21 daily returns", self.html)
+        self.assertIn("Vol 21D = standard deviation of the last 21 daily returns x sqrt(252)", self.html)   # wording since fix/risk-rules
         self.assertNotIn("Vol 20D", self.html)
         email = bk.build_email_html(self.df)
         self.assertIn("Vol 21D", email)

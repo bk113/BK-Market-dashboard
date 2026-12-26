@@ -110,7 +110,7 @@ GMAIL_APP_PASS  = "xxxx xxxx xxxx xxxx"      # Gmail App Password (not login pas
                                               # Get: myaccount.google.com > Security > App Passwords
 SEND_TIME_SGT   = "07:00"                    # Daily send time (SGT)
 OUT_DIR         = "."                         # Output folder for PNG/PDF (current directory)
-RISK_FREE_RATE  = 0.045                      # 4.5% annualised risk-free rate
+RISK_FREE_RATE  = 0.045                      # 4.5%: backtest rf and the Sharpe fallback when ^IRX is missing
 
 # ══════════════════════════════════════════════════════════════════════════════
 
@@ -347,6 +347,9 @@ BP_COLUMNS = {"ret_1d": "chg_bp_1d", "ret_1w": "chg_bp_1w", "ret_1m": "chg_bp_1m
 # securities and are not marked.
 LEVEL_CHANGE_TICKERS = frozenset(t for s, t, _n, _b in UNIVERSE
                                  if t in YIELD_TICKERS or (s == "VOL" and t.startswith("^")))
+# Signal legend addendum (no change to the rule).
+SIGNAL_SERIES_NOTE = ("For volatility indices, volatility funds and FX pairs the signal is the "
+                      "self-relative drawdown of that series.")
 LEVEL_CHANGE_FOOTNOTE = ("\u2020 Change in an index or yield level, not the price return of a traded "
                          "security (yields in basis points; volatility indices in percent).")
 
@@ -574,18 +577,51 @@ def calculate_market_tone(regime, fragility_score, rising_risk_count, total_inst
     return 'MIXED', '#e3b341', '#2d2106'
 
 
-def _count_rising_risk(df) -> int:
-    """Count instruments whose 21D vol is >= 5% above vol 1M ago."""
-    # vol_20d, not vol_now: both sides of the comparison are 21-return windows.
-    n = 0
+# ── Volatility direction (one rule, Dec 2026 D15) ────────────────────────────
+# r = vol_20d / vol_1m_ago (both 21-return windows; displayed as "Vol 21D").
+VOL_RISING_RATIO = 1.10
+VOL_EASING_RATIO = 0.90
+
+
+def vol_direction(vol_now, vol_ago) -> str:
+    """'rising' (r >= 1.10), 'easing' (r <= 0.90), 'stable', or 'n/a' (missing or base <= 0)."""
+    try:
+        nv, av = float(vol_now), float(vol_ago)
+    except (TypeError, ValueError):
+        return "n/a"
+    if not (np.isfinite(nv) and np.isfinite(av)) or av <= 0:
+        return "n/a"
+    r = round(nv / av, 12)   # so 0.11 / 0.10 counts as exactly 1.10
+    if r >= VOL_RISING_RATIO:
+        return "rising"
+    if r <= VOL_EASING_RATIO:
+        return "easing"
+    return "stable"
+
+
+def vol_direction_of_row(row) -> str:
+    """vol_direction() for a metrics row; rows whose Vol 21D cell is shown N/A
+    (VOL_VALUE_EXCLUSIONS, e.g. ^VIX) are 'n/a'."""
+    if row.get("ticker") in VOL_VALUE_EXCLUSIONS:
+        return "n/a"
+    return vol_direction(row.get("vol_20d", np.nan), row.get("vol_1m_ago", np.nan))
+
+
+def vol_direction_counts(df) -> dict:
+    """Counts per class over the rows whose Vol 21D cell is displayed; n/a rows listed."""
+    out = {"rising": 0, "stable": 0, "easing": 0, "na_tickers": []}
     for _, row in df.iterrows():
-        nv = row.get("vol_20d", float("nan"))
-        av = row.get("vol_1m_ago", float("nan"))
-        if pd.isna(nv) or pd.isna(av) or av == 0:
-            continue
-        if (nv - av) / av >= 0.05:
-            n += 1
-    return n
+        d = vol_direction_of_row(row)
+        if d == "n/a":
+            out["na_tickers"].append(row.get("ticker"))
+        else:
+            out[d] += 1
+    return out
+
+
+def _count_rising_risk(df) -> int:
+    """Instruments with rising vol under vol_direction() (r >= 1.10)."""
+    return vol_direction_counts(df)["rising"]
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1190,6 +1226,29 @@ def load_trading_day_panel(calendar_prices: pd.DataFrame) -> pd.DataFrame:
     return filled
 
 
+RF_WINDOW_SESSIONS = 252
+RF_FALLBACK_TEXT = "rf 4.5% (fallback: ^IRX unavailable)"
+
+
+def _risk_free_from_panel(prices: pd.DataFrame) -> tuple:
+    """(rf as a decimal, display text) from the trailing RF_WINDOW_SESSIONS-session
+    mean of ^IRX on a session panel (stored as percent / 10)."""
+    if "^IRX" in prices.columns:
+        irx = prices["^IRX"].tail(RF_WINDOW_SESSIONS).dropna()
+        if len(irx):
+            pct = float(irx.mean()) * YIELD_PANEL_TO_PCT
+            if np.isfinite(pct):
+                return pct / 100.0, (f"rf {pct:.2f}% = trailing {RF_WINDOW_SESSIONS}-session "
+                                     f"mean of the 13-week bill")
+    print("[Sharpe] ^IRX unavailable -> rf 4.5% fallback")
+    return RISK_FREE_RATE, RF_FALLBACK_TEXT
+
+
+def _rf_text(df) -> str:
+    """Display text for the rf behind df["sharpe"] (set by compute_metrics)."""
+    return getattr(df, "attrs", {}).get("rf_text", RF_FALLBACK_TEXT)
+
+
 def compute_metrics(prices: pd.DataFrame) -> pd.DataFrame:
     today = prices.index[-1]
 
@@ -1295,13 +1354,19 @@ def compute_metrics(prices: pd.DataFrame) -> pd.DataFrame:
     # 21-return annualised vol ("Vol 21D"; short-term, for the signal column)
     vol_20d = ret_chg.tail(21).std() * np.sqrt(252)
 
+    # Risk-free rate for the displayed Sharpe (Dec 2026 D16): mean of the 13-week
+    # bill yield (^IRX) over the last 252 sessions of this panel, as a decimal.
+    # The panel holds yields / 10, so x YIELD_PANEL_TO_PCT gives percent (as the
+    # bp display). Missing ^IRX -> RISK_FREE_RATE (4.5%) with a printed fallback.
+    rf_rate, rf_text = _risk_free_from_panel(prices)
+
     # 1-year annualised vol + Sharpe
     daily_ret_1y = prices_lv.pct_change().tail(252)
     vol_1y       = daily_ret_1y.std() * np.sqrt(252)
     ann_ret_1y   = daily_ret_1y.mean() * 252
     # For very low-vol instruments (e.g. T-Bills), cap vol at 0.5% minimum to prevent extreme Sharpe
     vol_1y_adj   = vol_1y.clip(lower=0.005)
-    sharpe       = ((ann_ret_1y - RISK_FREE_RATE) / vol_1y_adj.replace(0, np.nan)).clip(-5, 5)
+    sharpe       = ((ann_ret_1y - rf_rate) / vol_1y_adj.replace(0, np.nan)).clip(-5, 5)
 
     # Drawdown from the 1Y high (252-session rolling peak) -- the current
     # drawdown, not the maximum drawdown over a period. Labelled "DD 1Y high".
@@ -1371,7 +1436,10 @@ def compute_metrics(prices: pd.DataFrame) -> pd.DataFrame:
     ord_map = {s: i for i, s in enumerate(SECTION_ORDER)}
     df = pd.DataFrame(rows)
     df["_o"] = df["section"].map(ord_map).fillna(99)
-    return df.sort_values(["_o", "name"]).drop(columns="_o").reset_index(drop=True)
+    df = df.sort_values(["_o", "name"]).drop(columns="_o").reset_index(drop=True)
+    df.attrs["rf"] = rf_rate
+    df.attrs["rf_text"] = rf_text
+    return df
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1605,8 +1673,8 @@ def render_report(df: pd.DataFrame, as_of: str, out_dir: str) -> tuple[str, str]
 
     # ── Footer ──
     ax.text(2, FOOT_ROWS * 0.5,
-            "Signal: Self-relative to each instrument's own drawdown history (P10/P30 = red/amber) — falls back to RED < -15% / AMBER -15% to -7% / GREEN > -7% only when history is thin (<14mo)   |   "
-            "Vol 21D = annualised vol of the last 21 daily returns   |   Sharpe = 1Y excess return / vol  (rf = 4.5%)   |   "
+            "Signal: Self-relative to each instrument's own drawdown history (P10/P30 = red/amber) — falls back to RED < -15% / AMBER -15% to -7% / GREEN > -7% only when history is thin (<14mo). " + SIGNAL_SERIES_NOTE + "   |   "
+            "Vol 21D = annualised vol of the last 21 daily returns   |   Sharpe = 1Y excess return / vol  (" + _rf_text(df) + ")   |   "
             + LEVEL_CHANGE_FOOTNOTE,
             fontsize=FS_FOOT, color=GREY, ha="left", va="center")
     ax.text(98, FOOT_ROWS * 0.5,
@@ -1813,7 +1881,8 @@ def build_email_html(df: pd.DataFrame) -> str:
     display:flex;justify-content:space-between;align-items:center;">
     <div style="font-size:9px;color:#9ca3af;font-family:monospace;line-height:1.9;">
       Signal: Self-relative to each instrument's own drawdown history (P10/P30 = red/amber) &mdash; falls back to RED &lt; &minus;15% / AMBER &minus;15% to &minus;7% / GREEN &gt; &minus;7% only when history is thin (&lt;14mo)<br>
-      Sharpe = 1Y annualised excess return / vol &nbsp;(rf = 4.5%)<br>
+      {SIGNAL_SERIES_NOTE}<br>
+      Sharpe = 1Y annualised excess return / vol &nbsp;({_rf_text(df)})<br>
       {LEVEL_CHANGE_FOOTNOTE.replace(chr(8224), "&#8224;")}<br>
       Prices via Yahoo Finance (15 min delay)
     </div>
@@ -2697,16 +2766,28 @@ def compute_fear_greed(prices: pd.DataFrame) -> dict:
         if clean.empty or pd.isna(val): return 50.0
         return float((clean <= val).mean() * 100)
 
-    # ── 1. Volatility: VIXY vs 50D MA (high vol = fear) ──────────────────────
-    if "VIXY" in prices.columns:
-        vixy = prices["VIXY"].dropna()
-        ma50 = vixy.rolling(50, min_periods=20).mean()
-        ratio = vixy / ma50 - 1
+    # ── 1. Volatility: ^VIX vs its 50-session mean (high vol = fear) ─────────
+    # Dec 2026 (D9): ^VIX itself, not the VIXY futures ETF (roll decay). Missing
+    # ^VIX -> component omitted (n_components drops); no fallback to VIXY.
+    _vix = prices["^VIX"].dropna() if "^VIX" in prices.columns else pd.Series(dtype=float)
+    if not _vix.empty:
+        ma50 = _vix.rolling(50, min_periods=20).mean()
+        ratio = _vix / ma50 - 1
         cur   = float(ratio.iloc[-1]) if not ratio.empty else 0
-        # High ratio = high vol vs norm = fear → invert
+        # High ratio = high vol vs norm = fear → invert (percentile rank over history)
         raw = _pct_rank(ratio, cur)
         scores["Volatility"] = max(0, min(100, 100 - raw))
-        details["Volatility"] = {"value": f"VIXY {cur*100:+.1f}% vs 50D MA", "score": scores["Volatility"]}
+        details["Volatility"] = {"value": f"^VIX {cur*100:+.1f}% vs 50D MA", "score": scores["Volatility"]}
+
+    # RAS input only (not displayed, not exported): the pre-D9 Volatility
+    # component on VIXY, so the Risk Appetite Score and its allocation bucket
+    # stay unchanged (fix/risk-rules). Same formula as before.
+    _vol_legacy = None
+    if "VIXY" in prices.columns:
+        _vixy = prices["VIXY"].dropna()
+        _ratio_l = _vixy / _vixy.rolling(50, min_periods=20).mean() - 1
+        _cur_l = float(_ratio_l.iloc[-1]) if not _ratio_l.empty else 0
+        _vol_legacy = max(0, min(100, 100 - _pct_rank(_ratio_l, _cur_l)))
 
     # ── 2. Market Momentum: SPY vs 125D MA ───────────────────────────────────
     if "SPY" in prices.columns:
@@ -2781,6 +2862,10 @@ def compute_fear_greed(prices: pd.DataFrame) -> dict:
     # Equal weight across available components
     score_vals = list(scores.values())
     composite  = float(np.mean(score_vals)) if score_vals else 50.0
+    # Legacy composite for the RAS (same component order as before D9).
+    _legacy_vals = ([_vol_legacy] if _vol_legacy is not None else []) + \
+                   [v for k, v in scores.items() if k != "Volatility"]
+    composite_ras = float(np.mean(_legacy_vals)) if _legacy_vals else 50.0
 
     if composite <= 25:   label, color = "Extreme Fear",  "#f85149"
     elif composite <= 45: label, color = "Fear",          "#ff7b72"
@@ -2794,6 +2879,7 @@ def compute_fear_greed(prices: pd.DataFrame) -> dict:
         "color":   color,
         "details": details,
         "n_components": len(score_vals),
+        "score_ras_input": round(composite_ras, 1),
     }
 
 
@@ -4103,11 +4189,13 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     gen_ts      = now.strftime("%Y-%m-%dT%H:%M:%S")
     try:
         _cut = pd.Timestamp(_last_completed_nyse_session())
-        _price_as_of_txt = "US close " + _panel_price_as_of(prices[prices.index <= _cut]).strftime("%Y-%m-%d")
+        _price_date_txt = _panel_price_as_of(prices[prices.index <= _cut]).strftime("%Y-%m-%d")
+        _price_as_of_txt = "US close " + _price_date_txt
         if prices.index[-1] > _cut:
             _price_as_of_txt += f" (plus intraday {prices.index[-1].strftime('%Y-%m-%d')})"
     except Exception:
         _price_as_of_txt = "n/a"
+        _price_date_txt = "n/a"
     market_open = bool(df["market_open"].iloc[0]) if "market_open" in df.columns else True
     GA          = ""  # Set your GA4 ID here e.g. "G-XXXXXXXXXX"
     _health_strip = _build_data_health_strip(_v23_data_dir())
@@ -4117,6 +4205,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     _frag_sys   = (frag_df.attrs.get("system_score", float(frag_df["fragility"].median()))
                    if frag_df is not None and not frag_df.empty else 50.0)
     _fg_score   = round(fg_data.get("score", 50)) if fg_data else 50
+    # RAS keeps the pre-D9 F&G input (VIXY volatility component), see compute_fear_greed().
+    _fg_ras     = round(fg_data.get("score_ras_input", fg_data.get("score", 50))) if fg_data else 50
     # Vol percentile: median 20D vol now vs 1Y history
     _vol_pct = 50.0
     try:
@@ -4138,10 +4228,10 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         except Exception as _e:
             print(f"[BK Opp] compute error: {_e}")
 
-    ras_score = compute_risk_appetite_score(_cur_regime, _frag_sys, _fg_score, _vol_pct)
+    ras_score = compute_risk_appetite_score(_cur_regime, _frag_sys, _fg_ras, _vol_pct)
     ras_label, bucket_weights = get_allocation_weights(ras_score)
     print(f"[RAS]  regime={_cur_regime}  fragility={_frag_sys:.1f}  "
-          f"fear_greed={_fg_score}  vol_pct={_vol_pct:.1f}  "
+          f"fear_greed(RAS input)={_fg_ras}  vol_pct={_vol_pct:.1f}  "
           f"-> RAS={ras_score}  label={ras_label}")
     print(f"[RAS]  weights = {bucket_weights}")
 
@@ -4354,48 +4444,54 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
           )
 
     # ══ TAB 2: RISK ═══════════════════════════════════════════════════════════
-    def _varrow(now_v, ago_v):
-        if pd.isna(now_v) or pd.isna(ago_v) or ago_v==0: return "gr","&#8594;","&mdash;"
-        pp  = (now_v - ago_v) * 100     # arithmetic pp difference — same unit as displayed number
-        pct = f"{pp:+.1f}pp"
-        if pp >= 3.0:  return "nr","&#11014;&#11014;",pct
-        if pp >= 1.0:  return "am","&#11014;",pct
-        if pp >= -1.0: return "gr","&#8594;",pct
-        return "ps","&#11015;",pct
+    # Vol direction: one rule for the whole site (vol_direction(), r = Vol 21D / Vol 1M ago).
+    _VDIR_ARROW = {"rising": ("nr", "&#9650;"), "stable": ("gr", "&#9658;"),
+                   "easing": ("ps", "&#9660;"), "n/a": ("gr", "-")}
 
-    # Risk tab compares vol_20d with vol_1m_ago: both are 21-return windows.
-    rising=stable=falling=0
-    for _,row in df.iterrows():
-        nv=row.get("vol_20d",float("nan")); av=row.get("vol_1m_ago",float("nan"))
-        if pd.isna(nv) or pd.isna(av) or av==0: continue
-        pp=(nv-av)*100
-        if pp>=1.0: rising+=1
-        elif pp<=-1.0: falling+=1
-        else: stable+=1
+    def _varrow(row):
+        d = vol_direction_of_row(row)
+        cl, arrow = _VDIR_ARROW[d]
+        nv, av = row.get("vol_20d", float("nan")), row.get("vol_1m_ago", float("nan"))
+        pct = "&mdash;" if pd.isna(nv) or pd.isna(av) else f"{(nv - av) * 100:+.1f}pp"
+        return cl, arrow, pct
+
+    _vdc = vol_direction_counts(df)
+    rising, stable, falling = _vdc["rising"], _vdc["stable"], _vdc["easing"]
+    _na_tk = [t for t in _vdc["na_tickers"] if t is not None]
+    _na_txt = (f'<div class="vc" style="border-color:#30363d;"><div class="vn" style="color:#8b949e;">{len(_na_tk)}</div>'
+               f'<div class="vl">N/A</div><div class="vs">{", ".join(_na_tk)}</div></div>') if _na_tk else ''
 
     vsumm=(f'<div style="display:flex;gap:14px;margin-bottom:14px;flex-wrap:wrap;">'
            f'<div class="vc" style="border-color:#f85149;"><div class="vn" style="color:#f85149;">{rising}</div>'
-           f'<div class="vl">VOL RISING &#11014;</div><div class="vs">+1pp or more</div></div>'
+           f'<div class="vl">VOL RISING &#9650;</div><div class="vs">ratio &ge; 1.10</div></div>'
            f'<div class="vc" style="border-color:#8b949e;"><div class="vn" style="color:#8b949e;">{stable}</div>'
-           f'<div class="vl">VOL STABLE &#8594;</div><div class="vs">&#8722;1pp to +1pp</div></div>'
+           f'<div class="vl">VOL STABLE &#9658;</div><div class="vs">0.90 &lt; ratio &lt; 1.10</div></div>'
            f'<div class="vc" style="border-color:#3fb950;"><div class="vn" style="color:#3fb950;">{falling}</div>'
-           f'<div class="vl">VOL EASING &#11015;</div><div class="vs">&#8722;1pp or more</div></div>'
+           f'<div class="vl">VOL EASING &#9660;</div><div class="vs">ratio &le; 0.90</div></div>'
+           f'{_na_txt}'
            f'</div>')
 
-    # Per-section summaries for Risk accordion headers: avg vol, avg DD, avg Sharpe
+    # Per-section summaries for Risk accordion headers: medians over the cells
+    # that are displayed (N/A and missing cells excluded), "(n of N)" when n < N.
+    def _med_txt(vals, n_all, fmt):
+        v = pd.Series(vals, dtype=float).dropna()
+        if v.empty:
+            return "n/a"
+        t = fmt(float(v.median()))
+        return t if len(v) == n_all else f"{t} ({len(v)} of {n_all})"
+
     _risk_sum = {}
     for _sec in df["section"].unique():
         _sub = df[df["section"] == _sec]
-        # vol_20d to match the "Vol 21D" column under this header.
-        _avol = _sub["vol_20d"].mean(skipna=True)
-        _add  = _sub["max_dd"].mean(skipna=True)
-        _ash  = _sub["sharpe"].mean(skipna=True)
-        _vol_txt = f'{_avol*100:.1f}%' if pd.notna(_avol) else '—'
-        _dd_txt  = f'{_add*100:.1f}%'  if pd.notna(_add)  else '—'
-        _sh_txt  = f'{_ash:.2f}'       if pd.notna(_ash)  else '—'
+        _n = int(len(_sub))
+        _vols = [r["vol_20d"] for _, r in _sub.iterrows() if r["ticker"] not in VOL_VALUE_EXCLUSIONS]
+        _shs  = [r["sharpe"] for _, r in _sub.iterrows() if r["ticker"] not in SHARPE_EXCLUSIONS]
+        _vol_txt = _med_txt(_vols, _n, lambda x: f"{x*100:.1f}%")
+        _dd_txt  = _med_txt(list(_sub["max_dd"]), _n, lambda x: f"{x*100:.1f}%")
+        _sh_txt  = _med_txt(_shs, _n, lambda x: f"{x:.2f}")
         _risk_sum[_sec] = (
-            f'Avg vol: {_vol_txt} &nbsp;|&nbsp; Avg DD 1Y high: {_dd_txt} &nbsp;|&nbsp; Avg Sharpe: {_sh_txt}',
-            int(len(_sub))
+            f'Median vol: {_vol_txt} &nbsp;|&nbsp; Median DD 1Y high: {_dd_txt} &nbsp;|&nbsp; Median Sharpe: {_sh_txt}',
+            _n
         )
 
     rr=""; rv=None; _risk_first=True
@@ -4405,10 +4501,10 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             _sum, _cnt = _risk_sum.get(rv, ("", 0))
             rr += _srow_acc(rv, "risk", _sum, _cnt, cs=8, first=_risk_first)
             _risk_first=False
-        cl,arrow,pct=_varrow(row.get("vol_20d",float("nan")),row.get("vol_1m_ago",float("nan")))
+        cl,arrow,pct=_varrow(row)
         # Vol indices: vol-of-vol is not a sensible metric — show N/A
         if row["ticker"] in VOL_VALUE_EXCLUSIONS:
-            vn = va = "N/A"; cl = "gr"; arrow = ""; pct = "N/A"
+            vn = va = "N/A"; cl = "gr"; arrow = "-"; pct = "N/A"
         else:
             vn=f'{row["vol_20d"]*100:.1f}%' if not pd.isna(row.get("vol_20d",float("nan"))) else "—"
             va=f'{row["vol_1m_ago"]*100:.1f}%' if not pd.isna(row.get("vol_1m_ago",float("nan"))) else "—"
@@ -4428,13 +4524,14 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
           f'<th>Vol 21D</th><th>Vol 1M Ago</th><th>30D &Delta; Vol</th>'
           f'<th title="Drawdown from 1Y high (252-session peak)">DD 1Y high</th><th>Sharpe</th><th>Signal</th></tr></thead>{rr}</tbody></table></div>'
           f'<div style="margin-top:10px;font-size:9px;color:#8b949e;font-family:monospace;line-height:1.8;">'
-          f'&#11014;&#11014; Vol rising (&ge;+3pp) &nbsp;&#183;&nbsp; &#11014; +1pp&ndash;+3pp &nbsp;&#183;&nbsp; '
-          f'&#8594; stable (&pm;1pp) &nbsp;&#183;&nbsp; &#11015; easing (&le;&minus;1pp) &nbsp;&#183;&nbsp; '
+          f'Direction: ratio = Vol&nbsp;21D / Vol&nbsp;1M&nbsp;Ago &nbsp;&#183;&nbsp; &#9650; rising (ratio &ge; 1.10) &nbsp;&#183;&nbsp; '
+          f'&#9658; stable (0.90 &lt; ratio &lt; 1.10) &nbsp;&#183;&nbsp; &#9660; easing (ratio &le; 0.90) &nbsp;&#183;&nbsp; '
+          f'- n/a (missing or zero base; volatility indices shown N/A) &nbsp;&#183;&nbsp; '
           f'30D &Delta; Vol = arithmetic difference in pp (Vol&nbsp;21D&nbsp;&minus;&nbsp;Vol&nbsp;1M&nbsp;Ago) &nbsp;&#183;&nbsp; '
-          f'Sharpe = 1Y excess return / vol (rf=4.5%)<br>'
-          f'Vol 21D = std dev of the last 21 daily returns (trading days) &times; &radic;252 (annualised) &nbsp;&#183;&nbsp; '
-          f'Vol 1M Ago = same calculation on the 21 returns ending 21 trading days earlier &nbsp;&#183;&nbsp; '
-          f'20Y Treasury vol &gt; HY Credit vol is expected: duration risk dominates rate-sensitive environments</div>')
+          f'Sharpe = 1Y excess return / vol ({_rf_text(df)})<br>'
+          f'Vol 21D = standard deviation of the last 21 daily returns x sqrt(252); '
+          f'Vol 1M ago = the same on the 21 returns ending 21 sessions earlier. &nbsp;&#183;&nbsp; '
+          f'Group rows: medians over the cells shown (N/A excluded; "n of N" when some are excluded).</div>')
 
 
     # ── Build Fragility Trend SVG chart ──────────────────────────────────────
@@ -4572,8 +4669,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
                   f'<div style="width:70px;text-align:center;font-size:9px;font-family:monospace;color:{fc};'
                   f'background:{rb_};border:1px solid {fc};border-radius:10px;padding:1px 6px;">{r["rag"]}</div></div>')
 
-        PL={"pillar_dd":"Drawdown","pillar_vol":"Volatility","pillar_cvar":"Tail Risk",
-            "pillar_trend":"Trend","pillar_corr":"Contagion","pillar_volz":"Liquidity"}
+        PL={"pillar_dd":"Drawdown","pillar_vol":"Volatility","pillar_cvar":"Tail risk (CVaR)",
+            "pillar_trend":"Trend","pillar_corr":"Co-movement","pillar_volz":"Volume"}
 
         # Group frag_df by section (preserve fragility ordering within section)
         _frag_sorted = frag_df.copy()
@@ -4592,10 +4689,11 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         _frag_sum = {}
         for _sec in _frag_display["section"].unique():
             _sub = _frag_display[_frag_display["section"] == _sec]
-            _avg = float(_sub["fragility"].mean())
+            # median over scored rows (N/A rows excluded), "(n of N)" when n < N
+            _med = _med_txt(list(_sub["fragility"]), int(len(_sub)), lambda x: f"{x:.0f}")
             _top = _sub.iloc[0]
             _frag_sum[_sec] = (
-                f'Avg score: <span style="color:#e3b341;">{_avg:.0f}</span> '
+                f'Median score: <span style="color:#e3b341;">{_med}</span> '
                 f'&nbsp;|&nbsp; Highest: <span style="color:#f85149;">{_top["name"]} ({_top["fragility"]:.0f})</span>',
                 int(len(_sub))
             )
@@ -4653,7 +4751,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
               + _acc_controls("frag") +
               f'<div class="tw"><table><thead><tr><th style="text-align:left;">Asset</th><th>Ticker</th>'
               f'<th>Score</th><th>Bar</th><th>Status</th><th>Top Driver</th>'
-              f'<th>Drawdown</th><th>Volatility</th><th>Tail Risk</th><th>Trend</th><th>Contagion</th><th>Liquidity</th>'
+              f'<th>Drawdown</th><th>Volatility</th><th>Tail risk (CVaR)</th><th>Trend</th><th>Co-movement</th><th>Volume</th>'
               f'</tr></thead>{fr}</tbody></table></div>'
               f'<div style="margin-top:14px;padding:12px 14px;background:#0d1117;border-left:3px solid #58a6ff;font-size:10px;color:#9aa3b8;line-height:1.7;">'
               f'<strong style="color:#c8cfe0;">What fragility measures:</strong> Fragility tracks '
@@ -4668,7 +4766,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
               f'not in the v2.3 engine\'s scored universe. Shown unchanged on Performance and Risk tabs.'
               f'</div>'
               f'<div style="margin-top:10px;font-size:9px;color:#8b949e;font-family:monospace;line-height:1.8;">'
-              f'BK Fragility Framework &#183; {(str(frag_df.attrs["n_system"]) + " scored instruments") if frag_df.attrs.get("n_system") else "Scored instruments"}: v2.3 engine, six pillars Volatility 27.8% + CVaR 26.4% + Drawdown 18.8% + Trend 11.8% + Contagion 10.3% + Liquidity 4.9% (walk-forward IC-derived weights) &#183; '
+              f'BK Fragility Framework &#183; {(str(frag_df.attrs["n_system"]) + " scored instruments") if frag_df.attrs.get("n_system") else "Scored instruments"}: v2.3 engine, six pillars Volatility 27.8% + Tail risk (CVaR) 26.4% + Drawdown 18.8% + Trend 11.8% + Co-movement 10.3% + Volume 4.9% (walk-forward IC-derived weights) &#183; '
               f'All other instruments: legacy engine, Drawdown 22% + CVaR 20% + Correlation 18% + Vol 15% + Trend 15% + Volume 10% &#183; '
               f'Thresholds (critical/elevated/watch): EQ 70/55/40 &#183; FI 55/38/25 &#183; CMD 75/58/40 &#183; CRYPTO 80/65/50 &#183; FX/Rates/other 70/55/40 &#183; LOW = below watch<br>'
               f'Pillar numbers are contribution points = pillar weight &#215; robust z-score &#215; 100 (legacy rows: weight share of available pillars); positive = above-average stress &#183; '
@@ -4842,7 +4940,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'Weights reset on the first session of each month from the previous session&#39;s regime label, '
             f'then held constant (daily rebalancing to target). The label known at the close of session t-1 sets '
             f'the weights that earn session t&#39;s return; no slippage, zero transaction costs, gross of fees. '
-            f'Constant risk-free rate {BACKTEST_RF * 100:.1f}%. Volatility is the root-mean-square of daily returns. '
+            f'Constant risk-free rate {BACKTEST_RF * 100:.1f}% (the backtest keeps this constant; the Risk tab Sharpe uses the trailing 252-session mean of the 13-week bill). Volatility is the root-mean-square of daily returns. '
             f'Regime weights are fixed by the author, not fitted. In-sample; no claim of predictive power. '
             f'The static-mix rows hold the same average weights without switching.<br>'
             f'&#9888; Does NOT test the live {_n_rankable}-instrument RAS model<br>'
@@ -5666,13 +5764,13 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
 
         # Component definitions
         _comp_defs = {
-            'Momentum':       'SPY price vs 125-day moving average',
-            'Breadth':        '% instruments above 50-day moving average',
-            'Safe Haven':     'TLT vs SPY 20-day relative return',
-            'Volatility':     'VIXY level vs 50-day average',
-            'Junk Bonds':     'HYG vs IEF credit spread (20D)',
-            'Strength':       '% instruments within 5% of 52-week high',
-            'Term Structure':  'VIX/VIX3M ratio (vol curve; backwardation = panic)',
+            'Momentum':       'percentile rank: SPY vs its 125-session average',
+            'Breadth':        'raw share: % of instruments above their 50-session average',
+            'Safe Haven':     'percentile rank (inverted): TLT minus SPY 20-session return',
+            'Volatility':     'percentile rank (inverted): ^VIX vs its 50-session average',
+            'Junk Bonds':     'percentile rank: HYG minus IEF 20-session return',
+            'Strength':       'raw share: % of instruments within 5% of their 252-session high',
+            'Term Structure':  'percentile rank (inverted, last 504 sessions): VIX/VIX3M ratio',
         }
 
         # Component bars
@@ -5725,8 +5823,9 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             # Methodology footnote
             f'<div style="margin-top:12px;padding-top:10px;border-top:1px solid #21262d;'
             f'font-size:9px;color:#8b949e;line-height:1.6;">'
-            f'Methodology: Equal-weighted composite of 7 normalised signals (0&ndash;100). '
-            f'Each component uses rolling historical percentile vs full available history. '
+            f'Methodology: equal-weighted mean of the {fg_data.get("n_components", len(fg_details))} available components (0&ndash;100). '
+            f'Volatility, Momentum, Safe Haven, Junk Bonds and Term Structure are percentile ranks of today&#39;s reading '
+            f'in its own history (full history; Term Structure the last 504 sessions); Breadth and Strength are raw shares of instruments. '
             f'&nbsp;&middot;&nbsp; '
             f'0&ndash;24 = Extreme Fear &nbsp;&middot;&nbsp; 25&ndash;44 = Fear &nbsp;&middot;&nbsp; '
             f'45&ndash;55 = Neutral &nbsp;&middot;&nbsp; 56&ndash;74 = Greed &nbsp;&middot;&nbsp; '
@@ -5970,8 +6069,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         ("pillar_cvar",  "CVaR",      "#e3734d", "26.4%"),
         ("pillar_dd",    "DD",        "#f85149", "18.8%"),
         ("pillar_trend", "Trend",     "#58a6ff", "11.8%"),
-        ("pillar_corr",  "Contagion", "#bc8cff", "10.3%"),
-        ("pillar_volz",  "Liq",       "#56d4dd", "4.9%"),
+        ("pillar_corr",  "Co-movement", "#bc8cff", "10.3%"),
+        ("pillar_volz",  "Volume",    "#56d4dd", "4.9%"),
     ]
 
     def _pillar_bars(row) -> str:
@@ -5987,7 +6086,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             bar_pct = min(100, max(0, val / frag_total * 100)) if frag_total > 0 else 0
             bars += (
                 f'<div style="display:flex;align-items:center;gap:4px;margin-top:3px;">'
-                f'<div style="width:58px;font-size:9px;color:#8b949e;font-family:monospace;text-align:right;">{plabel}</div>'
+                f'<div style="width:72px;font-size:9px;color:#8b949e;font-family:monospace;text-align:right;">{plabel}</div>'
                 f'<div style="flex:1;background:#21262d;border-radius:2px;height:6px;">'
                 f'<div style="width:{bar_pct:.0f}%;background:{pcolor};height:6px;border-radius:2px;"></div></div>'
                 f'<div style="width:26px;font-size:9px;color:{pcolor};font-family:monospace;text-align:right;">{val:.1f}</div>'
@@ -6047,10 +6146,12 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'</div>'
         )
 
-    # ── Build FRAMEWORK OBSERVATIONS (deterministic — top 4 by |MoM|) ─────────
+    # ── Build FRAMEWORK OBSERVATIONS (deterministic) ──────────────────────────
+    # Two largest gainers and two largest decliners over the last 21 sessions
+    # (rankable instruments), by ret_1m.
     _pillar_label_map = {
-        "pillar_dd": "Drawdown", "pillar_cvar": "CVaR", "pillar_corr": "Contagion",
-        "pillar_vol": "Volatility", "pillar_trend": "Trend", "pillar_volz": "Liquidity",
+        "pillar_dd": "Drawdown", "pillar_cvar": "Tail risk (CVaR)", "pillar_corr": "Co-movement",
+        "pillar_vol": "Volatility", "pillar_trend": "Trend", "pillar_volz": "Volume",
     }
     _frag_idx = (frag_df.set_index("ticker") if frag_df is not None and not frag_df.empty else pd.DataFrame())
     _obs_rows = []
@@ -6078,7 +6179,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
                 f'<div style="padding:8px 0;border-bottom:1px solid #21262d;font-family:monospace;font-size:11px;color:#e6edf3;">'
                 f'<span style="color:#58a6ff;font-weight:700;">{_tk}</span>'
                 f' <span style="color:#8b949e;">({_nm})</span>'
-                f' &mdash; MoM <span style="color:{"#3fb950" if _mom >= 0 else "#f85149"};font-weight:700;">{_mom:+.1f}%</span>'
+                f' &mdash; 21 sessions <span style="color:{"#3fb950" if _mom >= 0 else "#f85149"};font-weight:700;">{_mom:+.1f}%</span>'
                 f' &middot; Fragility <span style="color:#e3b341;">{_frag_val}</span>'
                 f' &middot; Regime Fit <span style="color:#8b949e;">{_rf}</span>'
                 f' &middot; Leading pillar: <span style="color:#bc8cff;">{_lead_pill}</span>'
@@ -6221,8 +6322,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         # Framework Observations (deterministic)
         + f'<div class="fc" style="margin-bottom:14px;">'
         + f'<div class="lbl" style="margin-bottom:4px;">FRAMEWORK OBSERVATIONS</div>'
-        + f'<div style="font-size:8px;color:#8b949e;font-family:monospace;margin-bottom:6px;">Deterministic &middot; Top 4 by absolute MoM move &middot; Descriptive only</div>'
-        + f'<div style="font-size:11px;color:#6e7681;font-style:italic;margin-bottom:8px;">The framework highlights the four largest absolute movers in the universe month-to-date, with current pillar context.</div>'
+        + f'<div style="font-size:8px;color:#8b949e;font-family:monospace;margin-bottom:6px;">Deterministic &middot; 21 sessions &middot; Descriptive only</div>'
+        + f'<div style="font-size:11px;color:#6e7681;font-style:italic;margin-bottom:8px;">Two largest gainers and two largest decliners over the last 21 sessions (rankable instruments), with current pillar context.</div>'
         + action_items
         + f'</div>'
 
@@ -6258,8 +6359,10 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     top_gain  = _df_rankable.nlargest(1,"ret_1m")["name"].iloc[0] if not _df_rankable.empty else "N/A"
     _frag_rankable = frag_df[frag_df["ticker"].apply(is_rankable)] if frag_df is not None and not frag_df.empty else pd.DataFrame()
     top_risk  = _frag_rankable.iloc[0]["name"] if not _frag_rankable.empty else "N/A"
-    _vol_mask = df["vol_20d"].notna() & df["vol_1m_ago"].notna() if "vol_20d" in df.columns else pd.Series(False, index=df.index)
-    vol_count = int((df.loc[_vol_mask, "vol_20d"] > df.loc[_vol_mask, "vol_1m_ago"]).sum()) if _vol_mask.any() else 0
+    # Same rule as the Risk tab (vol_direction(), ratio >= 1.10).
+    _vdc_i = vol_direction_counts(df)
+    vol_count = _vdc_i["rising"]
+    vol_n     = _vdc_i["rising"] + _vdc_i["stable"] + _vdc_i["easing"]
     # Deterministic template — no LLM call. Variables sourced from state already computed above.
     _vp_val = int(drivers.get("vol_pct", 0))
     _vp_sfx = _ordinal_suffix(_vp_val)
@@ -6268,7 +6371,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         f"Framework state: fragility score {frag_sys:.1f}, volatility at the "
         f"{_vp_val}{_vp_sfx} percentile, drawdown {_dd_abs:.1f}% from peak. "
         f"Signal distribution: {nr} RED, {na} AMBER, {ng} GREEN. "
-        f"Rising-volatility instruments: {vol_count} of {len(df)}."
+        f"Rising-volatility instruments: {vol_count} of {vol_n}."
     )
 
     # Key metrics for context (rankable subset only — excludes indices/proxies)
@@ -6337,6 +6440,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         f'{_alloc_rows_html}'
         f'<div style="margin-top:10px;font-size:9px;color:#8b949e;font-family:monospace;line-height:1.6;">'
         f'RAS = Regime(35%) + Fragility Inv(30%) + Fear &amp; Greed(20%) + Vol Inv(15%) &#183; '
+        f'F&amp;G input to the RAS = {_fg_ras} (composite with the earlier VIXY volatility component, kept so the RAS is unchanged; displayed F&amp;G {_fg_score}) &#183; '
         f'Highest composite score per bucket = highest BK Composite Score'
         f'</div>'
         f'</div>'
@@ -6360,7 +6464,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         # single source of truth for allocation.
         f'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px;">'
         f'<div class="fc">'
-        f'<div class="lbl" style="margin-bottom:8px;">HIGHEST MONTH-TO-DATE PERFORMER</div>'
+        f'<div class="lbl" style="margin-bottom:8px;">HIGHEST 21-SESSION PERFORMER</div>'
         f'<div style="font-size:18px;font-weight:700;color:#3fb950;font-family:monospace;">{best_asset["name"]}</div>'
         f'<div style="font-size:24px;font-weight:700;color:#3fb950;font-family:monospace;">{best_asset["ret_1m"]*100:+.1f}%</div>'
         f'<div style="font-size:9px;color:#8b949e;margin-top:4px;">Rolling 1M Return (21 trading days)</div>'
@@ -6378,8 +6482,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         f'<div class="fc">'
         f'<div class="lbl" style="margin-bottom:8px;">INSTRUMENTS WITH RISING VOL</div>'
         f'<div style="font-size:32px;font-weight:700;color:#e3b341;font-family:monospace;">{vol_count}</div>'
-        f'<div style="font-size:9px;color:#8b949e;margin-top:4px;">of {len(df)} showing elevated vol vs 1M ago</div>'
-        f'<div style="font-size:8px;color:#8b949e;font-family:monospace;margin-top:2px;">Elevated = current 21D vol &gt; vol 1M ago</div>'
+        f'<div style="font-size:9px;color:#8b949e;margin-top:4px;">of {vol_n} with Vol 21D shown</div>'
+        f'<div style="font-size:8px;color:#8b949e;font-family:monospace;margin-top:2px;">Rising = Vol 21D / Vol 1M ago &ge; 1.10 (Risk tab rule)</div>'
         f'</div>'
         f'</div>'
         # Full backtest in Edge tab
@@ -6389,7 +6493,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         + f'<div style="font-size:10px;font-weight:700;letter-spacing:2px;color:#8b949e;margin-bottom:10px;">MODELS ON THIS PAGE</div>'
         + f'<div style="font-size:11px;color:#e6edf3;line-height:2.2;">'
         + f'<strong style="color:#58a6ff;">1. Regime-Weighted Framework Output (Illustrative)</strong> &mdash; LIVE. '
-        + f'Risk Appetite Score = Regime(35%) + Fragility Inv(30%) + Fear &amp; Greed(20%) + Vol Inv(15%). '
+        + f'Risk Appetite Score = Regime(35%) + Fragility Inv(30%) + Fear &amp; Greed(20%) + Vol Inv(15%); '
+        + f'its F&amp;G input keeps the earlier VIXY volatility component ({_fg_ras}; displayed F&amp;G {_fg_score}). '
         + f'Drives bucket weights. Highest composite score per bucket selected by BK Composite Score (5-factor composite on Intel tab).<br>'
         + f'<strong style="color:#58a6ff;">2. Regime Allocation Backtest</strong> &mdash; IN-SAMPLE RESULT. '
         + f'Simplified 6-instrument model with monthly rebalancing, {_backtest_period_text(backtest_data)["period"]} '
@@ -6741,12 +6846,11 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         + "</head><body><div class='wrap'>"
         + "<div class='hdr'><div>"
         + "<div class='logo'>BKIQ <span>MARKETS</span></div>"
-        + f"<div class='sub'>{N_INSTRUMENTS}-INSTRUMENT UNIVERSE &nbsp;&#183;&nbsp; Daily snapshot &middot; 07:00 SGT</div>"
+        + f"<div class='sub'>{N_INSTRUMENTS}-INSTRUMENT UNIVERSE &nbsp;&#183;&nbsp; Daily snapshot</div>"
         + f"<div class='badge'><span class='dot'></span> Last updated: {date_str}</div>"
         + "</div><div style='text-align:right;'>"
         f"<div style='font-family:monospace;font-size:13px;color:#e6edf3;font-weight:600;'>{date_str}</div>"
-        f"<div style='font-size:9px;color:#8b949e;margin-top:4px;'>Updated daily before market open{mn}</div>"
-        "<div style='font-size:9px;color:#444d56;margin-top:3px;font-family:monospace;'>07:00 SGT &#183; MON&#8211;FRI</div>"
+        f"<div style='font-size:9px;color:#8b949e;margin-top:4px;'>Updated daily after the US close. Price date: {_price_date_txt}{mn}</div>"
         "</div></div>"
         "<div class='tabs'>"
         "<button class='tb on' onclick=\"sw('intel',this)\">Intel</button>"
@@ -6773,6 +6877,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         "<div class='footer'><div class='fn'>"
         "Returns are price return in USD (ETF prices) &#183; FX returns reflect USD rate changes &#183; Trend = 20-day normalised sparkline<br>"
         "Signal: Self-relative to each instrument's own drawdown history (P10/P30 = red/amber) &#183; falls back to RED &lt; &#8722;15% / AMBER &#8722;15% to &#8722;7% / GREEN &gt; &#8722;7% only when history is thin (&lt;14mo)<br>"
+        + SIGNAL_SERIES_NOTE + "<br>"
         "Fragility: CRITICAL &#8805;70 &#183; ELEVATED 55&#8211;69 &#183; WATCH 40&#8211;54 &#183; LOW &lt;40 &#183; BK Fragility Framework<br>"
         ""
         f"Generated: {gen_ts} SGT &#183; Prices to {_price_as_of_txt} &#183; Prices via Yahoo Finance &#183; Updated daily after the US close"
@@ -7280,6 +7385,7 @@ def render_pptx(df: pd.DataFrame, prices: pd.DataFrame, as_of: str, out_dir: str
     _txbox(slide,
            "Signal: Self-relative to each instrument's own drawdown history (P10/P30 = red/amber) — falls back to RED < −15% / AMBER −15% to −7% / GREEN > −7% only when history is thin (<14mo)",
            0.7, 6.30, 12.0, 0.30, size=9, color="4b5563")
+    _txbox(slide, SIGNAL_SERIES_NOTE, 0.7, 6.62, 12.0, 0.30, size=9, color="4b5563")
     _txbox(slide, "Source: Yahoo Finance  ·  Price return, local currency  ·  CONFIDENTIAL",
            0.7, 7.12, 12.0, 0.28, size=9, color="374151")
 
@@ -7844,7 +7950,7 @@ def run_once(send_email_flag: bool = False, pptx_flag: bool = False,
         _gainers    = [f'{r["name"]} {r["ret_1m"]*100:+.1f}%' for _,r in _df_ai_rank.nlargest(3,"ret_1m").iterrows()]
         _losers     = [f'{r["name"]} {r["ret_1m"]*100:+.1f}%' for _,r in _df_ai_rank.nsmallest(3,"ret_1m").iterrows()]
         _n_red      = int((df["rag_label"].str.strip()=="RED").sum())
-        _vol_rise   = int((df["vol_20d"]>df["vol_1m_ago"]).sum()) if "vol_20d" in df.columns else 0
+        _vol_rise   = vol_direction_counts(df)["rising"]   # same rule as the Risk tab
         market_data_for_ai = {
             "date":          pd.Timestamp.now(tz=SGT).strftime("%A %d %b %Y"),
             "regime":        _reg,

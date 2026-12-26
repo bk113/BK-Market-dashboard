@@ -57,6 +57,8 @@ Last updated: 2026-12-26
 - PR #22 `fix/hmm-filtered-posterior` (a807404): HMM probabilities = filtered posterior over the trailing
   252 rows (was the fitted start state: always Moderate, entropy 0). Same cache: Stressed 99.93% /
   Crisis 0.07%; agreement 2/3 -> 3/3; consensus Stressed both. Transition risk not displayed.
+- PR #26 `fix/performance-display` (b116297): YTD from the prior 31 Dec close, yields in bp with a
+  dagger on yield and volatility-index rows, COMMODITY EQUITIES group, FX quote-direction names, "Vol 21D".
 - PR #23 `fix/regime-sessions` (e0483bd): regime state machine on ACWI NYSE sessions with
   data/deep_history/ACWI.csv spliced in front (median ratio over the first 20 overlapping sessions,
   ~0.9932, recomputed each run). 4,446 labels from 24 Apr 2009; Stressed 4 sessions since 21 Dec; 10
@@ -64,17 +66,17 @@ Last updated: 2026-12-26
   and market tone unchanged.
 
 ## Open
-- Branch `fix/performance-display` (local commit, NOT pushed; awaiting review), display only. Same cache
-  (main 514982c), before -> after: YTD from the prior 31 Dec close (SPY +9.55 -> +9.76, QQQ +11.62 -> +11.40,
-  BTC-USD -45.31 -> -43.79, GLD -16.53 -> -16.12, BNO +108.18 -> +107.66, EURUSD=X -9.16 -> -9.13, JPY=X +3.24
-  -> +3.45, URA -33.33 -> -28.13; all 115 YTD cells move, 1D/1W/1M/3M byte-identical); yields in bp
-  (^TNX YTD +86.5 bp from 4.163, ^IRX +78.3 bp from 3.547) with a dagger footnote on RATES and VOL; COPX/URA/
-  LIT/VALE in a new "COMMODITY EQUITIES" group (CMD 16 -> 12 + CMD_EQ 4, 115 rows); FX names carry the quote
-  direction and the FX header shows "Mixed quote conventions"; "Vol 20D" -> "Vol 21D". Signals 15/43/57,
-  Fragility (68.8, 44 scored), regime, Opportunity, backtest, F&G, RAS and tone identical before/after.
-  market_pulse.json: FX names and moves[].asset_class CMD_EQ for the four change; breadth unchanged.
-  Brief's BTC/EUR/JPY figures (-44.25/-8.81/+3.23) and 15/44/56 used the calendar panel's latest print
-  (BTC 26 Dec, FX 25 Dec); the dashboard numerator is the 24 Dec session (unchanged, as asked).
+- Branch `fix/risk-rules` (pushed, awaiting review; from main cf38b53). Same cache (24 Dec session), before
+  -> after: one vol-direction rule (ratio Vol 21D / Vol 1M ago, rising >= 1.10, easing <= 0.90): Risk tab
+  14/18/83 -> 14/18/82 + N/A ^VIX (ratio 0.53, easing in the 115-row count); `_count_rising_risk()` 16 -> 14;
+  AI `vol_rising` and Edge "rising-volatility instruments" 23 of 115 -> 14 of 114; tone MIXED both sides.
+  Displayed Sharpe rf = trailing 252-session mean of ^IRX = 3.77% (was 4.5%; fallback 4.5% printed): SPY
+  0.33 -> 0.37, QQQ 0.33 -> 0.36, TLT -0.87 -> -0.79, BTC-USD -1.06 -> -1.04; backtest keeps 4.5%. Risk and
+  Fragility group rows show medians over displayed cells ("n of N"). F&G Volatility on ^VIX: 50.9 -> 98.4,
+  composite 57.3 -> 64.1 (Greed both); RAS kept on the old F&G input (score_ras_input) so RAS/bucket are
+  unchanged. Pillar display names Volume / Co-movement / Tail risk (CVaR). Header, Framework Observations
+  and Risk-note text fixes; Signal legend note. Fragility, regime, Opportunity, factors, backtest, RAG,
+  allocation identical.
 - Branch `fix/backtest-session-labels` (local commit, NOT pushed; awaiting review): Edge backtest on the
   full session-label history (27 Apr 2009 - 24 Dec 2026, 4,445 sessions): BK +405.7% / CAGR 9.6 / vol 9.7
   / Sharpe 0.53 / max DD -20.6; SPY +1,080.6 / 15.0 / 17.2 / 0.61 / -33.7; 60/40 +470.3 / 10.4 / 10.4 /
@@ -84,7 +86,8 @@ Last updated: 2026-12-26
   {} with the reason on the Edge tab); hard-coded 0.30 correlation removed. Shared
   `_splice_deep_history()`; regime output unchanged.
 - Backtest follow-ups (not done): volatility is the RMS of daily returns, not the standard deviation;
-  rf is a constant 4.5% (no T-bill series); `generate_ai_commentary()` runs before `compute_backtest()`
+  rf is a constant 4.5% (`BACKTEST_RF`; the displayed Sharpe uses the trailing ^IRX mean since
+  `fix/risk-rules`); `generate_ai_commentary()` runs before `compute_backtest()`
   in run_once, so the AI prompt's backtest fields (incl. years) are always "N/A".
 - Look-ahead: winsorization bounds are fitted on the full history and applied back to it. Fine for
   the live score; the Fragility out-of-sample test must use point-in-time bounds.
@@ -102,6 +105,9 @@ Last updated: 2026-12-26
   (panel/bounds keys) still say "EQ | BAE Aerospace & Defence", "FI | US IG Credit (Intl)",
   "EQ | FTSE 100 (UK)"; IGIB sits in section FI_INTL.
 - (d) Done on `fix/performance-display`: YTD base is the prior year-end close (BNO +107.66%).
+- (e) pptx "Vol (vs 1M)" arrows (`_vol_chg_str()`) still use any rise, not `vol_direction()`.
+- (f) RAS reads the pre-D9 F&G (VIXY volatility, `score_ras_input`); decide whether to move it to the
+  displayed F&G (RAS 40 Defensive -> 41 Neutral on the 24 Dec cache, bucket weights change).
 
 ## Audit 2 (25 Dec)
 Read-only, on main 4133b4a's code (bk line numbers are main's) and the 2026-12-24 cache. No code change.

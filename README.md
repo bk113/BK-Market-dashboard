@@ -39,7 +39,7 @@ Machine-readable market overview written on every dashboard run by `bk_market_da
 |---|---|---|
 | `score` | float | Composite 0–100 (0 = Extreme Fear, 100 = Extreme Greed); rounded to 2 dp. All windows are NYSE trading days |
 | `label` | string | One of: `"Extreme Fear"`, `"Fear"`, `"Neutral"`, `"Greed"`, `"Extreme Greed"` |
-| `components` | object | Seven sub-scores (0–100 each): `Volatility`, `Momentum`, `Breadth`, `Safe Haven`, `Junk Bonds`, `Strength`, `Term Structure` |
+| `components` | object | Seven sub-scores (0–100 each): `Volatility`, `Momentum`, `Breadth`, `Safe Haven`, `Junk Bonds`, `Strength`, `Term Structure`. Volatility (^VIX vs its 50-session mean, inverted), Momentum, Safe Haven (inverted), Junk Bonds and Term Structure (inverted, last 504 sessions) are percentile ranks of the current reading in its own history; Breadth and Strength are raw shares of instruments (%). A component whose input is missing is omitted (see `components_used`) |
 | `score_1d_ago` | float \| null | F&G score computed on the panel one trading day earlier; null if history is insufficient |
 | `score_5d_ago` | float \| null | F&G score computed on the panel five trading days earlier; null if history is insufficient |
 | `components_used` | integer | Number of the seven components that could be computed and were averaged into `score` |
