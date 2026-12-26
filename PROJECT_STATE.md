@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-25 (regime state machine on sessions, branch open)
+Last updated: 2026-12-26
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -50,32 +50,20 @@ Last updated: 2026-12-25 (regime state machine on sessions, branch open)
   frag_df.attrs n_system; display names fixed (XAR, IGIB, SHY, EFA, EWH, FLGB, LIT, URA, USD/BRL,
   USD/CAD, USD/KRW, USD/MXN). Fragility, regime and Opportunity values unchanged.
 - PR #20 `docs/audit-2` (517b7e8): docs only; Audit 2 (25 Dec) findings below.
+- PR #21 `fix/restore-winsorization` (8a7ec4f): Layer 1 daily-return winsorization back on (full-sample
+  0.1%/99.9% bounds, refit when missing/empty or on Mondays UTC); clip_log.csv written every run; Data
+  Health "tail trim: N in last 5 sessions". Clipped returns feed the Fragility inputs only. Same cache:
+  461 clips / 112 instruments, system Fragility 68.8 both sides, no label change.
+- PR #22 `fix/hmm-filtered-posterior` (a807404): HMM probabilities = filtered posterior over the trailing
+  252 rows (was the fitted start state: always Moderate, entropy 0). Same cache: Stressed 99.93% /
+  Crisis 0.07%; agreement 2/3 -> 3/3; consensus Stressed both. Transition risk not displayed.
+- PR #23 `fix/regime-sessions` (e0483bd): regime state machine on ACWI NYSE sessions with
+  data/deep_history/ACWI.csv spliced in front (median ratio over the first 20 overlapping sessions,
+  ~0.9932, recomputed each run). 4,446 labels from 24 Apr 2009; Stressed 4 sessions since 21 Dec; 10
+  episodes from 2008; Edge BK +31.7% / Sharpe 0.12 / max DD -20.6%. HMM, GMM, Fragility, Opportunity
+  and market tone unchanged.
 
 ## Open
-- fix/regime-sessions (until merged): regime state machine on ACWI NYSE sessions with
-  data/deep_history/ACWI.csv spliced in front (scale = median ratio over the first 20 overlapping
-  sessions, ~0.9932, recomputed each run). Same cache: 4,446 labels from 24 Apr 2009 (was 2,317 from
-  22 Aug 2020); Stressed for 4 sessions since 21 Dec (was 13 calendar rows); ACWI vol 19.55% vs P70
-  17.6% / P90 27.3% (Stressed by vol only), dd -5.84% vs P30 -6.6% / P10 -16.4%; 10 episodes from
-  2008. Edge BK +31.7% / Sharpe 0.12 / max DD -20.6% (was +36.1% / 0.18 / -20.2%). HMM, GMM,
-  Fragility, Opportunity and market tone unchanged.
-- fix/hmm-filtered-posterior (until merged): HMM call and probabilities = filtered posterior over the
-  trailing 252 rows (was a single-row predict_proba = the fitted start state, so always Moderate with
-  entropy 0). Same cache: Moderate 100% -> Stressed 99.93% / Crisis 0.07%, entropy 0.006; agreement
-  2/3 -> 3/3; consensus Stressed both. HMM history (2,065 rows from 2021-05-01): Moderate 88.3% /
-  Stressed 11.7% / Crisis 0% -> 46.3% / 42.4% / 11.3%. Transition risk: SM Stressed + HMM Stressed =
-  Low; not displayed (retired until a lead-time test exists). Regime tab: description, agreement and
-  transition sentences removed; "5-15 days lead time" removed. Fragility, Opportunity, tone unchanged.
-- fix/restore-winsorization (PR B, until merged): Layer 1 daily-return winsorization back on.
-  Bounds are full-sample (look-ahead) 0.1%/99.9% quantiles (layer1_data.py:879-880, 6 dp) that
-  trim real tail days (e.g. EWT +18.0% on 23 Nov 2026, confirmed by Yahoo adjusted close); they
-  are kept between runs and refit only when the file is missing/empty or on Mondays UTC.
-  data/clip_log.csv is written every run; the Data Health strip shows a neutral "tail trim: N in
-  last 5 sessions". Clipped returns feed the Fragility inputs only; displayed returns, vol, DD 1Y
-  high, Sharpe and the regime use raw adjusted closes. clip_daily_returns() no longer fills NaN rows.
-  Same cache: 461 clips / 112 instruments (497 before 6-dp rounding; BIL 40 -> 4), system Fragility 68.8 both sides, max core change SLV +1.3,
-  no label change. The first CI run after merge writes winsorization_report.csv (112 rows) and
-  clip_log.csv (both already in the workflow's git add list).
 - Look-ahead: winsorization bounds are fitted on the full history and applied back to it. Fine for
   the live score; the Fragility out-of-sample test must use point-in-time bounds.
 - Calculation fix pending (calendar-panel PR): Opportunity momentum uses 21/63/126 rows of the
@@ -162,8 +150,8 @@ Read-only, on main 4133b4a's code (bk line numbers are main's) and the 2026-12-2
 - Regime follow-ups (not fixed): HMM and GMM still use the calendar panel (holiday rows); the
   AI prompt field "dd_pct" carries drivers["dd_now"] (bk run_once market_data_for_ai); the Regime
   tab keeps "Regime triggered by vol signal ... market near 1Y peak" (shown when |dd| < 1%);
-  data/deep_history/ACWI.csv ends 9 Oct 2026 and is not refreshed by the workflow (only the start
-  matters: the cache takes over from 25 Nov 2019).
+  data/deep_history/ACWI.csv ends 9 Oct 2026 and is refreshed by hand only (tools/fetch_deep_history.py;
+  no workflow runs it). Only the start matters: the cache takes over from 25 Nov 2019.
 - HMM follow-ups (not fixed): (1) the walk-forward HMM's state labels can shift at a refit: the
   last 10 sessions read Crisis 11-18 Dec, then Stressed from the 19 Dec refit on (label = state ranked
   by vol + |dd| on the training fit). (2) Regime tab text still carries judgement: "Full agreement =

@@ -28,6 +28,7 @@
 - Do not remove any page or data file without asking.
 - Do not change Fragility, regime or RAG logic unless asked.
 - Strict scope: note adjacent issues in the report; do not fix them unasked.
+- After each merge, fast-forward local main to origin/main; the CODE_MAP check test must pass before a PR is opened.
 
 ## End of every task
 1. Update `CODE_MAP.md` for what changed (sections + §12 update log).
