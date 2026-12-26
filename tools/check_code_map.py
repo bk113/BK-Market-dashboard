@@ -18,7 +18,8 @@ What is checked (everything outside §12, the update log, and outside fenced cod
 The file a reference points into comes from an explicit "<file>.py" next to it, else the section
 (§9.x, §13 = scripts/fetch_ai_pulse.py, §14 = market_freshness.py, otherwise
 bk_market_dashboard.py), else any module that defines the name.  A reference is stale when the
-cited line is more than TOLERANCE lines from the real one.  Bare numbers with no anchor are not
+cited line is more than TOLERANCE (40) lines from the real one; a "Defined at" line is stale when
+it is off by even one line (DEF_TOLERANCE = 0).  Bare numbers with no anchor are not
 checked (counted with --verbose).
 """
 from __future__ import annotations
@@ -30,7 +31,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE_MAP = os.path.join(ROOT, "CODE_MAP.md")
-TOLERANCE = 40
+TOLERANCE = 40          # inline references
+DEF_TOLERANCE = 0       # "Defined at" lines must name the exact def line
 MAIN = "bk_market_dashboard.py"
 
 MODULES = [
@@ -235,7 +237,7 @@ def check(write=False, verbose=False, path=None):
                     inner = [c for c in cands if entry_parent in c[1]]
                     cands = inner or cands
                 real = _pick(cands, cited, context)
-                if abs(real - cited) > TOLERANCE:
+                if abs(real - cited) > DEF_TOLERANCE:
                     findings.append(f"CODE_MAP:{i+1} STALE  {entry_fn}() defined at {cited} -> {real} ({mod.rel})")
                     pieces.append((dm.start("num"), dm.end("num"), str(real)))
                 more = [int(x) for x in re.findall(r"\d+", dm.group("more") or "")]
@@ -248,7 +250,7 @@ def check(write=False, verbose=False, path=None):
                         if r is None:
                             findings.append(f"CODE_MAP:{i+1} UNRESOLVED  {nm}() not found")
                             r = c
-                        elif abs(r - c) > TOLERANCE:
+                        elif abs(r - c) > DEF_TOLERANCE:
                             findings.append(f"CODE_MAP:{i+1} STALE  {nm}() defined at {c} -> {r} ({mod.rel})")
                         reals.append(r)
                     if reals != more:

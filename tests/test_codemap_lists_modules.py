@@ -42,6 +42,26 @@ class CodeMapListsModules(unittest.TestCase):
         self.assertEqual(findings, [], "stale CODE_MAP.md line references (fix with "
                          "`python tools/check_code_map.py --write`):\n" + "\n".join(findings))
 
+    def test_defined_at_lines_exact(self):
+        self.assertEqual(check_code_map.DEF_TOLERANCE, 0)
+        findings, _, _, _ = check_code_map.check()
+        off = [f for f in findings if "defined at" in f or "Defined at" in f]
+        self.assertEqual(off, [], "\n".join(off))
+        real = check_code_map.Module("bk_market_dashboard.py").defs["compute_regime"][0][0]
+        d = tempfile.mkdtemp()
+        try:
+            path = os.path.join(d, "CODE_MAP.md")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("## 3. Functions\n\n### 3.32 compute_regime()\n\n"
+                        f"- **Defined at:** line {real + 1}\n"
+                        f"- see `compute_regime()` (line {real + 1})\n")
+            findings, checked, _, _ = check_code_map.check(path=path)
+            self.assertEqual(checked, 2)
+            self.assertEqual(len(findings), 1, findings)  # the Defined-at line, not the inline one
+            self.assertIn("defined at", findings[0])
+        finally:
+            shutil.rmtree(d)
+
     def test_checker_flags_and_rewrites_an_off_reference(self):
         real = check_code_map.Module("bk_market_dashboard.py").defs["compute_regime"][0][0]
         d = tempfile.mkdtemp()

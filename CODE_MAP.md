@@ -124,7 +124,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.1 get_regime_fit_score()
 
 - **Signature:** `def get_regime_fit_score(ticker: str, current_regime: str) -> int:`
-- **Defined at:** line 313
+- **Defined at:** line 322
 - **Called from:** `compute_bk_opportunity_scores()`, `build_web_html()` (Intel tab, REDUCE/INCREASE logic, Framework Observations)
 - **Purpose:** Looks up the regime-fit score (0–100) for a ticker's bucket in the current regime using REGIME_FIT_MATRIX.
 - **Produces:** no direct HTML output; returns integer score
@@ -143,7 +143,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.2 is_rankable()
 
 - **Signature:** `def is_rankable(ticker: str) -> bool:`
-- **Defined at:** line 342
+- **Defined at:** line 351
 - **Called from:** `build_web_html()` (gainers/losers, Intel REDUCE/INCREASE/risks, RSR, Edge tab)
 - **Purpose:** Returns True if the ticker is eligible for performance and opportunity rankings (not in RANKING_EXCLUSIONS).
 - **Produces:** no direct HTML output; boolean filter
@@ -160,7 +160,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.3 is_displayable()
 
 - **Signature:** `def is_displayable(ticker: str) -> bool:`
-- **Defined at:** line 358
+- **Defined at:** line 367
 - **Called from:** not called directly; `N_INSTRUMENTS` uses it inline at definition
 - **Purpose:** Returns True if the ticker should appear in user-facing tabs (not in DISPLAY_EXCLUSIONS).
 - **Produces:** no direct HTML output
@@ -177,7 +177,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.3b _breadth_universe()
 
 - **Signature:** `def _breadth_universe(columns) -> list:`
-- **Defined at:** line 403
+- **Defined at:** line 412
 - **Called from:** `compute_fear_greed()` (line 2655), `export_market_pulse()` (line 7460)
 - **Purpose:** Returns the columns that are tradeable price instruments for breadth counts: in `UNIVERSE`, not in the `RATES` or `VOL` sections, and not in `DISPLAY_EXCLUSIONS`. 108 of the 118 panel columns as of Nov 2026.
 - **Produces:** list of tickers; no HTML output
@@ -197,7 +197,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.4 _ret_color()
 
 - **Signature:** `def _ret_color(v: float) -> str:`
-- **Defined at:** line 425
+- **Defined at:** line 434
 - **Called from:** `render_report()`
 - **Purpose:** Returns a hex color string for a return value in the PNG/PDF report.
 - **Produces:** color string used in matplotlib text rendering
@@ -216,7 +216,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.5 _sharpe_color()
 
 - **Signature:** `def _sharpe_color(v: float) -> str:`
-- **Defined at:** line 435
+- **Defined at:** line 444
 - **Called from:** `render_report()`
 - **Purpose:** Returns a hex color string for a Sharpe ratio value in the PNG/PDF report.
 - **Produces:** color string used in matplotlib text rendering
@@ -235,7 +235,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.5b _historical_dd_percentiles()
 
 - **Signature:** `def _historical_dd_percentiles(prices_df: pd.DataFrame, min_obs: int = 300) -> dict:`
-- **Defined at:** line 458
+- **Defined at:** line 467
 - **Called from:** `compute_metrics()` — result stored in `dd_thresholds` dict, fed to `_rag()` per ticker
 - **Purpose:** Computes per-instrument P10/P30 of the rolling-252-day-peak drawdown distribution; returns `{ticker: (amber_thresh, red_thresh)}` as negative floats; falls back to `(_UNIVERSAL_AMBER, _UNIVERSAL_RED)` when history is thin (<300 obs).
 - **Produces:** dict used for self-relative RAG signal thresholds; no direct HTML output
@@ -254,7 +254,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.6 _rag()
 
 - **Signature:** `def _rag(dd: float) -> tuple[str, str]:`
-- **Defined at:** line 487
+- **Defined at:** line 496
 - **Called from:** `compute_metrics()`
 - **Purpose:** Returns (hex_color, label_string) RAG signal tuple based on the drawdown from the 1Y high (`max_dd` in `compute_metrics()`: current drawdown from the 252-session peak, not a maximum over a period; displayed as "DD 1Y high" since Dec 2026).
 - **Produces:** no direct HTML output; feeds `rag_color`/`rag_label` columns in metrics DataFrame
@@ -273,7 +273,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.7 calculate_market_tone()
 
 - **Signature:** `def calculate_market_tone(regime, fragility_score, rising_risk_count, total_instruments):`
-- **Defined at:** line 509
+- **Defined at:** line 518
 - **Called from:** `build_web_html()` (Performance tab tbar, Intel tab pulse row)
 - **Purpose:** Computes the three-way RISK-ON / MIXED / RISK-OFF market tone label using regime, fragility, and rising-vol share as gates.
 - **Produces:** (label, fg_color, bg_color) tuple used in HTML pill elements
@@ -292,7 +292,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.8 _count_rising_risk()
 
 - **Signature:** `def _count_rising_risk(df) -> int:`
-- **Defined at:** line 535
+- **Defined at:** line 544
 - **Called from:** `build_web_html()` (Performance tab, Intel tab)
 - **Purpose:** Counts instruments whose `vol_20d` (21 returns) is ≥5% above `vol_1m_ago` (21 returns ending 21 sessions back).
 - **Produces:** integer used in market tone calculation
@@ -312,7 +312,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.9 _yf_download_safe()
 
 - **Signature:** `def _yf_download_safe(tickers, start, field="Close", batch_size=20, max_retries=3):`
-- **Defined at:** line 583
+- **Defined at:** line 612
 - **Called from:** `download()`
 - **Purpose:** Downloads price or volume data in batches with retry logic and per-ticker fallback; never raises.
 - **Produces:** data transformation; returns DataFrame
@@ -331,7 +331,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.10 validate_cache()
 
 - **Signature:** `def validate_cache(cache_path):`
-- **Defined at:** line 637
+- **Defined at:** line 666
 - **Called from:** `download()`
 - **Purpose:** Checks CSV cache integrity and age; returns True if cache is usable (≤3 days old and non-empty).
 - **Produces:** boolean; no HTML output
@@ -350,7 +350,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.11 format_stale_badge()
 
 - **Signature:** `def format_stale_badge(last_date):`
-- **Defined at:** line 660
+- **Defined at:** line 689
 - **Called from:** not called directly in the reviewed codebase (defined but apparently unused in the render pipeline)
 - **Purpose:** Returns an HTML span badge string showing T-2 or STALE data freshness indicators.
 - **Produces:** HTML snippet (small inline badge)
@@ -369,7 +369,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.12 download()
 
 - **Signature:** `def download(lookback_days: int = 2520) -> tuple:`
-- **Defined at:** line 803
+- **Defined at:** line 812
 - **Called from:** `run_once()`
 - **Purpose:** Downloads and caches price and volume data for all universe instruments using smart incremental cache logic; returns (prices, volumes) DataFrames. The returned panel is calendar-daily (weekend rows exist because of crypto) and forward-filled up to 3 rows; since Nov 2026 it feeds only fragility, regime, stress ranking, backtest, PPTX and the HTML tabs. Yield correction and synthetic tickers are applied by `_finish_price_panel()`. Corporate-action guard (since Dec 2026): after the 60-day window is fetched, `_corporate_action_check()` (line 720) compares it with the cache on overlapping dates; a ticker with |median fetched/cached − 1| > `CA_RATIO_TOL` has its full price history re-fetched from min(lookback start, cache first date) and its column replaced in place (column order kept); its volume column is replaced the same way before the volume window fetch. If a re-fetch returns nothing the column is dropped, so the next run fetches it as a new ticker. After the price merge, `_large_move_warnings()` (line 754) prints warnings only. With nothing flagged the caches written are byte-identical to the pre-guard logic. Weekly full refresh (since Dec 2026, block at line 831): when `_full_refresh_enabled()` is true (env `BK_FULL_REFRESH` "1"/"true", or Monday UTC) and a price cache is loaded, full price and volume history for every cached ticker is fetched from min(lookback start, cache first date) and applied with `_full_refresh_columns()` (prices immediately, volumes after the volume cache loads, line ~987); then the normal incremental path runs unchanged. Aborted as a whole (loud `[Data Sanity]` line, caches untouched) if < `FULL_REFRESH_MIN_TICKERS` of tickers come back usable (prices) or with data (volumes). With the flag off on a non-Monday the caches written are byte-identical to before. Latest-bar gap repair (since Dec 2026, line 967; helpers from `market_freshness.py`, §14): after the price merge and before the cache is written, `_gap_repair()` fills NaN cells on recent well-covered dates (see §3.11a); its volume side runs before the volume cache is written (line 1068) and only touches cells that were price gaps and are NaN in volumes. A later real bar overwrites a fallback value through the existing `prices.update(prices_new, overwrite=True)` merge (NaN in the fetch keeps the cell). With no gap the caches written are unchanged. yfinance: also `yf.Ticker(t).history(period="10d")` and `get_history_metadata()` per gap ticker via `_gap_fetch()`.
 - **Produces:** data transformation; no HTML output
@@ -1142,7 +1142,7 @@ Note: Both API key lookups occur inside function bodies, not at module load time
 ### 3.40 _stats() (nested inside compute_backtest)
 
 - **Signature:** `def _stats(vals):`
-- **Defined at:** ~line 3381 (nested inside `compute_backtest`)
+- **Defined at:** ~line 3421 (nested inside `compute_backtest`)
 - **Called from:** `compute_backtest()` for BK, SPY, and 60/40 portfolio stats
 - **Purpose:** Computes total return, CAGR, annualised vol (root mean square of daily returns × √252), Sharpe ((CAGR − 4.5%) / vol) and the true maximum drawdown over the path. Years = number of trading-day returns / 252 (since Dec 2026; was len(vals)/252 on calendar rows).
 - **Produces:** dict with total, cagr, vol, sharpe, max_dd; no HTML output
@@ -2649,9 +2649,9 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 
 ### 9.9 tools/check_code_map.py
 
-- **Role:** docs tooling, not in the live pipeline. Validates every anchored line reference in this file (all "Defined at" lines, inline `name()` / identifier / code-snippet references followed by "line N", the "Source file length" header) against the code; outside §12 and fenced blocks. Exit 1 when a reference is more than 40 lines off or a "Defined at" target is missing. `--write` rewrites stale numbers in place; `--verbose` also lists anchors it could not find and counts bare numbers it cannot check.
+- **Role:** docs tooling, not in the live pipeline. Validates every anchored line reference in this file (all "Defined at" lines, inline `name()` / identifier / code-snippet references followed by "line N", the "Source file length" header) against the code; outside §12 and fenced blocks. Exit 1 when a "Defined at" line is off by even one line (`DEF_TOLERANCE` = 0: a def line is exact), when another reference is more than 40 lines off (`TOLERANCE`), or when a "Defined at" target is missing. `--write` rewrites stale numbers in place; `--verbose` also lists anchors it could not find and counts bare numbers it cannot check.
 - **Rules:** the anchor is the backtick span closest before the number. `name()` = the def (inside a "**Called from:**" bullet, or after "called from", the call of the entry's own function inside `name`; "`name()` call (line N)" = a call site). An identifier = its assignment. Other code = the line containing that text. The file comes from a nearby `*.py` name, else the section (§9.x, §13, §14), else bk.
-- **Test:** `tests/test_codemap_lists_modules.py` runs it (`test_line_references_within_tolerance`).
+- **Test:** `tests/test_codemap_lists_modules.py` runs it (`test_line_references_within_tolerance`; `test_defined_at_lines_exact` fails if any "Defined at" line is off by 1).
 
 ---
 
@@ -2769,7 +2769,7 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-25 | Branch `fix/restore-winsorization` (PR B), Layer 1 winsorization back on. `build_canonical_panel.main()` no longer overwrites `data/winsorization_report.csv`; it calls `refresh_winsor_bounds()` only when `layer1_data.winsor_refresh_due()` says the file is missing/empty or it is Monday (UTC), passes a `ClipLog` to `build_panel_from_layer1()` and writes `data/clip_log.csv` every run (`ClipLog.flush()` now rewrites the file atomically, header only if no clips, new `bound` column, ASCII `->` print). `clip_daily_returns()` keeps NaN rows NaN when rebuilding prices (previously the cumprod rebuild filled ~65 holiday rows per instrument and the latest holiday row) and starts from the first valid price. Quantile comments corrected from IQR to 0.1%/99.9%. `_build_data_health_strip()` counts a header-only clip log as 0 clipped. Method, Fragility formulas, weights and thresholds unchanged. Evidence (same cache): 497 clips over 112 instruments (284 in Feb-Apr 2020), system Fragility 68.8 ELEVATED both sides, largest core change SLV +1.3, no label changes. New `tests/test_winsorization.py` (11 tests). | Claude Code |
 | 2026-12-25 | `fix/restore-winsorization` follow-up: bounds rounded to 6 dp (was 4; `layer1_data.py` line 897). Data Health cell renamed "tail trim", neutral colour, headline = clips dated in the last 5 NYSE sessions (`CLIP_RECENT_SESSIONS`, `_last_n_nyse_sessions()`), whole-history total in the tooltip. Documented: bounds are full-sample (look-ahead) 0.1%/99.9% quantiles that trim real tail days; clipped returns reach only the Fragility inputs, displayed returns/vol/DD/Sharpe and the regime use raw adjusted closes (verified, no change needed). Source 7680 → 7717 lines. Clip count with 6-dp bounds: 461 over 112 instruments (was 497 at 4 dp; BIL 40 → 4). | Claude Code |
 | 2026-12-25 | Branch `fix/hmm-filtered-posterior`, source 7658 → 7647 lines. `_detect_regime_hmm()` (§3.28): filtered posterior over the trailing 252 rows (`HMM_FILTER_WINDOW`) for both the daily HMM series and `hmm_probs`, replacing the single-row `predict_proba` (always the start state). `_transition_risk()` (§3.31): SM Stressed + HMM Stressed = Low (aligned). Regime tab (`build_web_html`): transition-risk box removed (retired, not displayed); regime description sentence and model-agreement sentence removed (now "models on the consensus call"); right panel titled "MODEL CONSENSUS"; "5-15 days lead time" removed from comments, docstring and methodology; methodology states the filtered posterior. Same cache: HMM Moderate 100% / entropy 0.00 → Stressed 99.93% / Crisis 0.07% / entropy 0.006; agreement 2/3 → 3/3; consensus Stressed both; Fragility, Opportunity, market tone and the rest of the page unchanged. New `tests/test_hmm_regime.py`. | Claude Code |
-| 2026-12-26 | Branch `docs/sync-codemap`, docs and tooling only, no calculation or output change, source unchanged at 7776 lines. New `tools/check_code_map.py` (§9.9) validates every anchored line reference in this file (and with `--write` regenerates it); `tests/test_codemap_lists_modules.py` now fails when one is more than 40 lines off. Regenerated 223 stale references (99 of 113 "Defined at" lines, §2 constants/imports, inline refs in §3, §4, §5, §7, §8, §9, §11, §13 "Line N"); header date and length (7357 → 7776). Fixes: §3.88a header now `last_completed_nyse_session()` (market_freshness.py); §3.26/§3.27/§3.36 parents are `compute_fragility_legacy()` / `compute_fragility_trend_legacy()`; §3.35e is called from `compute_fragility_v23()` (line 2947), not `build_web_html()`; `build_panel` alias at line 489; statement references (§4/§5/§7 Location, §3.89, §8, §11) now anchor the code they mean. §9 gains one-line entries for 40 public functions (§9.1 layer1_data 5, §9.2 build_canonical_panel 7, §9.3 ticker_mapping 3, §9.4 fetch_deep_history 4, new §9.8 fragility_v23 22) and §9.9; §9.4 notes `data/deep_history/ACWI.csv` ends 9 Oct 2026 and is refreshed by hand only. §10 placeholder added. Not checked: §6 tree (fenced) and 51 bare numbers with no anchor. | Claude Code |
+| 2026-12-26 | Branch `docs/sync-codemap`, docs and tooling only, no calculation or output change, source unchanged at 7776 lines. New `tools/check_code_map.py` (§9.9) validates every anchored line reference in this file (and with `--write` regenerates it); `tests/test_codemap_lists_modules.py` now fails when a "Defined at" line is off by even one line (tolerance 0, all 115 "Defined at" lines exact; 15 were 9, 29 or 40 lines off, e.g. `get_regime_fit_score()` 313 → 322) or another reference is more than 40 lines off. Regenerated 223 stale references (99 of 113 "Defined at" lines, §2 constants/imports, inline refs in §3, §4, §5, §7, §8, §9, §11, §13 "Line N"); header date and length (7357 → 7776). Fixes: §3.88a header now `last_completed_nyse_session()` (market_freshness.py); §3.26/§3.27/§3.36 parents are `compute_fragility_legacy()` / `compute_fragility_trend_legacy()`; §3.35e is called from `compute_fragility_v23()` (line 2947), not `build_web_html()`; `build_panel` alias at line 489; statement references (§4/§5/§7 Location, §3.89, §8, §11) now anchor the code they mean. §9 gains one-line entries for 40 public functions (§9.1 layer1_data 5, §9.2 build_canonical_panel 7, §9.3 ticker_mapping 3, §9.4 fetch_deep_history 4, new §9.8 fragility_v23 22) and §9.9; §9.4 notes `data/deep_history/ACWI.csv` ends 9 Oct 2026 and is refreshed by hand only. §10 placeholder added. Not checked: §6 tree (fenced) and 51 bare numbers with no anchor. | Claude Code |
 | 2026-12-25 | Branch `fix/regime-sessions`, source 7647 → 7776 lines. `compute_regime()` (§3.32): state machine on ACWI NYSE sessions with deep history spliced (new `_regime_world_sessions()`, `REGIME_SPLICE_OVERLAP`); returns thresholds, regime_since, first/last label date, splice info; stats add spells and median length; all episodes with session counts. `run_once()` passes `prices_td`. Regime tab: sessions in regime (since date), today's thresholds under both drivers, "from 252-session high", timeline = last 504 sessions with dates, statistics header = calendar span, Sessions/Spells/Mean/Median columns, splice note, episode Sessions column and footnote, methodology says NYSE sessions. Edge text: `_backtest_period_text()` `warmup_clause` (no "0-session warm-up" when labels start before the panel). Same cache: 4,446 labels from 24 Apr 2009 (was 2,317 from 22 Aug 2020); Stressed for 4 sessions since 21 Dec (was 13 calendar rows); vol 19.55% (was 17.6%); Edge BK +31.7% / Sharpe 0.12 / max DD -20.6% (was +36.1% / 0.18 / -20.2%). HMM, GMM, Fragility, Opportunity and market tone unchanged. New `tests/test_regime_sessions.py`. | Claude Code |
 
 ---
