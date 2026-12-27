@@ -1582,6 +1582,66 @@ def drop_non_session_rows(panel: dict, sessions) -> dict:
     return out
 
 
+def _layer1_winsor_bounds() -> dict:
+    """Layer 1 daily-return bounds {canonical_name: (lower, upper)} from
+    data/winsorization_report.csv (layer1_data._load_winsor_bounds()). Empty
+    dict (with a warning) when layer1_data cannot be imported."""
+    try:
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import layer1_data
+        return layer1_data._load_winsor_bounds()
+    except Exception as e:  # pragma: no cover - defensive
+        print(f"[v23] winsorization bounds unavailable ({e}); restored returns not clipped")
+        return {}
+
+
+def restore_cross_gap_returns(panel: dict, bounds: Optional[dict] = None) -> dict:
+    """Restore the return across a dropped row (sessions path only).
+
+    The panel's returns are prices.pct_change() without fill, so on the session
+    after a US holiday every exchange-listed column has a NaN return (the
+    holiday price is blank). drop_non_session_rows() removes the holiday row
+    but cannot bring that return back. Here, on the kept rows only, a returns
+    cell is filled when (a) it is NaN, (b) the price on that row exists and
+    (c) a price exists on an earlier kept row: the value is
+    prices.ffill().pct_change(fill_method=None), i.e. the price ratio against
+    the last kept price, then clipped to the column's Layer 1 winsorization
+    bounds (`bounds`, default layer1_data._load_winsor_bounds()). Every other
+    returns cell is left as it is (nothing is recomputed); prices, volumes and
+    levels are unchanged.
+    """
+    returns = panel["returns"]
+    prices = panel["prices"].reindex(index=returns.index, columns=returns.columns)
+    cand = prices.ffill().pct_change(fill_method=None)
+    mask = returns.isna() & prices.notna() & cand.notna() & np.isfinite(cand)
+    n_fill = int(mask.to_numpy().sum())
+    out_panel = dict(panel)
+    if n_fill == 0:
+        out_panel["returns"] = returns
+        return out_panel
+    if bounds is None:
+        bounds = _layer1_winsor_bounds()
+    fill = cand.where(mask)
+    n_clip = 0
+    for c in fill.columns:
+        if c not in bounds or not mask[c].any():
+            continue
+        lo, hi = bounds[c]
+        before = fill[c]
+        clipped = before.clip(lower=lo, upper=hi)
+        n_clip += int(((clipped != before) & before.notna()).sum())
+        fill[c] = clipped
+    restored = returns.mask(mask, fill)
+    restored.attrs["n_restored"] = n_fill
+    restored.attrs["n_restored_clipped"] = n_clip
+    out_panel["returns"] = restored
+    print(f"[v23] cross-gap returns restored: {n_fill} cells in "
+          f"{int(mask.any(axis=1).sum())} rows ({n_clip} clipped to winsorization bounds)")
+    return out_panel
+
+
 def compute_v23(panel_dir: str | Path, sessions=None) -> dict:
     """End-to-end V2.3 pipeline.
 
@@ -1589,7 +1649,10 @@ def compute_v23(panel_dir: str | Path, sessions=None) -> dict:
         panel_dir: Path to directory containing panel_v22_*.csv files.
         sessions:  Optional session dates (or a callable, see
                    drop_non_session_rows()). When given, rows outside them are
-                   dropped before any pillar is computed. None = all rows.
+                   dropped before any pillar is computed and the NaN return on
+                   the row after each dropped row is restored
+                   (restore_cross_gap_returns()). None = all rows, returns as
+                   in the file.
 
     Returns:
         Dict with all panels:
@@ -1605,6 +1668,7 @@ def compute_v23(panel_dir: str | Path, sessions=None) -> dict:
     panel = load_panel(panel_dir)
     if sessions is not None:
         panel = drop_non_session_rows(panel, sessions)
+        panel = restore_cross_gap_returns(panel)
     returns = panel["returns"]
     prices = panel["prices"]
     volumes = panel["volumes"]

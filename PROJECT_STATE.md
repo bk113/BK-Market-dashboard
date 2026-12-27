@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -84,11 +84,23 @@ Last updated: 2026-12-26
      68.8 ELEVATED -> 71.2 CRITICAL. Allocation picks: EQ Defensive XLP -> XLV, Alts ITA -> ETH-USD (score 19).
      Regime (bar HMM `hmm_probs` last-digit run-to-run noise, reproduced on main alone), backtest, F&G,
      metrics, signal counts 15/43/57 byte-identical; Performance, Risk, Analysis, Regime, About tabs identical.
+  E. (Task #7b, 2nd commit) Cross-holiday return restored on the sessions path:
+     `fragility_v23.restore_cross_gap_returns()` after `drop_non_session_rows()` fills NaN return cells that have
+     a price on the row and on an earlier kept row with `prices.ffill().pct_change(fill_method=None)`, clipped to
+     the Layer 1 winsorization bounds; no other cell changes; the CLI (`sessions=None`) path is unchanged. Same
+     cache: 6,728 cells in 70 rows (69 post-holiday rows + 10 FX cells on 22 Apr 2025), 6 already at the bound.
+     Against fe3b1c7: system 71.2 CRITICAL -> 67.4 ELEVATED; bands 27/10/6/1 -> 25/13/5/1 (XLF, XLV CRITICAL ->
+     ELEVATED; EZA WATCH -> ELEVATED); per name mean |chg| 1.12 (median 0.5), max XLV -10.3, EWZ +8.3; trend 24 Dec 67.4, 2Y
+     peak 89.2 / trough 30.1 / avg 57.2; T1 0.0967 -> 0.1002 (pass), T2 gain +0.0165 -> +0.0210. Against main:
+     RAS 39.5 -> 39.9 (fe3b1c7 38.7), Defensive, weights unchanged; tone MIXED; picks EQ Defensive XLP -> XLV,
+     Alts ITA -> ETH-USD; REDUCE 30 -> 15 (fe3b1c7 16; XLF out), INCREASE 7 -> 2 (LQD, AGG); Opportunity 118 ->
+     44 (vs fe3b1c7 mean |chg| 0.28, max XLV +2.6). Regime (HMM last-digit noise only), backtest, F&G, metrics,
+     signals 15/43/57 and the Performance, Risk, Analysis, Regime and About tabs identical to main.
 - Fragility-scope follow-ups (found on `feat/fragility-44-scope`, not fixed):
-  - The v2.3 panel's return on the session after a US holiday is NaN (holiday price blank, `pct_change()`
-    without fill), so the move across a holiday is lost for exchange-listed names; dropping the holiday row
-    does not restore it. Recomputing returns on sessions gives 67.49 on 24 Dec (not shipped: it also skips
-    winsorization). Crypto's holiday-day return is dropped with the row.
+  - Fixed in the session path (Task #7b, `restore_cross_gap_returns()`): the return on the session after a US
+    holiday is restored there. Root cause stays: `build_panel_from_layer1()` writes `panel_v22_returns.csv` as
+    `prices.pct_change()` without fill, so the file (and the CLI `sessions=None` path) still has NaN on those
+    rows. Crypto's holiday-day return is still dropped with the row.
   - The v2.3 panel is not cut at the last completed NYSE session (unlike `load_trading_day_panel()`): a run
     during an open session scores a partial row.
   - `fragility_v23.py` CLI (`compute_v23()` without `sessions`) still scores holiday rows.
