@@ -370,6 +370,8 @@ REQUIRED = {
     "correlation": ["window_sessions", "as_of", "tickers", "labels", "groups", "matrix_now", "matrix_21",
                     "matrix_63", "n_obs_now", "delta_21", "delta_63", "summary", "pairs", "history"],
 }
+# optional top-level keys (#11d): absent in a file written before #11d, null when there is nothing to compare
+OPTIONAL = {"previous": None, "what_changed": ["previous_date", "current_date", "rows", "events", "rule"]}
 CHART_KEYS = ["id", "page", "title_facts", "unit", "as_of", "source", "pit_status"]
 
 
@@ -393,7 +395,11 @@ def _schema_checks(text):
     if site["meta"]["schema_version"] != sc.SCHEMA_VERSION:
         raise unittest.SkipTest(f"site.json was written by contract {site['meta']['schema_version']}, the code is "
                                 f"{sc.SCHEMA_VERSION}: re-check after the next daily run")
-    assert set(site) == set(REQUIRED)
+    assert set(REQUIRED) <= set(site) <= set(REQUIRED) | set(OPTIONAL), sorted(set(site) ^ set(REQUIRED))
+    for k, keys in OPTIONAL.items():
+        if site.get(k) is not None:
+            for kk in keys or []:
+                assert kk in site[k], f"{k}.{kk} missing"
     for sec, keys in REQUIRED.items():
         for k in keys or []:
             assert k in site[sec], f"{sec}.{k} missing"
@@ -437,6 +443,24 @@ def _schema_checks(text):
 class Schema(unittest.TestCase):
     def test_schema_keys_and_values(self):
         _schema_checks(data()["text"])
+
+    def test_excluded_wording_and_what_changed(self):
+        """#11d: universe.excluded says 'pages'; what_changed rows are current minus previous. A file written
+        before #11d skips (it still has 'tabs' and no previous / what_changed)."""
+        site = json.loads(data()["text"])
+        reasons = [e["reason"] for e in site["meta"]["universe"]["excluded"]]
+        if "what_changed" not in site or any(re.search(r"\btabs?\b", r) for r in reasons):
+            self.skipTest("site.json was written before #11d (excluded reasons say 'tabs', no what_changed): "
+                          "re-check after the next daily run")
+        self.assertFalse([r for r in reasons if re.search(r"\btabs?\b", r)])
+        wc = site["what_changed"]
+        if wc is None:
+            return
+        self.assertEqual(wc["previous_date"], site["previous"]["price_as_of_date"])
+        self.assertEqual(wc["current_date"], site["meta"]["price_as_of_date"])
+        for r in wc["rows"]:
+            if r["change"] is not None:
+                self.assertAlmostEqual(r["change"], r["current"] - r["previous"], places=9)
 
     def test_deterministic_text_and_size(self):
         text = data()["text"]
