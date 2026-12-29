@@ -349,7 +349,7 @@
       Why credit is here at all: S&amp;P Global Ratings has flagged rising
       capex/revenue intensity at the largest hyperscalers as a credit
       question, and Oracle's ~$50bn 2026 debt raise (tied to its OpenAI
-      cloud commitment — <span class="manual-ref" data-ref="circular">see circular deals below</span>) is a direct example.
+      cloud commitment<span class="manual-ref" data-ref="circular" data-ref-style="inline"> — see circular deals below</span>) is a direct example.
       LQD and HYG are broad proxies, not issuer-specific instruments; a
       widening in HY relative to IG while AI capex commentary intensifies
       is the kind of divergence worth noticing, not a precise attribution.
@@ -1038,10 +1038,12 @@ function manualAsOfStatus(asOf, now, hasData = true, asOfLabel = null) {
 
 // Text of a reference to a manual block elsewhere on the page (span.manual-ref
 // with data-ref = the block's data-ref-key): original wording when the block is
-// shown, a note when it is hidden.
-function manualRefText(original, blockShown) {
-  return blockShown ? original
-    : `(circular-deals table not shown: as-of older than ${MANUAL_MAX_AGE_DAYS} days)`;
+// shown, a note when it is hidden. style "inline" (data-ref-style) is for a span
+// already inside brackets: the note follows a semicolon instead of its own brackets.
+function manualRefText(original, blockShown, style = '') {
+  if (blockShown) return original;
+  const note = `circular-deals table not shown: as-of older than ${MANUAL_MAX_AGE_DAYS} days`;
+  return style === 'inline' ? `; ${note}` : `(${note})`;
 }
 
 function applyManualExpiry(now) {
@@ -1049,7 +1051,7 @@ function applyManualExpiry(now) {
     const st = manualAsOfStatus(block.dataset.asof, now, true, block.dataset.asofLabel);
     if (block.dataset.refKey) {
       document.querySelectorAll(`.manual-ref[data-ref="${block.dataset.refKey}"]`).forEach(span => {
-        span.textContent = manualRefText(span.textContent, st.show);
+        span.textContent = manualRefText(span.textContent, st.show, span.dataset.refStyle);
       });
     }
     if (st.show) return;

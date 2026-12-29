@@ -67,9 +67,9 @@ Last updated: 2026-12-29
 
 ## Open
 - Branch `fix/ai-copy-refs` (Task #8b; pushed, awaiting review; from main 1165cae). ai.html: the two sentences that
-  point at the circular-deals table ("see circular deals below" in "Why credit is here at all"; "See the circular
-  deals map above for named examples." in the Lessons card) read "(circular-deals table not shown: as-of older than
-  60 days)" while that block is hidden (today), original wording when shown. Regime stress subtitle: "own history
+  point at the circular-deals table read, while that block is hidden (today): "...(tied to its OpenAI cloud
+  commitment; circular-deals table not shown: as-of older than 60 days) is a direct example." (credit note, 2nd
+  commit) and "(circular-deals table not shown: as-of older than 60 days)" (Lessons card); original wording when shown. Regime stress subtitle: "own history
   (from 24 Nov 2019, or its first price date if later)", date from the data. Same cache vs main: only that subtitle
   and timestamps differ in index.html; market_pulse.json and all computed outputs identical (HMM last-digit noise).
 - Merged as PR #29: `fix/ai-pulse-and-stress` (Tasks #8, #9; from main 9621c49). Two commits.
