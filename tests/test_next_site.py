@@ -1,4 +1,4 @@
-"""Tasks #12a / #12b / #12c-1: tools/build_site.py (new site under docs/next/, decision D30).
+"""Tasks #12a / #12b / #12c-1 / #12c-2: tools/build_site.py (new site under docs/next/, decision D30).
 
 Runs on tests/fixtures/site_min.json (synthetic numbers, same keys as docs/data/site.json), so it
 needs no live file. When docs/data/site.json and docs/index.html exist, the live build is also
@@ -20,6 +20,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from unittest import mock
 from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1657,6 +1658,120 @@ class TrustLive(unittest.TestCase, TrustChecks):
         self.assertEqual(len(def_sections(self.trust)), len(self.site["definitions"]))
         u = self.site["meta"]["universe"]
         self.assertEqual(len(re.findall(r'<tr><th scope="row">', section(self.trust, "sources"))), len(u["excluded"]))
+
+
+# ---- 12c-2: the build fails safe (it runs unattended in the daily workflow) --------------------
+
+def stray_dirs(parent):
+    return [n for n in os.listdir(parent) if n.startswith((".next-build-", ".next-old-"))]
+
+
+class BuildFailSafe(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="nextsafe-")
+        self.out = os.path.join(self.d, "next")
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(bs.main(["--site", FIXTURE, "--out", self.out]), 0)
+        self.before = tree(self.out)
+
+    def tearDown(self):
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def run_main(self, site_path):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = bs.main(["--site", site_path, "--out", self.out])
+        return rc, buf.getvalue()
+
+    def assert_untouched(self):
+        self.assertEqual(tree(self.out), self.before)
+        self.assertEqual(stray_dirs(self.d), [])
+
+    def test_broken_site_json_leaves_output_and_exits_nonzero(self):
+        bad_json = os.path.join(self.d, "broken.json")
+        with open(bad_json, "w", encoding="utf-8") as f:
+            f.write('{"meta": {"price_as_of_date": ')          # truncated file
+        site = load(FIXTURE)
+        del site["meta"]["pit_status"]
+        missing = os.path.join(self.d, "missing.json")
+        with open(missing, "w", encoding="utf-8") as f:
+            json.dump(site, f)
+        for path in (bad_json, missing, os.path.join(self.d, "absent.json")):
+            rc, msg = self.run_main(path)
+            self.assertEqual(rc, 1, path)
+            self.assertIn("ERROR", msg)
+            self.assertIn("left unchanged", msg)
+            self.assert_untouched()
+
+    def test_unexpected_exception_exits_nonzero(self):
+        with mock.patch.object(bs, "render", side_effect=RuntimeError("boom")):
+            rc, msg = self.run_main(FIXTURE)
+        self.assertEqual(rc, 1)
+        self.assertIn("RuntimeError: boom", msg)
+        self.assert_untouched()
+
+    def test_failed_swap_restores_previous_output(self):
+        real = os.replace
+        calls = []
+
+        def flaky(src, dst):
+            calls.append((src, dst))
+            if os.path.basename(src).startswith(".next-build-"):
+                raise OSError("simulated failure while moving the new output in place")
+            return real(src, dst)
+        with mock.patch.object(bs.os, "replace", side_effect=flaky):
+            rc, msg = self.run_main(FIXTURE)
+        self.assertEqual(rc, 1)
+        self.assertIn("simulated failure", msg)
+        self.assertGreaterEqual(len(calls), 3)       # old aside, new in (fails), old back
+        self.assert_untouched()
+
+    def test_incomplete_output_refused(self):
+        files = bs.render(load(FIXTURE))
+        files["trust/index.html"] = b""
+        with self.assertRaisesRegex(bs.BuildError, "trust/index.html"):
+            bs.write_tree(files, self.out)
+        del files["assets/site.js"]
+        with self.assertRaisesRegex(bs.BuildError, "assets/site.js"):
+            bs.write_tree(files, self.out)
+        self.assert_untouched()
+        self.assertEqual(len(self.before), 10)
+
+    def test_success_twice_identical_no_stray(self):
+        for _ in range(2):
+            rc, _ = self.run_main(FIXTURE)
+            self.assertEqual(rc, 0)
+            self.assert_untouched()
+
+    def test_clock_does_not_matter(self):
+        import datetime as real_dt
+        import time as real_time
+        outs = []
+        for year in (2001, 2049):
+            class FakeDT(real_dt.datetime):
+                @classmethod
+                def now(cls, tz=None):
+                    return real_dt.datetime(year, 6, 1, 12, 0, 0, tzinfo=tz)
+
+                @classmethod
+                def utcnow(cls):
+                    return real_dt.datetime(year, 6, 1, 12, 0, 0)
+
+                @classmethod
+                def today(cls):
+                    return real_dt.datetime(year, 6, 1)
+
+            class FakeDate(real_dt.date):
+                @classmethod
+                def today(cls):
+                    return real_dt.date(year, 6, 1)
+            stamp = real_dt.datetime(year, 6, 1).timestamp()
+            with mock.patch.object(real_dt, "datetime", FakeDT), mock.patch.object(real_dt, "date", FakeDate), \
+                    mock.patch.object(real_time, "time", return_value=stamp), \
+                    mock.patch.object(real_time, "time_ns", return_value=int(stamp * 1e9)):
+                self.assertEqual(real_dt.datetime.now().year, year)
+                outs.append(bs.render(load(FIXTURE)))
+        self.assertEqual(outs[0], outs[1])
 
 
 if __name__ == "__main__":
