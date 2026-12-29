@@ -1180,6 +1180,21 @@ def _finish_price_panel(prices: pd.DataFrame, correct_yields: bool = True) -> pd
     return prices
 
 
+def cut_to_last_completed_session(frame, now_utc=None):
+    """New frame holding only the rows dated on or before the last completed
+    NYSE session at now_utc (market_freshness.last_completed_nyse_session();
+    None = now). Drops a still-open session (e.g. a row with only crypto/FX
+    prices before the US close) and, on a weekend or holiday run, the
+    calendar rows after the last session. In memory only: the input is not
+    modified and nothing is written. None or an empty frame is returned as is."""
+    if frame is None or len(frame.index) == 0:
+        return frame
+    if now_utc is not None and getattr(now_utc, "tzinfo", None) is not None:
+        now_utc = pd.Timestamp(now_utc).tz_convert("UTC").tz_localize(None).to_pydatetime()
+    cut = pd.Timestamp(_last_completed_nyse_session(now_utc))
+    return frame.loc[frame.index <= cut].copy()
+
+
 def load_trading_day_panel(calendar_prices: pd.DataFrame) -> pd.DataFrame:
     """
     Price panel with one row per completed NYSE session, for anything that
@@ -8030,6 +8045,9 @@ def run_once(send_email_flag: bool = False, pptx_flag: bool = False,
     print("=" * 60)
 
     prices, volumes = download(lookback_days=lookback_days)
+    # Every consumer sees completed sessions only (caches on disk keep all rows).
+    prices  = cut_to_last_completed_session(prices)
+    volumes = cut_to_last_completed_session(volumes)
     # Row-count windows (returns, vol, moving averages, breadth) need trading-day
     # rows. Fragility, regime, backtest and the HTML tabs still take `prices`.
     prices_td = load_trading_day_panel(prices)

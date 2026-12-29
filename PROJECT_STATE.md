@@ -87,6 +87,21 @@ Last updated: 2026-12-29
   session as a forward-filled row (29 Dec: 118 columns, ETFs = 28 Dec close, crypto/FX live), read by the HMM/GMM
   inputs (ACWI return 0 that day), `rank_stress()`, the RAS vol percentile, Opportunity momentum and the legacy
   Fragility fallback; the page footer still says "(plus intraday ...)".
+- Branch `fix/panel-cut` (Task #7d; pushed, awaiting review; from main b089908). `run_once()` cuts `prices` and
+  `volumes` from `download()` in memory to rows <= `last_completed_nyse_session()` (`cut_to_last_completed_session()`,
+  new) before any consumer, on every path (html, email, pptx). Cache, `panel_v22_*` and winsorization files are not
+  written by the cut (byte-identical before/after the run, and main == branch). Weekend or holiday run: the last
+  completed session becomes the last row; the crypto/FX (and forward-filled ETF) calendar rows after it are dropped
+  from the in-memory panel only. Same cache, now pinned 2026-12-29 04:00Z, main -> branch: RAS 40.2 Neutral -> 38.6
+  Defensive (vol percentile 57.1 -> 67.9: main's 29 Dec row added zero ETF returns; weights EQ Growth 25 -> 15, EQ
+  Defensive 20 -> 25, Fixed Income 25 -> 30); stress ranking same top-10 names, KRW=X 97.4 -> 98.0 moves above GLD
+  and BNDX; regime Stressed, HMM/GMM both Stressed, agreement 3 unchanged, HMM p_stressed 0.99938 -> 0.99932;
+  Opportunity 20 of 44 scores move (max EWH 54.9 -> 52.1), top 5 EMB 78.0 replaces TLT 77.4; REDUCE 15 and INCREASE
+  LQD, AGG unchanged; Alts pick ETH-USD 18.5 -> 19.2; correlation heatmap 244 of 380 cells (max BIL vs Gold +0.02 ->
+  -0.05), avg 0.14 -> 0.13; footer "(plus intraday 2026-12-29)" gone. Fragility, trend, backtest, F&G, metrics,
+  signals, tone, AI prompt and market_pulse.json identical; Performance, Risk, Fragility and About tabs
+  byte-identical. Not fixed: HMM/GMM still fitted on the calendar panel with forward-filled weekend rows; heatmap
+  caption "as of" uses the wall clock (29 Dec) while its data now end 28 Dec.
 - Merged as PR #29: `fix/ai-pulse-and-stress` (Tasks #8, #9; from main 9621c49). Two commits.
   #9 Stress contributors (Regime tab): the nine names excluded as "known-corrupted" were checked on the cache;
   each largest one-day move is identical in Yahoo raw and adjusted closes and appears in a second series on
