@@ -10,7 +10,10 @@ What is checked (everything outside §12, the update log, and outside fenced cod
   * An anchor followed by "line N" / "lines N, M" / "lines N-M" / "(line N" / "at line N" /
     "- line N".  The anchor is the backtick span (or bare `name()`) closest before the number:
       - `name()` or `name(args)` or `Class.method()`  -> def of name; inside a "**Called from:**"
-        bullet -> the call of the entry's own function inside name.
+        bullet -> the call of the entry's own function inside name.  Arguments shaped like a
+        signature (`name(a, b=None, *args)`: names, optional "=default", no calls) also resolve to
+        the def, even when that text occurs verbatim in the source (SIG_ARGS_RE, #11d); other
+        arguments (`f(60, min_periods=20)`) are code text.
       - an identifier (`NAME`, `CA_*`)              -> its assignment (or def/class).
       - any other code (`import os`, `x.ffill()`)    -> the line that contains that text.
   * The "**Source file length:**" header -> wc -l of bk_market_dashboard.py.
@@ -66,6 +69,9 @@ H4_LINE_RE = re.compile(r"^Line (?P<num>\d+)\b")
 LENGTH_RE = re.compile(r"(\*\*Source file length:\*\*\s*)(\d+)( lines)")
 FILE_ANCHOR_RE = re.compile(r"[\w./-]*/[\w./-]*|[\w.-]+\.(?:py|json|csv|html|md|yml|txt)")
 FILE_HINT_RE = re.compile(r"([\w/]+\.py)`?\s*(?:\(|,)?\s*$")
+# a signature-like argument list: name[=default], ... with optional * / ** (defaults without brackets or calls)
+_SIG_ARG = r"\s*\*{0,2}[A-Za-z_]\w*(?:\s*=\s*[^,()\[\]{}]+?)?\s*"
+SIG_ARGS_RE = re.compile(rf"{_SIG_ARG}(?:,{_SIG_ARG})*")
 
 
 class Module:
@@ -155,7 +161,8 @@ def _resolve(anchor, called_from_fn, mods, home, cited, context, explicit, call_
         if m_call:
             name = m_call.group(1)
             args = m_call.group(2).strip()
-            if args and not re.fullmatch(r"[\w\s,*]*|\.\.\.", args):
+            signature = name in mod.defs and bool(SIG_ARGS_RE.fullmatch(args))
+            if args and not signature and not re.fullmatch(r"[\w\s,*]*|\.\.\.", args):
                 hits = mod.literal(a)
                 if hits:
                     return mod, _pick(hits, cited, context), "literal"
