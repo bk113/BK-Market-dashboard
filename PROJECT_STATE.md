@@ -66,6 +66,12 @@ Last updated: 2026-12-29
   and market tone unchanged.
 
 ## Open
+- Branch `feat/next-kit` (Task #12-kit; pushed, awaiting review; from main 59b49d5). New files only:
+  `tools/next_charts.py` (inline-SVG chart kit for docs/next/, D30; `fmt_num()` = the new site's rounding rule,
+  Decimal ROUND_HALF_UP, U+2212), `site_src/static/tokens.css` (light/dark/system tokens, exhibit classes),
+  `tools/build_kit_gallery.py` (fixture-data gallery, output outside docs/ and data/, not committed),
+  `tests/test_next_charts.py`. No existing code touched; no dashboard run. Not wired into any build yet
+  (`tools/build_site.py` comes later). Built in parallel with #11 `feat/data-contract`.
 - Branch `fix/ai-copy-refs` (Task #8b; pushed, awaiting review; from main 1165cae). ai.html: the two sentences that
   point at the circular-deals table read, while that block is hidden (today): "...(tied to its OpenAI cloud
   commitment; circular-deals table not shown: as-of older than 60 days) is a direct example." (credit note, 2nd
