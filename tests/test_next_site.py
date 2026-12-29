@@ -2130,5 +2130,113 @@ class TrustTitleCase(unittest.TestCase):
         shutil.rmtree(os.path.dirname(out), ignore_errors=True)
 
 
+
+# ---- 11d: What changed since the previous session (Overview) ---------------------------------------
+
+def wc_section(doc):
+    a = doc.index('<section class="block what-changed" id="what-changed"')
+    return doc[a:doc.index("</section>", a)]
+
+
+class WhatChangedChecks:
+    def check_strip(self, site, doc):
+        wc = site["what_changed"]
+        sec = wc_section(doc)
+        self.assertIn('<h2 id="wc-title">What changed since the previous session</h2>', sec)
+        self.assertIn(f'<caption id="wc-cap">Previous price date {wc["previous_date"]}; current price date '
+                      f'{wc["current_date"]}</caption>', sec)
+        heads = re.findall(r'<th scope="col"[^>]*>([^<]+)</th>', sec)
+        self.assertEqual(heads, ["Measure", "Previous", "Now", "Change"])
+        got = re.findall(r'<tr data-key="(\w+)"><th scope="row">(.*?)</th><td class="n" data-col="previous">(.*?)</td>'
+                         r'<td class="n" data-col="current">(.*?)</td><td class="n" data-col="change">(.*?)</td></tr>', sec)
+        self.assertEqual([g[0] for g in got], [r["key"] for r in wc["rows"]])
+        n = 0
+        for (key, label, prev, cur, chg), r in zip(got, wc["rows"]):
+            def show(v):
+                return v if isinstance(v, str) else fmt_num(v, r["dp"] if r["dp"] is not None else 0)
+            self.assertEqual(html.unescape(label), r["label"])
+            self.assertEqual((html.unescape(prev), html.unescape(cur)), (show(r["previous"]), show(r["current"])), key)
+            if r["change"] is None or r["dp"] is None:
+                self.assertEqual(chg, "", key)
+            else:
+                self.assertEqual(chg, fmt_num(r["change"], r["dp"], signed=True), key)
+                if r["change"] == 0:
+                    self.assertEqual(chg, "0" if r["dp"] == 0 else "0." + "0" * r["dp"])
+                else:
+                    self.assertIn(chg[0], ("+", MINUS), key)
+            n += 3
+        items = [html.unescape(x) for x in re.findall(r"<li>(.*?)</li>", sec)]
+        if wc["events"]:
+            self.assertEqual(items, wc["events"])                     # same order as site.json
+            self.assertNotIn('data-key="wc-none"', sec)
+        else:
+            self.assertEqual(items, [])
+            self.assertIn(f'<p class="notes" data-key="wc-none">No state changes since {wc["previous_date"]}.</p>', sec)
+        self.assertIn('<a href="trust/index.html#def-what_changed">How this is calculated'
+                      '<span class="vh">: What changed since the previous session</span></a>', sec)
+        self.assertNotIn("dashboard", sec.lower())
+        # placed under the key-number strip, before the definitions and the two exhibits
+        self.assertLess(doc.index('aria-label="Key numbers"'), doc.index('id="what-changed"'))
+        self.assertLess(doc.index('id="what-changed"'), doc.index('id="definitions"'))
+        self.assertEqual(len(re.findall(r"<figure", doc)), 2)
+        return n
+
+
+class WhatChangedFixture(unittest.TestCase, WhatChangedChecks):
+    @classmethod
+    def setUpClass(cls):
+        cls.site = load(FIXTURE)
+        cls.out = build_into(cls.site)
+        cls.ov = page(cls.out, "index.html")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(os.path.dirname(cls.out), ignore_errors=True)
+
+    def test_cells_events_link(self):
+        self.assertGreaterEqual(self.check_strip(self.site, self.ov), 40)
+        self.assertIn("S&amp;P Aerospace &amp; Defence &lt;test&gt; (T01)", wc_section(self.ov))   # escaped
+        trust = page(self.out, "trust/index.html")
+        self.assertIn('id="def-what_changed"', trust)                  # the link resolves
+
+    def test_no_events_sentence(self):
+        site = copy.deepcopy(self.site)
+        site["what_changed"]["events"] = []
+        doc = bs.render(site)["index.html"].decode("utf-8")
+        self.check_strip(site, doc)
+        self.assertIn(f'No state changes since {site["what_changed"]["previous_date"]}.', doc)
+
+    def test_null_or_missing_renders_nothing(self):
+        for mode in ("null", "missing"):
+            site = copy.deepcopy(self.site)
+            if mode == "null":
+                site["what_changed"] = None
+            else:
+                del site["what_changed"]
+                del site["previous"]
+            doc = bs.render(site)["index.html"].decode("utf-8")
+            self.assertNotIn("what-changed", doc, mode)
+            self.assertNotIn("What changed since", doc, mode)
+            self.assertNotIn("wc-", doc, mode)
+
+    def test_bad_rows_fail_the_build(self):
+        site = copy.deepcopy(self.site)
+        del site["what_changed"]["rows"][0]["change"]
+        with self.assertRaises(bs.BuildError):
+            bs.render(site)
+
+
+@unittest.skipUnless(HAVE_LIVE, "live site.json of schema 1.1 not present")
+class WhatChangedLive(unittest.TestCase, WhatChangedChecks):
+    def test_strip(self):
+        site = load(LIVE_SITE)
+        if site.get("what_changed") is None:
+            self.skipTest("live site.json has no what_changed (written before #11d, or no earlier file / stale): "
+                          "re-check after the next daily run")
+        out = build_into(site)
+        self.check_strip(site, page(out, "index.html"))
+        shutil.rmtree(os.path.dirname(out), ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
