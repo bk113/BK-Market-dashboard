@@ -14,6 +14,13 @@
   --accent: #1f4fd8;
   --accent-soft: #c9d6f7;
   --warn: #b4531a;
+  /* semantic signal colours (text on its soft background and on paper: AA 4.5:1); never the accent */
+  --good: #17663a;
+  --good-soft: #dff1e5;
+  --caution: #865100;
+  --caution-soft: #fbecd0;
+  --bad: #b3261e;
+  --bad-soft: #fbe3e0;
   --font-serif: "Source Serif 4", "Source Serif Pro", Georgia, Cambria, "Times New Roman", serif;
   --font-sans: "IBM Plex Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -31,6 +38,12 @@
     --accent: #6f95ff;
     --accent-soft: #25407f;
     --warn: #f0a06a;
+    --good: #6dd49a;
+    --good-soft: #163626;
+    --caution: #f2b84b;
+    --caution-soft: #3a2a0c;
+    --bad: #ff8f85;
+    --bad-soft: #401a1a;
   }
 }
 
@@ -45,6 +58,12 @@
   --accent: #6f95ff;
   --accent-soft: #25407f;
   --warn: #f0a06a;
+  --good: #6dd49a;
+  --good-soft: #163626;
+  --caution: #f2b84b;
+  --caution-soft: #3a2a0c;
+  --bad: #ff8f85;
+  --bad-soft: #401a1a;
 }
 
 /* ---- page ---------------------------------------------------------------------------------- */
@@ -133,4 +152,8 @@ svg text {
 
 .t-accent {
   fill: var(--accent);
+}
+
+.t-bad {
+  fill: var(--bad);
 }

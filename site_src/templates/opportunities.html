@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, th, how %}
+{% block content %}
+<h1 class="page-title">Opportunities</h1>
+<p class="page-lede">Price date {{ price_date }}.</p>
+<p class="legend" data-key="scope">{{ scope }}</p>
+
+<section class="block" id="ranking" aria-labelledby="h-ranking">
+<h2 class="section-title" id="h-ranking">Ranking by opportunity score</h2>
+<p class="section-measure" data-key="regime-used">Regime used for the regime-fit factor: {{ regime_used }}. {{ n_ranked }} of {{ n_rows }} scored names are rankable.</p>
+<div class="table-wrap" role="region" aria-labelledby="cap-opp" tabindex="0">
+<table class="perf" id="opp-table">
+<caption id="cap-opp">Rankable names by opportunity score, highest first; factors 0 to 100</caption>
+<thead><tr>{{ th("Rank", 0) }}{{ th("Name", 1, "text") }}{{ th("Bucket", 2, "text") }}{{ th("Score", 3) }}{% for f in factors %}{{ th(f.label, loop.index + 3) }}{% endfor %}{{ th("Rankable", factors|length + 4, "text") }}</tr></thead>
+<tbody class="grows">
+{% for r in ranked %}
+<tr data-ticker="{{ r.ticker }}"><td class="n" data-col="rank" data-v="{{ r.rank_sort }}">{{ r.rank }}</td><th scope="row" data-v="{{ r.name }}">{{ r.name }}<span class="tk">{{ r.ticker }}</span></th><td class="t" data-col="bucket" data-v="{{ r.bucket }}">{{ r.bucket }}</td><td class="n" data-col="score" data-v="{{ r.score_sort }}">{{ r.score }}</td>{% for c in r.factors %}<td class="n" data-col="{{ c.col }}" data-v="{{ c.sort }}">{{ c.text }}</td>{% endfor %}<td class="t" data-col="rankable" data-v="{{ r.rankable }}">{{ r.rankable }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<div class="notes" data-key="factors">
+{% for f in factors %}<p>{{ f.label }}: {{ f.text }}</p>{% endfor %}
+</div>
+<h3>Not rankable</h3>
+{% if other %}
+<div class="table-wrap" role="region" aria-labelledby="cap-opp-other" tabindex="0">
+<table class="perf small" id="opp-other">
+<caption id="cap-opp-other">Scored names that are not rankable. Reason: {{ rank_reason }}</caption>
+<thead><tr>{{ th("Name", 0, "text") }}{{ th("Bucket", 1, "text") }}{{ th("Score", 2) }}{{ th("Rankable", 3, "text") }}</tr></thead>
+<tbody class="grows">
+{% for r in other %}
+<tr data-ticker="{{ r.ticker }}"><th scope="row" data-v="{{ r.name }}">{{ r.name }}<span class="tk">{{ r.ticker }}</span></th><td class="t" data-v="{{ r.bucket }}">{{ r.bucket }}</td><td class="n" data-col="score" data-v="{{ r.score_sort }}">{{ r.score }}</td><td class="t" data-v="{{ r.rankable }}">{{ r.rankable }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p class="none" data-key="no-other">None. Rankable means: {{ rank_reason }}</p>
+{% endif %}
+{{ how(how_defs, "opportunities") }}
+</section>
+
+<section class="block" id="screens" aria-labelledby="h-screens">
+<h2 class="section-title" id="h-screens">Screens</h2>
+<p class="section-measure" data-key="screens-rule">{{ screens_formula }}</p>
+{% for s in screens %}
+<h3 id="h-screen-{{ s.key }}">Screen: {{ s.label }}</h3>
+{% if s.rows %}
+<div class="table-wrap" role="region" aria-labelledby="cap-screen-{{ s.key }}" tabindex="0">
+<table class="perf small" id="screen-{{ s.key }}">
+<caption id="cap-screen-{{ s.key }}">{{ s.label }}: {{ s.rule }}</caption>
+<thead><tr>{{ th("Name", 0, "text") }}{% for h in s.heads %}{{ th(h, loop.index) }}{% endfor %}</tr></thead>
+<tbody class="grows">
+{% for r in s.rows %}
+<tr data-ticker="{{ r.ticker }}"><th scope="row" data-v="{{ r.name }}">{{ r.name }}<span class="tk">{{ r.ticker }}</span></th>{% for c in r.cells %}<td class="n" data-col="{{ c.col }}" data-v="{{ c.sort }}">{{ c.text }}</td>{% endfor %}{% if r.band %}<td class="sig" data-col="band" data-v="{{ r.band.rank }}">{{ pill(r.band) }}</td>{% endif %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p class="none" data-key="empty-{{ s.key }}">None under the rule today. Rule: {{ s.rule }}</p>
+{% endif %}
+{% endfor %}
+</section>
+{% endblock %}

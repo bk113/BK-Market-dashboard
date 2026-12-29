@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import pill %}
 {% block content %}
 <h1 class="page-title">Performance</h1>
 <p class="page-lede">Price date {{ price_date }}. {{ n_rows }} instruments in {{ n_groups }} classes.</p>
@@ -29,15 +30,16 @@
 <tr data-ticker="{{ r.ticker }}">
 <th scope="row" data-v="{{ r.name }}">{{ r.name }}{% if r.dagger %} †{% endif %}{% if r.quote %}<span class="qd">{{ r.quote }}</span>{% endif %}<span class="tk">{{ r.ticker }}</span></th>
 {% for c in r.cells %}
-<td class="n" data-col="{{ c.col }}" data-v="{{ c.sort }}">{{ c.text }}</td>
+<td class="n{% if c.tone %} {{ c.tone }}{% endif %}" data-col="{{ c.col }}" data-v="{{ c.sort }}">{{ c.text }}</td>
 {% endfor %}
-<td class="sig" data-col="signal" data-v="{{ r.signal_rank }}"><span aria-hidden="true">{{ r.signal_shape }}</span> {{ r.signal }}</td>
+<td class="sig" data-col="signal" data-v="{{ r.signal.rank }}">{{ pill(r.signal) }}</td>
 </tr>
 {% endfor %}
 </tbody>
 {% endfor %}
 </table>
 </div>
+<p class="legend" data-key="signal-legend">{{ legend }}</p>
 <div class="notes">
 {% for n in notes %}<p>{{ n }}</p>{% endfor %}
 </div>

@@ -219,14 +219,991 @@
     "score_displayed": 52
    },
    "unit": "score 0-100"
+  },
+  {
+   "as_of": "2026-01-05",
+   "definition": "group_median",
+   "id": "volatility_by_class",
+   "page": "risk",
+   "pit_status": "not_applicable",
+   "rows": [
+    {
+     "class_key": "EQ_US",
+     "label": "EQUITIES — US BROAD",
+     "n_total": 5,
+     "n_vol_1m_ago": 5,
+     "n_vol_21d": 5,
+     "vol_1m_ago_median": 29.119999999999997,
+     "vol_21d_median": 26.9
+    },
+    {
+     "class_key": "EQ_DM",
+     "label": "EQUITIES — DEVELOPED MARKETS",
+     "n_total": 4,
+     "n_vol_1m_ago": 4,
+     "n_vol_21d": 4,
+     "vol_1m_ago_median": 21.5875,
+     "vol_21d_median": 19.825000000000003
+    },
+    {
+     "class_key": "FI",
+     "label": "FIXED INCOME & CREDIT",
+     "n_total": 4,
+     "n_vol_1m_ago": 4,
+     "n_vol_21d": 4,
+     "vol_1m_ago_median": 17.77124999999999,
+     "vol_21d_median": 16.27499999999999
+    },
+    {
+     "class_key": "RATES",
+     "label": "SOVEREIGN RATES",
+     "n_total": 3,
+     "n_vol_1m_ago": 3,
+     "n_vol_21d": 3,
+     "vol_1m_ago_median": 35.49,
+     "vol_21d_median": 34.5
+    },
+    {
+     "class_key": "FX",
+     "label": "FX",
+     "n_total": 4,
+     "n_vol_1m_ago": 4,
+     "n_vol_21d": 4,
+     "vol_1m_ago_median": 20.315000000000005,
+     "vol_21d_median": 20.074999999999996
+    },
+    {
+     "class_key": "VOL",
+     "label": "VOLATILITY",
+     "n_total": 3,
+     "n_vol_1m_ago": 2,
+     "n_vol_21d": 2,
+     "vol_1m_ago_median": 19.10249999999999,
+     "vol_21d_median": 21.974999999999987
+    },
+    {
+     "class_key": "CRYPTO",
+     "label": "CRYPTO",
+     "n_total": 1,
+     "n_vol_1m_ago": 1,
+     "n_vol_21d": 1,
+     "vol_1m_ago_median": 26.25999999999998,
+     "vol_21d_median": 20.19999999999999
+    }
+   ],
+   "source": "Synthetic fixture",
+   "title_facts": {
+    "n_classes": 7,
+    "n_shown": 23,
+    "n_total": 24
+   },
+   "unit": "pct"
+  },
+  {
+   "as_of": "2026-01-05",
+   "definition": "corr_pair_change",
+   "id": "correlation_change",
+   "page": "risk",
+   "pit_status": "pass",
+   "rows": [
+    {
+     "delta": 0.2391,
+     "dz": 0.1,
+     "flagged": true,
+     "labels": [
+      "Bond A",
+      "Bond B"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.1297,
+     "r_now": 0.1094,
+     "side": "increase",
+     "threshold": 0.37,
+     "tickers": [
+      "T10",
+      "T11"
+     ]
+    },
+    {
+     "delta": 0.2391,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "US A",
+      "US B"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.1031,
+     "r_now": 0.136,
+     "side": "increase",
+     "threshold": 0.37,
+     "tickers": [
+      "T01",
+      "T02"
+     ]
+    },
+    {
+     "delta": 0.186,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "US A",
+      "US C"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.5899,
+     "r_now": -0.4039,
+     "side": "increase",
+     "threshold": 0.37,
+     "tickers": [
+      "T01",
+      "T03"
+     ]
+    },
+    {
+     "delta": 0.1835,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "US C",
+      "Bond A"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.5989,
+     "r_now": -0.4154,
+     "side": "increase",
+     "threshold": 0.37,
+     "tickers": [
+      "T03",
+      "T10"
+     ]
+    },
+    {
+     "delta": 0.1835,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "US B",
+      "Coin"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.5989,
+     "r_now": -0.4154,
+     "side": "increase",
+     "threshold": 0.37,
+     "tickers": [
+      "T02",
+      "T24"
+     ]
+    },
+    {
+     "delta": -0.2263,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "Bond A",
+      "Coin"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.1422,
+     "r_now": -0.3685,
+     "side": "decrease",
+     "threshold": 0.37,
+     "tickers": [
+      "T10",
+      "T24"
+     ]
+    },
+    {
+     "delta": -0.22490000000000002,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "US C",
+      "Bond B"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.1555,
+     "r_now": -0.3804,
+     "side": "decrease",
+     "threshold": 0.37,
+     "tickers": [
+      "T03",
+      "T11"
+     ]
+    },
+    {
+     "delta": -0.2236,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "US B",
+      "US C"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.1686,
+     "r_now": -0.3922,
+     "side": "decrease",
+     "threshold": 0.37,
+     "tickers": [
+      "T02",
+      "T03"
+     ]
+    },
+    {
+     "delta": -0.12149999999999994,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "US B",
+      "Bond A"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": 0.742,
+     "r_now": 0.6205,
+     "side": "decrease",
+     "threshold": 0.37,
+     "tickers": [
+      "T02",
+      "T10"
+     ]
+    },
+    {
+     "delta": -0.11639999999999995,
+     "dz": 0.1,
+     "flagged": null,
+     "labels": [
+      "US A",
+      "Bond B"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.6328,
+     "r_now": -0.7492,
+     "side": "decrease",
+     "threshold": 0.37,
+     "tickers": [
+      "T01",
+      "T11"
+     ]
+    }
+   ],
+   "source": "Synthetic fixture",
+   "title_facts": {
+    "avg_signed_21": -0.18567333333333333,
+    "avg_signed_63": -0.18129333333333336,
+    "avg_signed_now": -0.14632142857142857,
+    "lag_sessions": 21,
+    "largest_decrease": {
+     "delta": -0.2263,
+     "flagged": false,
+     "labels": [
+      "Bond A",
+      "Coin"
+     ],
+     "r_21": -0.1422,
+     "r_now": -0.3685,
+     "tickers": [
+      "T10",
+      "T24"
+     ]
+    },
+    "largest_increase": {
+     "delta": 0.2391,
+     "flagged": true,
+     "labels": [
+      "Bond A",
+      "Bond B"
+     ],
+     "r_21": -0.1297,
+     "r_now": 0.1094,
+     "tickers": [
+      "T10",
+      "T11"
+     ]
+    },
+    "n_compared": 14,
+    "n_flagged": 1,
+    "n_pairs": 15,
+    "window_sessions": 60
+   },
+   "unit": "correlation points"
   }
  ],
+ "correlation": {
+  "as_of": {
+   "minus_21": "2025-12-03",
+   "minus_63": "2025-10-02",
+   "now": "2026-01-05"
+  },
+  "delta_21": [
+   [
+    0.0,
+    0.2391,
+    0.186,
+    0.045499999999999985,
+    -0.11639999999999995,
+    null
+   ],
+   [
+    0.2391,
+    0.0,
+    -0.2236,
+    -0.12149999999999994,
+    0.18219999999999997,
+    0.1835
+   ],
+   [
+    0.186,
+    -0.2236,
+    0.0,
+    0.1835,
+    -0.22490000000000002,
+    0.04359999999999997
+   ],
+   [
+    0.045499999999999985,
+    -0.12149999999999994,
+    0.1835,
+    0.0,
+    0.2391,
+    -0.2263
+   ],
+   [
+    -0.11639999999999995,
+    0.18219999999999997,
+    -0.22490000000000002,
+    0.2391,
+    0.0,
+    0.17819999999999997
+   ],
+   [
+    null,
+    0.1835,
+    0.04359999999999997,
+    -0.2263,
+    0.17819999999999997,
+    0.0
+   ]
+  ],
+  "delta_63": [
+   [
+    0.0,
+    0.669,
+    0.38810000000000006,
+    -0.07530000000000003,
+    -0.5033,
+    null
+   ],
+   [
+    0.669,
+    0.0,
+    -0.6946,
+    -0.16079999999999994,
+    0.6398999999999999,
+    0.37839999999999996
+   ],
+   [
+    0.38810000000000006,
+    -0.6946,
+    0.0,
+    0.37839999999999996,
+    -0.6952,
+    0.3236
+   ],
+   [
+    -0.07530000000000003,
+    -0.16079999999999994,
+    0.37839999999999996,
+    0.0,
+    0.6621999999999999,
+    -0.6956
+   ],
+   [
+    -0.5033,
+    0.6398999999999999,
+    -0.6952,
+    0.6621999999999999,
+    0.0,
+    0.3585
+   ],
+   [
+    null,
+    0.37839999999999996,
+    0.3236,
+    -0.6956,
+    0.3585,
+    0.0
+   ]
+  ],
+  "groups": [
+   {
+    "name": "EQ",
+    "size": 3,
+    "tickers": [
+     "T01",
+     "T02",
+     "T03"
+    ]
+   },
+   {
+    "name": "FI",
+    "size": 2,
+    "tickers": [
+     "T10",
+     "T11"
+    ]
+   },
+   {
+    "name": "CRYPTO",
+    "size": 1,
+    "tickers": [
+     "T24"
+    ]
+   }
+  ],
+  "history": {
+   "columns": [],
+   "pit_status": "pass",
+   "points": []
+  },
+  "labels": [
+   "US A",
+   "US B",
+   "US C",
+   "Bond A",
+   "Bond B",
+   "Coin"
+  ],
+  "matrix_21": [
+   [
+    1.0,
+    -0.1031,
+    -0.5899,
+    -0.7993,
+    -0.6328,
+    -0.1686
+   ],
+   [
+    -0.1031,
+    1.0,
+    -0.1686,
+    0.742,
+    0.4209,
+    -0.5989
+   ],
+   [
+    -0.5899,
+    -0.1686,
+    1.0,
+    -0.5989,
+    -0.1555,
+    0.7559
+   ],
+   [
+    -0.7993,
+    0.742,
+    -0.5989,
+    1.0,
+    -0.1297,
+    -0.1422
+   ],
+   [
+    -0.6328,
+    0.4209,
+    -0.1555,
+    -0.1297,
+    1.0,
+    -0.6164
+   ],
+   [
+    -0.1686,
+    -0.5989,
+    0.7559,
+    -0.1422,
+    -0.6164,
+    1.0
+   ]
+  ],
+  "matrix_63": [
+   [
+    1.0,
+    -0.533,
+    -0.792,
+    -0.6785,
+    -0.2459,
+    0.3024
+   ],
+   [
+    -0.533,
+    1.0,
+    0.3024,
+    0.7813,
+    -0.0368,
+    -0.7938
+   ],
+   [
+    -0.792,
+    0.3024,
+    1.0,
+    -0.7938,
+    0.3148,
+    0.4759
+   ],
+   [
+    -0.6785,
+    0.7813,
+    -0.7938,
+    1.0,
+    -0.5528,
+    0.3271
+   ],
+   [
+    -0.2459,
+    -0.0368,
+    0.3148,
+    -0.5528,
+    1.0,
+    -0.7967
+   ],
+   [
+    0.3024,
+    -0.7938,
+    0.4759,
+    0.3271,
+    -0.7967,
+    1.0
+   ]
+  ],
+  "matrix_now": [
+   [
+    1.0,
+    0.136,
+    -0.4039,
+    -0.7538,
+    -0.7492,
+    null
+   ],
+   [
+    0.136,
+    1.0,
+    -0.3922,
+    0.6205,
+    0.6031,
+    -0.4154
+   ],
+   [
+    -0.4039,
+    -0.3922,
+    1.0,
+    -0.4154,
+    -0.3804,
+    0.7995
+   ],
+   [
+    -0.7538,
+    0.6205,
+    -0.4154,
+    1.0,
+    0.1094,
+    -0.3685
+   ],
+   [
+    -0.7492,
+    0.6031,
+    -0.3804,
+    0.1094,
+    1.0,
+    -0.4382
+   ],
+   [
+    null,
+    -0.4154,
+    0.7995,
+    -0.3685,
+    -0.4382,
+    1.0
+   ]
+  ],
+  "min_obs": 50,
+  "n_obs_now": [
+   [
+    60,
+    60,
+    60,
+    60,
+    60,
+    60
+   ],
+   [
+    60,
+    60,
+    60,
+    60,
+    60,
+    60
+   ],
+   [
+    60,
+    60,
+    60,
+    60,
+    60,
+    60
+   ],
+   [
+    60,
+    60,
+    60,
+    60,
+    60,
+    60
+   ],
+   [
+    60,
+    60,
+    60,
+    60,
+    60,
+    60
+   ],
+   [
+    60,
+    60,
+    60,
+    60,
+    60,
+    60
+   ]
+  ],
+  "pairs": {
+   "n_compared": 14,
+   "n_flagged": 1,
+   "n_pairs": 15,
+   "noise_rule": "corr_noise_rule",
+   "rows": [],
+   "rule": "corr_pair_change",
+   "top_decreases": [
+    {
+     "delta": -0.2263,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "Bond A",
+      "Coin"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.1422,
+     "r_now": -0.3685,
+     "threshold": 0.37,
+     "tickers": [
+      "T10",
+      "T24"
+     ]
+    },
+    {
+     "delta": -0.22490000000000002,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "US C",
+      "Bond B"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.1555,
+     "r_now": -0.3804,
+     "threshold": 0.37,
+     "tickers": [
+      "T03",
+      "T11"
+     ]
+    },
+    {
+     "delta": -0.2236,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "US B",
+      "US C"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.1686,
+     "r_now": -0.3922,
+     "threshold": 0.37,
+     "tickers": [
+      "T02",
+      "T03"
+     ]
+    },
+    {
+     "delta": -0.12149999999999994,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "US B",
+      "Bond A"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": 0.742,
+     "r_now": 0.6205,
+     "threshold": 0.37,
+     "tickers": [
+      "T02",
+      "T10"
+     ]
+    },
+    {
+     "delta": -0.11639999999999995,
+     "dz": 0.1,
+     "flagged": null,
+     "labels": [
+      "US A",
+      "Bond B"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.6328,
+     "r_now": -0.7492,
+     "threshold": 0.37,
+     "tickers": [
+      "T01",
+      "T11"
+     ]
+    }
+   ],
+   "top_increases": [
+    {
+     "delta": 0.2391,
+     "dz": 0.1,
+     "flagged": true,
+     "labels": [
+      "Bond A",
+      "Bond B"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.1297,
+     "r_now": 0.1094,
+     "threshold": 0.37,
+     "tickers": [
+      "T10",
+      "T11"
+     ]
+    },
+    {
+     "delta": 0.2391,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "US A",
+      "US B"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.1031,
+     "r_now": 0.136,
+     "threshold": 0.37,
+     "tickers": [
+      "T01",
+      "T02"
+     ]
+    },
+    {
+     "delta": 0.186,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "US A",
+      "US C"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.5899,
+     "r_now": -0.4039,
+     "threshold": 0.37,
+     "tickers": [
+      "T01",
+      "T03"
+     ]
+    },
+    {
+     "delta": 0.1835,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "US C",
+      "Bond A"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.5989,
+     "r_now": -0.4154,
+     "threshold": 0.37,
+     "tickers": [
+      "T03",
+      "T10"
+     ]
+    },
+    {
+     "delta": 0.1835,
+     "dz": 0.1,
+     "flagged": false,
+     "labels": [
+      "US B",
+      "Coin"
+     ],
+     "n_min": 58,
+     "n_obs_21": 60,
+     "n_obs_now": 58,
+     "r_21": -0.5989,
+     "r_now": -0.4154,
+     "threshold": 0.37,
+     "tickers": [
+      "T02",
+      "T24"
+     ]
+    }
+   ]
+  },
+  "rule": "corr_window",
+  "summary": {
+   "definition": "pc1_share",
+   "minus_21": {
+    "avg_ex_vxx": -0.17567333333333332,
+    "avg_pairwise_abs": 0.4415133333333333,
+    "avg_pairwise_signed": -0.18567333333333333,
+    "equity_block_avg": 0.555,
+    "n_negative_pairs": 12,
+    "n_pairs": 15,
+    "pc1_share": 0.4125
+   },
+   "minus_63": {
+    "avg_ex_vxx": -0.17129333333333335,
+    "avg_pairwise_abs": 0.5151466666666666,
+    "avg_pairwise_signed": -0.18129333333333336,
+    "equity_block_avg": 0.555,
+    "n_negative_pairs": 9,
+    "n_pairs": 15,
+    "pc1_share": 0.4125
+   },
+   "now": {
+    "avg_ex_vxx": -0.13632142857142857,
+    "avg_pairwise_abs": 0.4703928571428571,
+    "avg_pairwise_signed": -0.14632142857142857,
+    "equity_block_avg": 0.555,
+    "n_negative_pairs": 9,
+    "n_pairs": 14,
+    "pc1_share": null
+   }
+  },
+  "tickers": [
+   "T01",
+   "T02",
+   "T03",
+   "T10",
+   "T11",
+   "T24"
+  ],
+  "window_sessions": 60
+ },
  "credit_spreads": {
   "pit_status": "not_audited",
   "rule": "credit_oas",
   "series": []
  },
  "definitions": {
+  "corr_noise_rule": {
+   "formula": "flagged when |dz| > 1.96 * sqrt(2 / (n - 3)), n = the smaller n_obs of the two windows",
+   "inputs": [
+    "corr_pair_change"
+   ],
+   "limitations": [
+    "Returns use adjusted closes, which Yahoo can revise after dividends and splits.",
+    "60 returns give a standard error near 0.13 for a single correlation near zero.",
+    "Conservative: the rule treats the two windows as independent samples, but they overlap by 39 of 60 returns, so the true sampling variance of dz is smaller and fewer pairs are flagged than a test on independent windows would."
+   ],
+   "name": "Pair change flag",
+   "source": "computed",
+   "thresholds": [
+    {
+     "label": "flagged",
+     "rule": "|dz| > 1.96 * sqrt(2 / (n - 3))"
+    }
+   ],
+   "window": "two 60-return windows 21 sessions apart"
+  },
+  "corr_pair_change": {
+   "formula": "delta = r_now - r_21; dz = atanh(r_now) - atanh(r_21) (r clipped to +/-0.999999); top 5 increases and decreases by delta",
+   "inputs": [
+    "corr_window"
+   ],
+   "limitations": [
+    "Returns use adjusted closes, which Yahoo can revise after dividends and splits.",
+    "60 returns give a standard error near 0.13 for a single correlation near zero.",
+    "The two windows share 39 of 60 returns."
+   ],
+   "name": "Change in pair correlation",
+   "source": "computed",
+   "unit": "correlation points",
+   "window": "two 60-return windows 21 sessions apart"
+  },
+  "corr_window": {
+   "formula": "Pearson correlation of simple session returns (pct_change, no fill) on the pairwise-complete returns among the last 60; null when fewer than 50 joint observations",
+   "inputs": [
+    "adjusted close of the 20 HEATMAP_ORDER names (NYSE session panel)"
+   ],
+   "limitations": [
+    "Returns use adjusted closes, which Yahoo can revise after dividends and splits.",
+    "60 returns give a standard error near 0.13 for a single correlation near zero."
+   ],
+   "name": "Rolling cross-asset correlation",
+   "source": "Yahoo Finance",
+   "unit": "correlation",
+   "window": "60 NYSE sessions ending at the as-of session (now, 21 and 63 sessions earlier)"
+  },
+  "drawdown_1y": {
+   "formula": "last close / highest close of the last 252 sessions - 1 (the current drawdown, not the maximum over a period)",
+   "inputs": [
+    "adjusted close"
+   ],
+   "limitations": [],
+   "name": "DD 1Y high",
+   "source": "Yahoo Finance",
+   "unit": "pct",
+   "window": "252 sessions"
+  },
   "fear_greed": {
    "formula": "equal-weighted mean of the available components (0-100)",
    "inputs": [
@@ -269,6 +1246,145 @@
    "unit": "score 0-100",
    "window": "per component"
   },
+  "fg_breadth": {
+   "formula": "raw share: % of instruments above their 50-session average",
+   "inputs": [],
+   "limitations": [],
+   "name": "F&G Breadth",
+   "source": "Yahoo Finance",
+   "unit": "score 0-100",
+   "window": "see formula"
+  },
+  "fg_junk_bonds": {
+   "formula": "percentile rank: HYG minus IEF 20-session return",
+   "inputs": [],
+   "limitations": [],
+   "name": "F&G Junk Bonds",
+   "source": "Yahoo Finance",
+   "unit": "score 0-100",
+   "window": "see formula"
+  },
+  "fg_momentum": {
+   "formula": "percentile rank: SPY vs its 125-session average",
+   "inputs": [],
+   "limitations": [],
+   "name": "F&G Momentum",
+   "source": "Yahoo Finance",
+   "unit": "score 0-100",
+   "window": "see formula"
+  },
+  "fg_safe_haven": {
+   "formula": "percentile rank (inverted): TLT minus SPY 20-session return",
+   "inputs": [],
+   "limitations": [],
+   "name": "F&G Safe Haven",
+   "source": "Yahoo Finance",
+   "unit": "score 0-100",
+   "window": "see formula"
+  },
+  "fg_strength": {
+   "formula": "raw share: % of instruments within 5% of their 252-session high",
+   "inputs": [],
+   "limitations": [],
+   "name": "F&G Strength",
+   "source": "Yahoo Finance",
+   "unit": "score 0-100",
+   "window": "see formula"
+  },
+  "fg_term_structure": {
+   "formula": "percentile rank (inverted, last 504 sessions): VIX/VIX3M ratio",
+   "inputs": [],
+   "limitations": [],
+   "name": "F&G Term Structure",
+   "source": "Yahoo Finance",
+   "unit": "score 0-100",
+   "window": "see formula"
+  },
+  "fg_volatility": {
+   "formula": "percentile rank (inverted): ^VIX vs its 50-session average",
+   "inputs": [],
+   "limitations": [],
+   "name": "F&G Volatility",
+   "source": "Yahoo Finance",
+   "unit": "score 0-100",
+   "window": "see formula"
+  },
+  "fragility_band": {
+   "formula": "score against the class thresholds (critical / elevated / watch); LOW = below watch",
+   "inputs": [
+    "fragility_score"
+   ],
+   "limitations": [],
+   "name": "Fragility status (per instrument)",
+   "source": "computed",
+   "thresholds_by_class": {
+    "CMD": {
+     "critical": 75,
+     "elevated": 58,
+     "watch": 40
+    },
+    "CRYPTO": {
+     "critical": 80,
+     "elevated": 65,
+     "watch": 50
+    },
+    "EQ": {
+     "critical": 70,
+     "elevated": 55,
+     "watch": 40
+    },
+    "FI": {
+     "critical": 55,
+     "elevated": 38,
+     "watch": 25
+    },
+    "default": {
+     "critical": 70,
+     "elevated": 55,
+     "watch": 40
+    }
+   },
+   "window": "last session row"
+  },
+  "fragility_pillar_contribution": {
+   "formula": "Pillar numbers are contribution points = pillar weight x robust z-score x 100; positive = above-average stress",
+   "inputs": [
+    "fragility_score"
+   ],
+   "limitations": [
+    "Top Driver = highest contributing pillar"
+   ],
+   "name": "Pillar contribution",
+   "source": "computed",
+   "window": "last valid value per pillar"
+  },
+  "fragility_score": {
+   "formula": "v2.3 engine: six pillars, each a robust z-score (trailing 252-day median and MAD, +/-4 clip), weighted sum, 10-day EWMA, 100 x logistic -> 0..100",
+   "inputs": [
+    "adjusted close",
+    "volume",
+    "FRED levels (system context)"
+   ],
+   "limitations": [
+    "Fragility tracks price stress characteristics, not the safety or quality of an instrument. A safe-haven asset can show elevated fragility when its price is declining.",
+    "FX pairs: excluded; FX is used as system-context only (correlation-pillar PC1 fitting), not directly scored.",
+    "Yield tickers (^TNX etc.): excluded; not in the v2.3 engine's scored universe.",
+    "Returns are winsorized at whole-sample 0.1% / 99.9% per-instrument bounds (data/winsorization_report.csv) before the pillars are computed.",
+    "Framework scores (fragility, regime, fear & greed, composite) are quantitative model outputs derived from historical price and volume data. They describe current statistical conditions; they do not predict future prices, returns, or market behaviour. Past model performance is not indicative of future results."
+   ],
+   "name": "Fragility score",
+   "source": "Yahoo Finance; FRED",
+   "unit": "score 0-100",
+   "weights": {
+    "corr": 0.103,
+    "cvar": 0.264,
+    "dd": 0.188,
+    "trend": 0.118,
+    "vol": 0.278,
+    "volz": 0.049
+   },
+   "window": "pillar windows 20 to 252 days; robust z 252 days"
+  },
   "fragility_system": {
    "formula": "median fragility score across the v2.3 native scored names on the last session row",
    "inputs": [
@@ -296,6 +1412,14 @@
     }
    ],
    "window": "last session row"
+  },
+  "group_median": {
+   "formula": "median over the cells shown (N/A and missing excluded); n of N when some are excluded",
+   "inputs": [],
+   "limitations": [],
+   "name": "Group median",
+   "source": "computed",
+   "window": "as the field"
   },
   "market_tone": {
    "formula": "three-way gate over regime score, system fragility and the share of instruments with rising vol",
@@ -331,6 +1455,77 @@
     }
    ],
    "window": "current session"
+  },
+  "model_agreement": {
+   "formula": "Consensus: union-of-risk, most severe model call wins. Agreement: count of models on the consensus call.",
+   "inputs": [
+    "regime_labels",
+    "regime_hmm",
+    "regime_gmm"
+   ],
+   "limitations": [],
+   "name": "Model agreement",
+   "source": "computed",
+   "window": "current session"
+  },
+  "opp_score": {
+   "factors": {
+    "frag_inv": "100 minus the fragility score",
+    "mom": "percentile rank, within the scored names, of the blended return over 21 / 63 / 126 daily rows (weights 0.2 / 0.5 / 0.3)",
+    "regime_fit": "regime-fit matrix: bucket x current regime",
+    "signal": "RAG signal mapped to score: GREEN=100, AMBER=50, RED=0",
+    "vol_trend": "100 if Vol 21D < Vol 1M Ago, else 0 (50 when either is missing)"
+   },
+   "formula": "0.30 x Mom + 0.25 x Frag Inv + 0.20 x Fit + 0.15 x Signal + 0.10 x Vol, each factor 0-100",
+   "inputs": [
+    "fragility_score",
+    "rag_signal",
+    "vol21d",
+    "vol_1m_ago",
+    "regime_labels"
+   ],
+   "limitations": [
+    "Scored universe = the instruments with a Fragility score.",
+    "The rows are on the calendar panel passed in (weekend rows included), so the windows are about 3 / 9 / 18 weeks, not 1M / 3M / 6M.",
+    "Specific instruments named are the highest-scoring instrument in each bucket on the composite metric as of today. They are not recommendations."
+   ],
+   "name": "Opportunity score (BK Composite)",
+   "source": "computed",
+   "weights": {
+    "frag_inv": 0.25,
+    "mom": 0.3,
+    "regime_fit": 0.2,
+    "signal": 0.15,
+    "vol_trend": 0.1
+   },
+   "window": "momentum 21 / 63 / 126 rows of the calendar panel"
+  },
+  "opp_screens": {
+   "formula": "REDUCE: fragility >= 70 and regime fit <= 25. INCREASE: regime fit >= 75, fragility <= 55, RAG GREEN, ranked by Opportunity score. CONTRARIAN: F&G <= 25 and 3M return < -10%. TOP RISKS: CRITICAL or ELEVATED fragility. Rankable names only, at most 5 each.",
+   "inputs": [
+    "opp_score",
+    "fragility_score",
+    "rag_signal",
+    "fear_greed"
+   ],
+   "limitations": [],
+   "name": "Signal screens",
+   "source": "computed",
+   "window": "current session"
+  },
+  "pc1_share": {
+   "formula": "largest eigenvalue of the correlation matrix / number of names; null if the matrix has a null",
+   "inputs": [
+    "corr_window"
+   ],
+   "limitations": [
+    "Returns use adjusted closes, which Yahoo can revise after dividends and splits.",
+    "60 returns give a standard error near 0.13 for a single correlation near zero."
+   ],
+   "name": "First principal component share",
+   "source": "computed",
+   "unit": "ratio",
+   "window": "60 sessions (same matrix as corr_window)"
   },
   "perf_best_worst": {
    "formula": "highest and lowest 1M value in the group (RATES: 1M bp change); FX: none (pairs are quoted both ways, so a higher number is not comparable across rows)",
@@ -405,6 +1600,57 @@
    ],
    "window": "full cached history (at least 300 observations), 252-session rolling peak"
   },
+  "rankable": {
+   "excluded": [
+    "GVZ",
+    "OVX",
+    "^TNX",
+    "^IRX",
+    "^FVX",
+    "^TYX",
+    "^VIX",
+    "^VIX3M",
+    "VIXY",
+    "VXX",
+    "EURUSD=X",
+    "GBPUSD=X",
+    "AUDUSD=X",
+    "SGD=X",
+    "CHF=X",
+    "JPY=X",
+    "CAD=X",
+    "MXN=X",
+    "KRW=X",
+    "BRL=X",
+    "DX-Y.NYB"
+   ],
+   "formula": "not in RANKING_EXCLUSIONS (computed vol proxies, yield indices, volatility instruments, FX pairs)",
+   "inputs": [],
+   "limitations": [],
+   "name": "Rankable instrument",
+   "source": "code constant",
+   "window": "n/a"
+  },
+  "regime_gmm": {
+   "formula": "3-component GMM on [returns, vol, dd]. Walk-forward retrain every 21 days.",
+   "inputs": [
+    "ACWI"
+   ],
+   "limitations": [],
+   "name": "Gaussian Mixture (cross-validation)",
+   "source": "Yahoo Finance",
+   "window": "expanding training window, 252-row minimum"
+  },
+  "regime_hmm": {
+   "formula": "3-state Gaussian HMM on [returns, vol, dd]. Walk-forward retrain every 21 days. Probabilities = filtered posterior over the trailing 252 rows (data to today only).",
+   "inputs": [
+    "ACWI"
+   ],
+   "limitations": [],
+   "name": "Hidden Markov Model (conviction)",
+   "source": "Yahoo Finance",
+   "window": "expanding training window, 504-row minimum"
+  },
   "regime_labels": {
    "formula": "Deterministic classifier on ACWI NYSE sessions (20-session vol, drawdown from the 252-session high). Stressed: vol >= 70th pct OR dd <= 30th pct. Crisis: vol >= 90th pct OR dd <= 10th pct. Ex-ante expanding quantiles, shifted t-1.",
    "inputs": [
@@ -431,6 +1677,111 @@
    ],
    "window": "expanding (from the first ACWI close, deep history spliced in front), 252-session minimum"
   },
+  "rf": {
+   "formula": "trailing 252-session mean of the 13-week bill (^IRX), in percent",
+   "inputs": [
+    "^IRX"
+   ],
+   "limitations": [
+    "rf 4.5% (fallback: ^IRX unavailable)"
+   ],
+   "name": "Risk-free rate (Sharpe)",
+   "source": "Yahoo Finance",
+   "unit": "pct",
+   "window": "252 sessions"
+  },
+  "sharpe_1y": {
+   "formula": "1Y excess return / vol: (mean daily return x 252 - rf) / (daily std x sqrt(252), floored at 0.5%), clipped to [-5, 5]",
+   "inputs": [
+    "adjusted close",
+    "rf"
+   ],
+   "limitations": [
+    "N/A for ^TNX, ^IRX, ^FVX, ^TYX, BIL, SHY (yield levels; T-bill ETFs whose total return is almost entirely distributions)"
+   ],
+   "name": "Sharpe",
+   "source": "Yahoo Finance",
+   "unit": "ratio",
+   "window": "252 sessions"
+  },
+  "stress_rank": {
+   "formula": "the higher of two whole-sample percentiles of the instrument's own history: 20-row annualised vol (higher = more stressed) and drawdown from the 252-row peak (deeper = more stressed)",
+   "inputs": [
+    "adjusted close"
+   ],
+   "limitations": [
+    "The regime state machine uses ACWI alone, on NYSE sessions; this ranking is not one of its inputs."
+   ],
+   "name": "Stress percentile",
+   "source": "Yahoo Finance",
+   "window": "whole cached history (calendar panel, weekend and holiday rows carried forward)"
+  },
+  "vol21d": {
+   "formula": "standard deviation of the last 21 daily returns x sqrt(252)",
+   "inputs": [
+    "adjusted close"
+   ],
+   "limitations": [
+    "volatility indices shown N/A (^VIX, ^VIX3M)"
+   ],
+   "name": "Vol 21D",
+   "source": "Yahoo Finance",
+   "unit": "pct",
+   "window": "21 returns (NYSE sessions)"
+  },
+  "vol_1m_ago": {
+   "formula": "the same on the 21 returns ending 21 sessions earlier",
+   "inputs": [
+    "adjusted close"
+   ],
+   "limitations": [],
+   "name": "Vol 1M Ago",
+   "source": "Yahoo Finance",
+   "unit": "pct",
+   "window": "21 returns ending 21 sessions before the last session"
+  },
+  "vol_change_pp": {
+   "formula": "arithmetic difference in pp (Vol 21D - Vol 1M Ago)",
+   "inputs": [
+    "vol21d",
+    "vol_1m_ago"
+   ],
+   "limitations": [],
+   "name": "30D change in vol",
+   "source": "computed",
+   "unit": "pp",
+   "window": "as vol_direction"
+  },
+  "vol_direction": {
+   "formula": "ratio = Vol 21D / Vol 1M Ago",
+   "inputs": [
+    "vol21d",
+    "vol_1m_ago"
+   ],
+   "limitations": [],
+   "name": "Vol direction",
+   "source": "computed",
+   "thresholds": [
+    {
+     "label": "rising",
+     "rule": "ratio >= 1.10"
+    },
+    {
+     "label": "stable",
+     "rule": "0.90 < ratio < 1.10"
+    },
+    {
+     "label": "easing",
+     "rule": "ratio <= 0.90"
+    },
+    {
+     "label": "n/a",
+     "rule": "missing or zero base; volatility indices shown N/A"
+    }
+   ],
+   "unit": "ratio",
+   "window": "21 returns vs the 21 returns before them"
+  },
   "yield_change_bp": {
    "formula": "(yield now - yield n sessions earlier) x 100, yields in percent",
    "inputs": [
@@ -454,14 +1805,208 @@
    "WATCH": 2,
    "total": 10
   },
-  "rows": [],
+  "fields": {
+   "band": "fragility_band",
+   "pillars": "fragility_pillar_contribution",
+   "score": "fragility_score",
+   "top_driver": "fragility_pillar_contribution"
+  },
+  "groups": [],
+  "pillar_labels": {
+   "corr": "Co-movement",
+   "cvar": "Tail risk (CVaR)",
+   "dd": "Drawdown",
+   "trend": "Trend",
+   "vol": "Volatility",
+   "volz": "Volume"
+  },
+  "rows": [
+   {
+    "band": "CRITICAL",
+    "class_key": "EQ_US",
+    "name": "S&P Aerospace & Defence <test>",
+    "pillars": {
+     "corr": 3.3,
+     "cvar": 60.0,
+     "dd": 40.25,
+     "trend": 5.5,
+     "vol": 12.0,
+     "volz": -1.25
+    },
+    "score": 92.45,
+    "shown_in_table": true,
+    "ticker": "T01",
+    "top_driver": "Tail risk (CVaR)"
+   },
+   {
+    "band": "CRITICAL",
+    "class_key": "EQ_US",
+    "name": "Synthetic Equities 2",
+    "pillars": {
+     "corr": 3.3,
+     "cvar": 53.0,
+     "dd": 35.25,
+     "trend": 4.5,
+     "vol": 8.95,
+     "volz": -0.95
+    },
+    "score": 83.95,
+    "shown_in_table": true,
+    "ticker": "T02",
+    "top_driver": "Drawdown"
+   },
+   {
+    "band": "ELEVATED",
+    "class_key": "EQ_US",
+    "name": "Synthetic Equities 3",
+    "pillars": {
+     "corr": -0.04,
+     "cvar": 46.0,
+     "dd": 30.25,
+     "trend": 3.5,
+     "vol": 5.9,
+     "volz": -0.65
+    },
+    "score": 75.45,
+    "shown_in_table": true,
+    "ticker": "T03",
+    "top_driver": "Tail risk (CVaR)"
+   },
+   {
+    "band": "ELEVATED",
+    "class_key": "EQ_US",
+    "name": "Synthetic Equities 4",
+    "pillars": {
+     "corr": 3.3,
+     "cvar": 39.0,
+     "dd": 25.25,
+     "trend": 2.5,
+     "vol": 2.8500000000000014,
+     "volz": -0.3500000000000001
+    },
+    "score": 70.5,
+    "shown_in_table": true,
+    "ticker": "T04",
+    "top_driver": "Drawdown"
+   },
+   {
+    "band": "ELEVATED",
+    "class_key": "EQ_US",
+    "name": "Synthetic Equities 5",
+    "pillars": {
+     "corr": 3.3,
+     "cvar": 32.0,
+     "dd": 20.25,
+     "trend": 1.5,
+     "vol": -0.1999999999999993,
+     "volz": -0.050000000000000044
+    },
+    "score": 58.45,
+    "shown_in_table": true,
+    "ticker": "T05",
+    "top_driver": "Tail risk (CVaR)"
+   },
+   {
+    "band": "WATCH",
+    "class_key": "EQ_DM",
+    "name": "Synthetic Equities 1",
+    "pillars": {
+     "corr": 3.3,
+     "cvar": 25.0,
+     "dd": 15.25,
+     "trend": 0.5,
+     "vol": -3.25,
+     "volz": 0.25
+    },
+    "score": 49.95,
+    "shown_in_table": true,
+    "ticker": "T06",
+    "top_driver": "Drawdown"
+   },
+   {
+    "band": "WATCH",
+    "class_key": "EQ_DM",
+    "name": "Synthetic Equities 2",
+    "pillars": {
+     "corr": 3.3,
+     "cvar": 18.0,
+     "dd": 10.25,
+     "trend": -0.5,
+     "vol": -6.299999999999997,
+     "volz": 0.5499999999999998
+    },
+    "score": 41.45,
+    "shown_in_table": true,
+    "ticker": "T07",
+    "top_driver": "Tail risk (CVaR)"
+   },
+   {
+    "band": "LOW",
+    "class_key": "EQ_DM",
+    "name": "Synthetic Equities 3",
+    "pillars": {
+     "corr": 3.3,
+     "cvar": 11.0,
+     "dd": 5.25,
+     "trend": -1.5,
+     "vol": -9.349999999999998,
+     "volz": 0.8500000000000001
+    },
+    "score": 32.95,
+    "shown_in_table": true,
+    "ticker": "T08",
+    "top_driver": "Drawdown"
+   },
+   {
+    "band": "LOW",
+    "class_key": "EQ_DM",
+    "name": "Synthetic Equities 4",
+    "pillars": {
+     "corr": 3.3,
+     "cvar": 4.0,
+     "dd": 0.25,
+     "trend": -2.5,
+     "vol": -12.399999999999999,
+     "volz": 1.15
+    },
+    "score": 24.450000000000003,
+    "shown_in_table": true,
+    "ticker": "T09",
+    "top_driver": "Tail risk (CVaR)"
+   },
+   {
+    "band": "LOW",
+    "class_key": "FI",
+    "name": "Synthetic Fixed 1",
+    "pillars": {
+     "corr": 3.3,
+     "cvar": -3.0,
+     "dd": -4.75,
+     "trend": -3.5,
+     "vol": -15.45,
+     "volz": 1.4499999999999997
+    },
+    "score": 15.950000000000003,
+    "shown_in_table": false,
+    "ticker": "T10",
+    "top_driver": "Drawdown"
+   }
+  ],
   "system": {
    "as_of": "2026-01-05",
    "band": "ELEVATED",
    "n_system": 10,
    "rule": "fragility_system",
    "score": 62.5
-  }
+  },
+  "top5_rankable": [
+   "T01",
+   "T02",
+   "T03",
+   "T04",
+   "T05"
+  ],
+  "validation": null
  },
  "meta": {
   "engine_versions": {
@@ -499,8 +2044,202 @@
   }
  },
  "opportunities": {
-  "rows": [],
-  "rule": "opp_score"
+  "allocation": {
+   "inputs": {
+    "fear_greed": 51.9
+   },
+   "picks": {
+    "Alts": {
+     "score": 40.0,
+     "ticker": "ZZPICK"
+    }
+   },
+   "ras_label": "Zzdefensivezz",
+   "ras_score": 37.7,
+   "rule": "risk_appetite_score",
+   "weights_pct": {
+    "Alts": 11.0
+   }
+  },
+  "regime_used": "Calm",
+  "rows": [
+   {
+    "bucket": "EQ Growth",
+    "factors": {
+     "frag_inv": 7.549999999999997,
+     "mom": 0.0,
+     "regime_fit": 0,
+     "signal": 100,
+     "vol_trend": 100
+    },
+    "name": "S&P Aerospace & Defence <test>",
+    "rankable": true,
+    "regime_fit": 0,
+    "score": 80.15,
+    "ticker": "T01"
+   },
+   {
+    "bucket": "EQ Defensive",
+    "factors": {
+     "frag_inv": 16.049999999999997,
+     "mom": 13.37,
+     "regime_fit": 25,
+     "signal": 50,
+     "vol_trend": 0
+    },
+    "name": "Synthetic Equities 2",
+    "rankable": true,
+    "regime_fit": 25,
+    "score": 73.55000000000001,
+    "ticker": "T02"
+   },
+   {
+    "bucket": "Fixed Income",
+    "factors": {
+     "frag_inv": 24.549999999999997,
+     "mom": 26.74,
+     "regime_fit": 50,
+     "signal": 0,
+     "vol_trend": 50
+    },
+    "name": "Synthetic Equities 3",
+    "rankable": true,
+    "regime_fit": 50,
+    "score": 66.95,
+    "ticker": "T03"
+   },
+   {
+    "bucket": "Real Assets",
+    "factors": {
+     "frag_inv": 29.5,
+     "mom": 40.11,
+     "regime_fit": 75,
+     "signal": 100,
+     "vol_trend": 100
+    },
+    "name": "Synthetic Equities 4",
+    "rankable": true,
+    "regime_fit": 75,
+    "score": 60.35000000000001,
+    "ticker": "T04"
+   },
+   {
+    "bucket": "Alts",
+    "factors": {
+     "frag_inv": 41.55,
+     "mom": 53.48,
+     "regime_fit": 100,
+     "signal": 50,
+     "vol_trend": 0
+    },
+    "name": "Synthetic Equities 5",
+    "rankable": true,
+    "regime_fit": 100,
+    "score": 53.75000000000001,
+    "ticker": "T05"
+   },
+   {
+    "bucket": "EQ Growth",
+    "factors": {
+     "frag_inv": 50.05,
+     "mom": 66.85,
+     "regime_fit": 0,
+     "signal": 0,
+     "vol_trend": 50
+    },
+    "name": "Synthetic Equities 1",
+    "rankable": true,
+    "regime_fit": 0,
+    "score": 47.150000000000006,
+    "ticker": "T06"
+   },
+   {
+    "bucket": "EQ Defensive",
+    "factors": {
+     "frag_inv": 58.55,
+     "mom": 80.22,
+     "regime_fit": 25,
+     "signal": 100,
+     "vol_trend": 100
+    },
+    "name": "Synthetic Equities 2",
+    "rankable": false,
+    "regime_fit": 25,
+    "score": 40.55000000000001,
+    "ticker": "T07"
+   },
+   {
+    "bucket": "Fixed Income",
+    "factors": {
+     "frag_inv": 67.05,
+     "mom": 93.58999999999999,
+     "regime_fit": 50,
+     "signal": 50,
+     "vol_trend": 0
+    },
+    "name": "Synthetic Equities 3",
+    "rankable": true,
+    "regime_fit": 50,
+    "score": 33.95000000000001,
+    "ticker": "T08"
+   },
+   {
+    "bucket": "Real Assets",
+    "factors": {
+     "frag_inv": 75.55,
+     "mom": 6.959999999999994,
+     "regime_fit": 75,
+     "signal": 0,
+     "vol_trend": 50
+    },
+    "name": "Synthetic Equities 4",
+    "rankable": true,
+    "regime_fit": 75,
+    "score": 27.35000000000001,
+    "ticker": "T09"
+   },
+   {
+    "bucket": "Alts",
+    "factors": {
+     "frag_inv": 84.05,
+     "mom": 20.33,
+     "regime_fit": 100,
+     "signal": 100,
+     "vol_trend": 100
+    },
+    "name": "Synthetic Fixed 1",
+    "rankable": true,
+    "regime_fit": 100,
+    "score": 20.750000000000007,
+    "ticker": "T10"
+   }
+  ],
+  "rule": "opp_score",
+  "screens": {
+   "contrarian": [],
+   "increase": [
+    {
+     "fragility": 44.05,
+     "name": "S&P Aerospace & Defence <test>",
+     "opp_score": 80.15,
+     "regime_fit": 100,
+     "ticker": "T01"
+    }
+   ],
+   "reduce": [
+    {
+     "fragility": 92.45,
+     "name": "S&P Aerospace & Defence <test>",
+     "regime_fit": 0,
+     "ticker": "T01"
+    }
+   ],
+   "rule": "opp_screens",
+   "top_risks": [
+    "T01",
+    "T02"
+   ]
+  }
  },
  "overview": {
   "fear_greed": {
@@ -658,9 +2397,26 @@
    "agreement_rule": "model_agreement",
    "consensus": "Stressed",
    "days_in_regime": 7,
+   "drivers": {
+    "dd_now": -6.25,
+    "dd_pct": 69.5,
+    "vol_now": 18.75,
+    "vol_pct": 74.0
+   },
+   "hmm_probs_pct": {
+    "crisis": 0.05,
+    "entropy": 0.01,
+    "moderate": 2e-13,
+    "stressed": 99.95
+   },
    "label": "Stressed",
    "label_internal": "Stressed",
    "model_agreement": 2,
+   "models": {
+    "gmm": "Calm",
+    "hmm": "Stressed",
+    "state_machine": "Stressed"
+   },
    "models_available": 3,
    "rule": "regime_labels",
    "since": "2025-12-24"
@@ -1564,7 +3320,708 @@
   ]
  },
  "risk": {
-  "groups": [],
-  "rows": []
+  "fields": {
+   "dd_1y_high": "drawdown_1y",
+   "rag": "rag_signal",
+   "sharpe_1y": "sharpe_1y",
+   "vol_1m_ago": "vol_1m_ago",
+   "vol_21d": "vol21d",
+   "vol_change_pp": "vol_change_pp",
+   "vol_direction": "vol_direction",
+   "vol_ratio": "vol_direction"
+  },
+  "groups": [
+   {
+    "class_key": "EQ_US",
+    "class_label": "EQUITIES — US BROAD",
+    "dd_1y_high": {
+     "median": -6.34,
+     "n": 5,
+     "n_total": 5
+    },
+    "n_total": 5,
+    "rule": "group_median",
+    "sharpe_1y": {
+     "median": 0.11,
+     "n": 5,
+     "n_total": 5
+    },
+    "vol_21d": {
+     "median": 26.9,
+     "n": 5,
+     "n_total": 5
+    }
+   },
+   {
+    "class_key": "EQ_DM",
+    "class_label": "EQUITIES — DEVELOPED MARKETS",
+    "dd_1y_high": {
+     "median": -23.775,
+     "n": 4,
+     "n_total": 4
+    },
+    "n_total": 4,
+    "rule": "group_median",
+    "sharpe_1y": {
+     "median": 1.405,
+     "n": 4,
+     "n_total": 4
+    },
+    "vol_21d": {
+     "median": 19.825000000000003,
+     "n": 4,
+     "n_total": 4
+    }
+   },
+   {
+    "class_key": "FI",
+    "class_label": "FIXED INCOME & CREDIT",
+    "dd_1y_high": {
+     "median": -6.454999999999998,
+     "n": 4,
+     "n_total": 4
+    },
+    "n_total": 4,
+    "rule": "group_median",
+    "sharpe_1y": {
+     "median": 0.255,
+     "n": 4,
+     "n_total": 4
+    },
+    "vol_21d": {
+     "median": 16.27499999999999,
+     "n": 4,
+     "n_total": 4
+    }
+   },
+   {
+    "class_key": "RATES",
+    "class_label": "SOVEREIGN RATES",
+    "dd_1y_high": {
+     "median": -17.549999999999997,
+     "n": 3,
+     "n_total": 3
+    },
+    "n_total": 3,
+    "rule": "group_median",
+    "sharpe_1y": {
+     "median": null,
+     "n": 0,
+     "n_total": 3
+    },
+    "vol_21d": {
+     "median": 34.5,
+     "n": 3,
+     "n_total": 3
+    }
+   },
+   {
+    "class_key": "FX",
+    "class_label": "FX",
+    "dd_1y_high": {
+     "median": -13.645,
+     "n": 4,
+     "n_total": 4
+    },
+    "n_total": 4,
+    "rule": "group_median",
+    "sharpe_1y": {
+     "median": -0.15500000000000003,
+     "n": 4,
+     "n_total": 4
+    },
+    "vol_21d": {
+     "median": 20.074999999999996,
+     "n": 4,
+     "n_total": 4
+    }
+   },
+   {
+    "class_key": "VOL",
+    "class_label": "VOLATILITY",
+    "dd_1y_high": {
+     "median": -9.739999999999995,
+     "n": 3,
+     "n_total": 3
+    },
+    "n_total": 3,
+    "rule": "group_median",
+    "sharpe_1y": {
+     "median": 1.14,
+     "n": 3,
+     "n_total": 3
+    },
+    "vol_21d": {
+     "median": 21.974999999999987,
+     "n": 2,
+     "n_total": 3
+    }
+   },
+   {
+    "class_key": "CRYPTO",
+    "class_label": "CRYPTO",
+    "dd_1y_high": {
+     "median": -16.08,
+     "n": 1,
+     "n_total": 1
+    },
+    "n_total": 1,
+    "rule": "group_median",
+    "sharpe_1y": {
+     "median": 1.88,
+     "n": 1,
+     "n_total": 1
+    },
+    "vol_21d": {
+     "median": 20.19999999999999,
+     "n": 1,
+     "n_total": 1
+    }
+   }
+  ],
+  "rf": {
+   "rule": "rf",
+   "source": "^IRX",
+   "text": "rf 3.50% = trailing 252-session mean of the 13-week bill",
+   "value_pct": 3.5
+  },
+  "rows": [
+   {
+    "class_key": "EQ_US",
+    "dd_1y_high": -3.17,
+    "name": "S&P Aerospace & Defence <test>",
+    "rag": "AMBER",
+    "sharpe_1y": -0.63,
+    "shown_na": [],
+    "ticker": "T01",
+    "vol_1m_ago": 10.4975,
+    "vol_21d": 12.350000000000001,
+    "vol_change_pp": 1.852500000000001,
+    "vol_direction": "rising",
+    "vol_ratio": 1.1764705882352942
+   },
+   {
+    "class_key": "EQ_US",
+    "dd_1y_high": -6.34,
+    "name": "Synthetic Equities 2",
+    "rag": "RED",
+    "sharpe_1y": -0.26,
+    "shown_na": [],
+    "ticker": "T02",
+    "vol_1m_ago": 19.700000000000003,
+    "vol_21d": 19.700000000000003,
+    "vol_change_pp": 0.0,
+    "vol_direction": "stable",
+    "vol_ratio": 1.0
+   },
+   {
+    "class_key": "EQ_US",
+    "dd_1y_high": -9.51,
+    "name": "Synthetic Equities 3",
+    "rag": "GREEN",
+    "sharpe_1y": 0.11,
+    "shown_na": [],
+    "ticker": "T03",
+    "vol_1m_ago": 30.934999999999995,
+    "vol_21d": 26.9,
+    "vol_change_pp": -4.034999999999997,
+    "vol_direction": "easing",
+    "vol_ratio": 0.8695652173913044
+   },
+   {
+    "class_key": "EQ_US",
+    "dd_1y_high": -0.04,
+    "name": "Synthetic Equities 4",
+    "rag": "AMBER",
+    "sharpe_1y": 0.48,
+    "shown_na": [],
+    "ticker": "T04",
+    "vol_1m_ago": 44.52499999999999,
+    "vol_21d": 34.25,
+    "vol_change_pp": -10.274999999999991,
+    "vol_direction": "easing",
+    "vol_ratio": 0.7692307692307694
+   },
+   {
+    "class_key": "EQ_US",
+    "dd_1y_high": -15.85,
+    "name": "Synthetic Equities 5",
+    "rag": "GREEN",
+    "sharpe_1y": 0.85,
+    "shown_na": [],
+    "ticker": "T05",
+    "vol_1m_ago": 29.119999999999997,
+    "vol_21d": 41.6,
+    "vol_change_pp": 12.480000000000004,
+    "vol_direction": "rising",
+    "vol_ratio": 1.4285714285714288
+   },
+   {
+    "class_key": "EQ_DM",
+    "dd_1y_high": -19.02,
+    "name": "Synthetic Equities 1",
+    "rag": "AMBER",
+    "sharpe_1y": 1.22,
+    "shown_na": [],
+    "ticker": "T06",
+    "vol_1m_ago": 7.479999999999998,
+    "vol_21d": 8.799999999999997,
+    "vol_change_pp": 0.05,
+    "vol_direction": "rising",
+    "vol_ratio": 1.1764705882352942
+   },
+   {
+    "class_key": "EQ_DM",
+    "dd_1y_high": -22.189999999999998,
+    "name": "Synthetic Equities 2",
+    "rag": "RED",
+    "sharpe_1y": 1.59,
+    "shown_na": [],
+    "ticker": "T07",
+    "vol_1m_ago": 16.150000000000002,
+    "vol_21d": 16.150000000000002,
+    "vol_change_pp": 0.0,
+    "vol_direction": "stable",
+    "vol_ratio": 1.0
+   },
+   {
+    "class_key": "EQ_DM",
+    "dd_1y_high": -25.36,
+    "name": "Synthetic Equities 3",
+    "rag": "GREEN",
+    "sharpe_1y": 1.96,
+    "shown_na": [],
+    "ticker": "T08",
+    "vol_1m_ago": 27.025,
+    "vol_21d": 23.5,
+    "vol_change_pp": -3.5249999999999986,
+    "vol_direction": "easing",
+    "vol_ratio": 0.8695652173913044
+   },
+   {
+    "class_key": "EQ_DM",
+    "dd_1y_high": -28.53,
+    "name": "Synthetic Equities 4",
+    "rag": "AMBER",
+    "sharpe_1y": -0.67,
+    "shown_na": [],
+    "ticker": "T09",
+    "vol_1m_ago": 39.91,
+    "vol_21d": 30.700000000000003,
+    "vol_change_pp": -9.209999999999994,
+    "vol_direction": "easing",
+    "vol_ratio": 0.7692307692307694
+   },
+   {
+    "class_key": "FI",
+    "dd_1y_high": -1.6999999999999993,
+    "name": "Synthetic Fixed 1",
+    "rag": "GREEN",
+    "sharpe_1y": -0.3,
+    "shown_na": [],
+    "ticker": "T10",
+    "vol_1m_ago": 26.634999999999998,
+    "vol_21d": 38.05,
+    "vol_change_pp": 11.415,
+    "vol_direction": "rising",
+    "vol_ratio": 1.4285714285714286
+   },
+   {
+    "class_key": "FI",
+    "dd_1y_high": -4.869999999999997,
+    "name": "Synthetic Fixed 2",
+    "rag": "AMBER",
+    "sharpe_1y": 0.07,
+    "shown_na": [],
+    "ticker": "T11",
+    "vol_1m_ago": 4.589999999999997,
+    "vol_21d": 5.399999999999997,
+    "vol_change_pp": 0.8099999999999996,
+    "vol_direction": "rising",
+    "vol_ratio": 1.1764705882352942
+   },
+   {
+    "class_key": "FI",
+    "dd_1y_high": -8.04,
+    "name": "Synthetic Fixed 3",
+    "rag": "RED",
+    "sharpe_1y": 0.44,
+    "shown_na": [],
+    "ticker": "T12",
+    "vol_1m_ago": 12.599999999999994,
+    "vol_21d": 12.599999999999994,
+    "vol_change_pp": 0.0,
+    "vol_direction": "stable",
+    "vol_ratio": 1.0
+   },
+   {
+    "class_key": "FI",
+    "dd_1y_high": -11.21,
+    "name": "Synthetic Fixed 4",
+    "rag": "GREEN",
+    "sharpe_1y": 0.81,
+    "shown_na": [],
+    "ticker": "T13",
+    "vol_1m_ago": 22.94249999999999,
+    "vol_21d": 19.949999999999992,
+    "vol_change_pp": -2.992499999999996,
+    "vol_direction": "easing",
+    "vol_ratio": 0.8695652173913044
+   },
+   {
+    "class_key": "RATES",
+    "dd_1y_high": -14.379999999999995,
+    "name": "2Y Test Yield",
+    "rag": "AMBER",
+    "sharpe_1y": null,
+    "shown_na": [
+     "sharpe_1y"
+    ],
+    "ticker": "T14",
+    "vol_1m_ago": 35.49,
+    "vol_21d": 27.300000000000004,
+    "vol_change_pp": -8.189999999999998,
+    "vol_direction": "easing",
+    "vol_ratio": 0.7692307692307693
+   },
+   {
+    "class_key": "RATES",
+    "dd_1y_high": -17.549999999999997,
+    "name": "10Y Test Yield",
+    "rag": "GREEN",
+    "sharpe_1y": null,
+    "shown_na": [
+     "sharpe_1y"
+    ],
+    "ticker": "T15",
+    "vol_1m_ago": 24.15,
+    "vol_21d": 34.5,
+    "vol_change_pp": 10.350000000000001,
+    "vol_direction": "rising",
+    "vol_ratio": 1.4285714285714286
+   },
+   {
+    "class_key": "RATES",
+    "dd_1y_high": -20.72,
+    "name": "30Y Test Yield",
+    "rag": "AMBER",
+    "sharpe_1y": null,
+    "shown_na": [
+     "sharpe_1y"
+    ],
+    "ticker": "T16",
+    "vol_1m_ago": 35.57249999999999,
+    "vol_21d": 41.849999999999994,
+    "vol_change_pp": 6.277500000000003,
+    "vol_direction": "rising",
+    "vol_ratio": 1.1764705882352942
+   },
+   {
+    "class_key": "FX",
+    "dd_1y_high": -23.89,
+    "name": "AAA/USD (USD per AAA)",
+    "rag": "RED",
+    "sharpe_1y": -0.71,
+    "shown_na": [],
+    "ticker": "T17",
+    "vol_1m_ago": 9.199999999999994,
+    "vol_21d": 9.199999999999994,
+    "vol_change_pp": 0.0,
+    "vol_direction": "stable",
+    "vol_ratio": 1.0
+   },
+   {
+    "class_key": "FX",
+    "dd_1y_high": -27.060000000000002,
+    "name": "USD/BBB (BBB per USD)",
+    "rag": "GREEN",
+    "sharpe_1y": -0.34,
+    "shown_na": [],
+    "ticker": "T18",
+    "vol_1m_ago": 18.860000000000007,
+    "vol_21d": 16.400000000000006,
+    "vol_change_pp": -2.460000000000001,
+    "vol_direction": "easing",
+    "vol_ratio": 0.8695652173913043
+   },
+   {
+    "class_key": "FX",
+    "dd_1y_high": -0.22999999999999687,
+    "name": "Test Dollar Index (higher = USD stronger)",
+    "rag": "AMBER",
+    "sharpe_1y": 0.03,
+    "shown_na": [],
+    "ticker": "T19",
+    "vol_1m_ago": 30.874999999999982,
+    "vol_21d": 23.74999999999999,
+    "vol_change_pp": -7.124999999999993,
+    "vol_direction": "easing",
+    "vol_ratio": 0.7692307692307693
+   },
+   {
+    "class_key": "FX",
+    "dd_1y_high": -3.3999999999999986,
+    "name": "USD/CCC (CCC per USD)",
+    "rag": "GREEN",
+    "sharpe_1y": 0.4,
+    "shown_na": [],
+    "ticker": "T20",
+    "vol_1m_ago": 21.77,
+    "vol_21d": 31.1,
+    "vol_change_pp": 9.330000000000002,
+    "vol_direction": "rising",
+    "vol_ratio": 1.4285714285714286
+   },
+   {
+    "class_key": "VOL",
+    "dd_1y_high": -6.569999999999993,
+    "name": "Synthetic Volatility 1",
+    "rag": "AMBER",
+    "sharpe_1y": 0.77,
+    "shown_na": [],
+    "ticker": "T21",
+    "vol_1m_ago": 32.554999999999986,
+    "vol_21d": 38.29999999999998,
+    "vol_change_pp": 5.744999999999997,
+    "vol_direction": "rising",
+    "vol_ratio": 1.1764705882352942
+   },
+   {
+    "class_key": "VOL",
+    "dd_1y_high": -9.739999999999995,
+    "name": "Synthetic Volatility 2",
+    "rag": "RED",
+    "sharpe_1y": 1.14,
+    "shown_na": [],
+    "ticker": "T22",
+    "vol_1m_ago": 5.649999999999994,
+    "vol_21d": 5.649999999999994,
+    "vol_change_pp": 0.0,
+    "vol_direction": "stable",
+    "vol_ratio": 1.0
+   },
+   {
+    "class_key": "VOL",
+    "dd_1y_high": -12.909999999999997,
+    "name": "Test Vol Index",
+    "rag": "GREEN",
+    "sharpe_1y": 1.51,
+    "shown_na": [
+     "vol_21d",
+     "vol_1m_ago",
+     "vol_change_pp",
+     "vol_ratio",
+     "vol_direction"
+    ],
+    "ticker": "T23",
+    "vol_1m_ago": null,
+    "vol_21d": null,
+    "vol_change_pp": null,
+    "vol_direction": "n/a",
+    "vol_ratio": null
+   },
+   {
+    "class_key": "CRYPTO",
+    "dd_1y_high": -16.08,
+    "name": "Synthetic Crypto 1",
+    "rag": "AMBER",
+    "sharpe_1y": 1.88,
+    "shown_na": [],
+    "ticker": "T24",
+    "vol_1m_ago": 26.25999999999998,
+    "vol_21d": 20.19999999999999,
+    "vol_change_pp": -6.059999999999992,
+    "vol_direction": "easing",
+    "vol_ratio": 0.7692307692307694
+   }
+  ],
+  "stress": {
+   "cut_text": "Top 5 of 12 ranked; ranks 1 to 10 span 87.5 to 98.7",
+   "excluded": [
+    "T23"
+   ],
+   "hist_start": "2019-11-24",
+   "n_ranked": 12,
+   "rows": [
+    {
+     "class_key": "EQ_US",
+     "class_label": "Equities — Us Broad",
+     "cur_dd_pct": -27.9,
+     "cur_vol_pct": 38.6,
+     "dd_pct": 98.0,
+     "driver": "DD",
+     "hist_start": "2019-11-25",
+     "name": "S&P Aerospace & Defence <test>",
+     "rank": 1,
+     "stress_pct": 98.7,
+     "ticker": "T01",
+     "vol_pct": 79.0
+    },
+    {
+     "class_key": "EQ_US",
+     "class_label": "Equities — Us Broad",
+     "cur_dd_pct": -25.7,
+     "cur_vol_pct": 37.3,
+     "dd_pct": 97.0,
+     "driver": "DD",
+     "hist_start": "2019-11-25",
+     "name": "Synthetic Equities 2",
+     "rank": 2,
+     "stress_pct": 97.45,
+     "ticker": "T02",
+     "vol_pct": 78.0
+    },
+    {
+     "class_key": "EQ_US",
+     "class_label": "Equities — Us Broad",
+     "cur_dd_pct": -23.6,
+     "cur_vol_pct": 36.0,
+     "dd_pct": 96.0,
+     "driver": "VOL",
+     "hist_start": "2019-11-25",
+     "name": "Synthetic Equities 3",
+     "rank": 3,
+     "stress_pct": 96.2,
+     "ticker": "T03",
+     "vol_pct": 77.0
+    },
+    {
+     "class_key": "EQ_US",
+     "class_label": "Equities — Us Broad",
+     "cur_dd_pct": -21.4,
+     "cur_vol_pct": 34.6,
+     "dd_pct": 95.0,
+     "driver": "DD",
+     "hist_start": "2019-11-25",
+     "name": "Synthetic Equities 4",
+     "rank": 4,
+     "stress_pct": 94.95,
+     "ticker": "T04",
+     "vol_pct": 76.0
+    },
+    {
+     "class_key": "EQ_US",
+     "class_label": "Equities — Us Broad",
+     "cur_dd_pct": -19.2,
+     "cur_vol_pct": 33.2,
+     "dd_pct": 94.0,
+     "driver": "DD",
+     "hist_start": "2019-11-25",
+     "name": "Synthetic Equities 5",
+     "rank": 5,
+     "stress_pct": 93.7,
+     "ticker": "T05",
+     "vol_pct": 75.0
+    },
+    {
+     "class_key": "EQ_DM",
+     "class_label": "Equities — Developed Markets",
+     "cur_dd_pct": -17.1,
+     "cur_vol_pct": 31.9,
+     "dd_pct": 93.0,
+     "driver": "VOL",
+     "hist_start": "2019-11-25",
+     "name": "Synthetic Equities 1",
+     "rank": 6,
+     "stress_pct": 92.45,
+     "ticker": "T06",
+     "vol_pct": 74.0
+    },
+    {
+     "class_key": "EQ_DM",
+     "class_label": "Equities — Developed Markets",
+     "cur_dd_pct": -15.0,
+     "cur_vol_pct": 30.5,
+     "dd_pct": 92.0,
+     "driver": "DD",
+     "hist_start": "2019-11-25",
+     "name": "Synthetic Equities 2",
+     "rank": 7,
+     "stress_pct": 91.2,
+     "ticker": "T07",
+     "vol_pct": 73.0
+    },
+    {
+     "class_key": "EQ_DM",
+     "class_label": "Equities — Developed Markets",
+     "cur_dd_pct": -12.8,
+     "cur_vol_pct": 29.2,
+     "dd_pct": 91.0,
+     "driver": "DD",
+     "hist_start": "2019-11-25",
+     "name": "Synthetic Equities 3",
+     "rank": 8,
+     "stress_pct": 89.95,
+     "ticker": "T08",
+     "vol_pct": 72.0
+    },
+    {
+     "class_key": "EQ_DM",
+     "class_label": "Equities — Developed Markets",
+     "cur_dd_pct": -10.7,
+     "cur_vol_pct": 27.9,
+     "dd_pct": 90.0,
+     "driver": "VOL",
+     "hist_start": "2019-11-25",
+     "name": "Synthetic Equities 4",
+     "rank": 9,
+     "stress_pct": 88.7,
+     "ticker": "T09",
+     "vol_pct": 71.0
+    },
+    {
+     "class_key": "FI",
+     "class_label": "Fixed Income & Credit",
+     "cur_dd_pct": -8.5,
+     "cur_vol_pct": 26.5,
+     "dd_pct": 89.0,
+     "driver": "DD",
+     "hist_start": "2019-11-25",
+     "name": "Synthetic Fixed 1",
+     "rank": 10,
+     "stress_pct": 87.45,
+     "ticker": "T10",
+     "vol_pct": 70.0
+    },
+    {
+     "class_key": "FI",
+     "class_label": "Fixed Income & Credit",
+     "cur_dd_pct": -6.4,
+     "cur_vol_pct": 25.1,
+     "dd_pct": 88.0,
+     "driver": "DD",
+     "hist_start": "2019-11-25",
+     "name": "Synthetic Fixed 2",
+     "rank": 11,
+     "stress_pct": 86.2,
+     "ticker": "T11",
+     "vol_pct": 69.0
+    },
+    {
+     "class_key": "FI",
+     "class_label": "Fixed Income & Credit",
+     "cur_dd_pct": -4.2,
+     "cur_vol_pct": 23.8,
+     "dd_pct": 87.0,
+     "driver": "VOL",
+     "hist_start": "2019-11-25",
+     "name": "Synthetic Fixed 3",
+     "rank": 12,
+     "stress_pct": 84.95,
+     "ticker": "T12",
+     "vol_pct": 68.0
+    }
+   ],
+   "rule": "stress_rank",
+   "shown_top_n": 5
+  },
+  "vol_direction_counts": {
+   "easing": 1,
+   "n_a": 1,
+   "n_a_tickers": [],
+   "rising": 1,
+   "rule": "vol_direction",
+   "stable": 1
+  }
  }
 }

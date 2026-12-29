@@ -48,6 +48,8 @@ MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", 
 
 INK, MUTED, RULE, TINT, TINT2 = "var(--ink)", "var(--muted)", "var(--rule)", "var(--tint)", "var(--tint2)"
 PAPER, ACCENT, WARN = "var(--paper)", "var(--accent)", "var(--warn)"
+# highlight colours a chart may take instead of the accent (semantic tokens, tokens.css)
+TONES = {"accent": (ACCENT, "t-accent"), "bad": ("var(--bad)", "t-bad")}
 
 
 # --------------------------------------------------------------------------------------------
@@ -433,15 +435,19 @@ def dumbbell_log(rows, aria_label, dp=1, *, highlight=()):
     return _svg(height, aria_label, desc + " (log scale)", body)
 
 
-def share_bars(rows, aria_label, dp=0, *, highlight=()):
+def share_bars(rows, aria_label, dp=0, *, highlight=(), tone="accent"):
     """Horizontal bars on a fixed 0..100 scale with a "75% (4)"-style label (count in brackets).
 
     rows: [(label, count_in_class, share_pct), ...]. highlight: labels whose bar and value label
-    take the accent.
+    take the highlight colour: the accent, or tone="bad" (var(--bad)) when the share counts
+    RED / AMBER signals; the chart then has no accent at all.
     """
     rows = list(rows or [])
     if not rows:
         return _empty(aria_label)
+    if tone not in TONES:
+        raise ValueError(f"tone must be one of {sorted(TONES)}")
+    hl_fill, hl_cls = TONES[tone]
     hl = _hl_set(highlight)
     labels = [str(r[0]) for r in rows]
     counts = [_num(r[1]) for r in rows]
@@ -475,8 +481,8 @@ def share_bars(rows, aria_label, dp=0, *, highlight=()):
         if s is None:
             body.append(_text(x0 + GAP, cy + 4, NA, cls="t-mono t-muted", fill=MUTED, role="value"))
             continue
-        body.append(_rect(x0, cy - BAR_H / 2, sx(s) - x0, BAR_H, ACCENT if is_hl else MUTED))
-        cls, fill = ("t-mono t-accent", ACCENT) if is_hl else ("t-mono", INK)
+        body.append(_rect(x0, cy - BAR_H / 2, sx(s) - x0, BAR_H, hl_fill if is_hl else MUTED))
+        cls, fill = (f"t-mono {hl_cls}", hl_fill) if is_hl else ("t-mono", INK)
         body.append(_text(sx(s) + GAP, cy + 4, texts[i], cls=cls, fill=fill, role="value"))
     desc = "; ".join(f"{lab}: {t}" for lab, t in zip(labels, texts)) + " (scale 0 to 100%)"
     return _svg(plot_bot + AXIS_H, aria_label, desc, body)
@@ -731,11 +737,21 @@ def heatmap(labels, matrix, aria_label, groups=None, vmin=-1.0, vmax=1.0, dp=2):
             if j == n or groups[j] != groups[start]:
                 runs.append((start, j, groups[start]))
                 start = j
-        for a, b, name in runs:
+        # a name wider than its run (a one-column group) may use the free half of each
+        # neighbour's run, the same on both sides because the name is centred; only beyond that
+        # is it cut
+        widths = [(b - a) * cell for a, b, _ in runs]
+        free = [max(w - 4 - _tw(name, FS_SMALL), 0.0) / 2 for w, (_, _, name) in zip(widths, runs)]
+        for k, (a, b, name) in enumerate(runs):
             xa, xb = x0 + a * cell, x0 + b * cell
-            body.append(_text((xa + xb) / 2, 6 + 12, _fit(name, max(xb - xa - 4, 8), FS_SMALL),
+            room = widths[k] - 4
+            if _tw(name, FS_SMALL) > room:
+                left = free[k - 1] if k > 0 else xa - x0
+                right = free[k + 1] if k + 1 < len(runs) else W - PAD - xb
+                room += 2 * min(left, right)
+            body.append(_text((xa + xb) / 2, 6 + 12, _fit(name, max(room, 8), FS_SMALL),
                               size=FS_SMALL, cls="t-muted", fill=MUTED, anchor="middle",
-                              extra='font-weight="600"'))
+                              extra='font-weight="600" data-role="group-label"'))
     for j in range(n):
         cx = x0 + j * cell + cell / 2
         if rotate:

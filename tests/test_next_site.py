@@ -1,8 +1,9 @@
-"""Task #12a: tools/build_site.py (new site under docs/next/, decision D30).
+"""Tasks #12a / #12b: tools/build_site.py (new site under docs/next/, decision D30).
 
 Runs on tests/fixtures/site_min.json (synthetic numbers, same keys as docs/data/site.json), so it
 needs no live file. When docs/data/site.json and docs/index.html exist, the live build is also
-compared with the legacy page (Performance table cells and the key-number strip).
+compared with the legacy page (Performance table cells, the key-number strip, and on Risk the
+fragility table, the regime label and the stress contributors).
 
 Run: python -m unittest tests.test_next_site -v
 """
@@ -43,6 +44,7 @@ BROWSERS = [os.environ.get("BROWSER_BIN", ""),
             "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]
 BROWSER = next((b for b in BROWSERS if b and os.path.isfile(b)), None)
 MINUS = "\u2212"
+SHAPES = {"RED": "\u25a0", "AMBER": "\u25b2", "GREEN": "\u25cf"}
 JUDGEMENT = ["strong", "weak", "weakness", "concerning", "worrying", "healthy", "bullish", "bearish",
              "elevated risk of", "alarming", "robust", "solid", "poor", "dangerous", "risky", "attractive",
              "cheap", "expensive", "overbought", "oversold", "worse", "better", "good", "bad", "surge",
@@ -144,10 +146,13 @@ def no_dashboard_outside_data(test, out, site):
 
 
 def strip_items(doc):
+    """{key: (value text, sub text)}; tags inside the value (signal pills) are dropped."""
     out = {}
-    for key, k, v, s in re.findall(r'<li data-key="(\w+)"><span class="k">(.*?)</span><span class="v">(.*?)</span>'
-                                   r'(?:<span class="s">(.*?)</span>)?', doc):
-        out[key] = (html.unescape(v), html.unescape(s))
+    for key, body in re.findall(r'<li data-key="(\w+)"><span class="k">.*?</span>(.*?)</li>', doc):
+        sub = re.search(r'<span class="s">(.*?)</span>', body)
+        v = body[:sub.start()] if sub else body
+        v = re.sub(r"\s+", " ", html.unescape(re.sub(r"<a .*?</a>|<[^>]+>", " ", v))).strip()
+        out[key] = (v, html.unescape(sub.group(1)) if sub else "")
     return out
 
 
@@ -155,8 +160,8 @@ def perf_cells(doc):
     """{ticker: {col: text}} from the built Performance table."""
     out = {}
     for tk, body in re.findall(r'<tr data-ticker="([^"]+)">(.*?)</tr>', doc, re.S):
-        cells = {c: html.unescape(t) for c, t in re.findall(r'<td class="n" data-col="(\w+)" data-v="[^"]*">(.*?)</td>', body)}
-        sig = re.search(r'<td class="sig" data-col="signal"[^>]*><span aria-hidden="true">(.)</span> (\w+)</td>', body)
+        cells = {c: html.unescape(t) for c, t in re.findall(r'<td class="n[^"]*" data-col="(\w+)" data-v="[^"]*">(.*?)</td>', body)}
+        sig = re.search(r'<td class="sig" data-col="signal"[^>]*><span class="pill tone-\w+"><span aria-hidden="true">(.)</span> (\w+)</span></td>', body)
         cells["signal"] = (sig.group(1), sig.group(2)) if sig else None
         out[html.unescape(tk)] = cells
     return out
@@ -251,7 +256,8 @@ class FixtureBuild(unittest.TestCase):
         src = open(os.path.join(ROOT, "tools", "build_site.py"), encoding="utf-8").read()
         code = re.sub(r'"""(.*?)"""', "", src, flags=re.S)
         self.assertIsNone(re.search(r"\bround\(|\.format\(|\bformat\(|\{[^{}]*:[+ ]?[,0-9]*\.?\d*[dfe%]\}|%\.\d+f", code))
-        for name in ("base.html", "overview.html", "performance.html", "stub.html"):
+        for name in ("base.html", "overview.html", "performance.html", "stub.html", "risk.html",
+                     "opportunities.html", "_macros.html"):
             t = open(os.path.join(ROOT, "site_src", "templates", name), encoding="utf-8").read()
             self.assertIsNone(re.search(r"\|\s*(round|format)|\bformat\(|%\.\d", t), name)
 
@@ -269,7 +275,8 @@ class FixtureBuild(unittest.TestCase):
             (st["fragility"][1].split(",")[0], ov["fragility"]["band"]),
             (st["fear_greed"][0], fmt_num(ov["fear_greed"]["score"], 0)),
             (st["fear_greed"][1].split(",")[0], ov["fear_greed"]["label"]),
-            (st["rag"][0], " / ".join(fmt_num(ov["rag_counts"][k], 0) for k in ("red", "amber", "green"))),
+            (st["rag"][0], " ".join(f"{SHAPES[k.upper()]} {k.upper()} {fmt_num(ov['rag_counts'][k], 0)}"
+                                    for k in ("red", "amber", "green"))),
             (st["rag"][1], f"of {fmt_num(ov['rag_counts']['total'], 0)} instruments"),
         ]
         for got, exp in checks:
@@ -328,7 +335,8 @@ class FixtureBuild(unittest.TestCase):
         self.assertIn(MINUS, exp[1])
 
     def test_no_judgement_words(self):
-        for p in ("index.html", "performance/index.html", "risk/index.html", "trust/index.html"):
+        for p in ("index.html", "performance/index.html", "risk/index.html", "opportunities/index.html",
+                  "trust/index.html"):
             text = visible_text(page(self.out, p)).lower()
             for w in JUDGEMENT:
                 self.assertIsNone(re.search(rf"\b{re.escape(w)}\b", text), (p, w))
@@ -368,11 +376,13 @@ class FixtureBuild(unittest.TestCase):
         self.assertNotIn("SITE_SCHEMA", self.ov)
 
     def test_stubs_and_layout(self):
-        for p in ("risk", "opportunities", "ai-pulse", "trust"):
+        for p in ("ai-pulse", "trust"):
             doc = page(self.out, f"{p}/index.html")
             self.assertIn("Not built yet", doc)
             self.assertNotIn("<figure", doc)
-        for p in ("index.html", "performance/index.html"):
+        for p in ("risk", "opportunities"):
+            self.assertNotIn("Not built yet", page(self.out, f"{p}/index.html"))
+        for p in ("index.html", "performance/index.html", "risk/index.html", "opportunities/index.html"):
             doc = page(self.out, p)
             self.assertIn('<a class="skip" href="#main">', doc)
             self.assertIn('<main id="main"', doc)
@@ -402,7 +412,7 @@ class FixtureBuild(unittest.TestCase):
         self.assertRegex(css, r"\.exhibit \.chart\s*\{\s*overflow-x:\s*auto;\s*\}")
         self.assertRegex(css, r"@media \(max-width: 699px\)\s*\{\s*\.exhibit \.chart svg\s*\{\s*min-width:\s*760px;")
         # smallest chart text drawn at 760 px for the 860-wide viewBox stays >= 8 px
-        for doc in (self.ov, self.pf):
+        for doc in (self.ov, self.pf, page(self.out, "risk/index.html")):
             sizes = [float(x) for x in re.findall(r'<text [^>]*font-size="([0-9.]+)"', doc)]
             self.assertTrue(sizes)
             self.assertGreaterEqual(min(sizes) * 760 / 860, 8.0)
@@ -537,6 +547,17 @@ class Contrast(unittest.TestCase):
             for fg in ("--ink", "--muted", "--accent"):
                 r = self.ratio(pal[fg], pal["--paper"])
                 self.assertGreaterEqual(r, 4.5, (name, fg, r))
+            # 12b semantic tokens: text on its soft background, on paper and on the table tints
+            for t in ("good", "caution", "bad"):
+                for bg in (f"--{t}-soft", "--paper", "--tint", "--tint2"):
+                    r = self.ratio(pal[f"--{t}"], pal[bg])
+                    self.assertGreaterEqual(r, 4.5, (name, t, bg, r))
+                self.assertNotEqual(pal[f"--{t}"].lower(), pal["--accent"].lower())
+            self.assertGreaterEqual(self.ratio(pal["--ink"], pal["--caution-soft"]), 4.5, name)   # WATCH pill
+        # system dark uses the same values as the forced dark theme
+        sysd = dict(re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6});",
+                               re.search(r':root:not\(\[data-theme="light"\]\)\s*\{(.*?)\}', css, re.S).group(1)))
+        self.assertEqual(sysd, dark)
         self.assertGreater(self.ratio("#000000", "#ffffff"), 20.9)
 
 
@@ -611,7 +632,7 @@ class LegacyParity(unittest.TestCase):
         checks += [(st["fear_greed"][0], m.group(1)), (st["fear_greed"][1].split(",")[0], m.group(2))]
         rag = [re.search(rf'<div class="rn"[^>]*>(\d+)</div><div class="rl">{k}</div>', lg).group(1)
                for k in ("RED", "AMBER", "GREEN", "TOTAL")]
-        checks += [(st["rag"][0], " / ".join(rag[:3])), (st["rag"][1], f"of {rag[3]} instruments")]
+        checks += [(re.findall(r"\d+", st["rag"][0]), rag[:3]), (st["rag"][1], f"of {rag[3]} instruments")]
         for got, exp in checks:
             self.assertEqual(got, exp)
         LegacyParity.n_strip = len(checks)
@@ -647,6 +668,509 @@ class LegacyParity(unittest.TestCase):
 
 
 
+# ---- 12b: Risk and Opportunities ---------------------------------------------------------------
+
+# The definition the RAG legend (build_site.RAG_LEGEND) restates. If the data run changes the rule,
+# this fails: update the legend numbers (10 / 30 / 300 / 15 / 7) with BK first, then this pin.
+RAG_DEF_PIN = {
+    "formula": "drawdown from the 1Y high (drawdown_1y) against the instrument's own history of that drawdown: "
+               "RED below its P10, AMBER below its P30, else GREEN",
+    "thresholds": [{"label": "RED", "rule": "drawdown_1y < own P10"},
+                   {"label": "AMBER", "rule": "drawdown_1y < own P30"},
+                   {"label": "GREEN", "rule": "otherwise"},
+                   {"label": "fallback", "rule": "history < 300 observations: RED < -15%, AMBER < -7%, else GREEN"},
+                   {"label": "AMBER (missing)",
+                    "rule": "missing drawdown -> AMBER, so the RED/AMBER/GREEN counts reconcile with the universe size"}],
+}
+LEGEND = ("Signal compares today's drawdown from the 1-year high with that instrument's own history of the same "
+          "measure. RED: deeper than its worst 10% of days. AMBER: deeper than its worst 30%. GREEN: otherwise. "
+          "Instruments with under 300 days of history use fixed cut-offs (RED below \u221215%, AMBER below \u22127%). "
+          "A relative flag, not a forecast; it ranks today against the instrument's own past and says nothing "
+          "about what happens next.")
+SIGN_CLASSES = {"EQ_US", "EQ_SECT", "EQ_DM", "EQ_IDX", "EQ_APAC", "EQ_EM", "DEFENCE", "FI", "FI_INTL", "CMD",
+                "CMD_EQ", "CRYPTO", "ALT"}
+NEUTRAL_CLASSES = {"RATES", "FX", "VOL"}
+
+
+def f(v, dp, signed=False, unit=""):
+    return "n/a" if v is None else fmt_num(v, dp, signed=signed) + unit
+
+
+def table(doc, table_id):
+    """[(tr attributes, row header text, {data-col: text}, [all cell texts])] for one table."""
+    a = doc.index(f'id="{table_id}"')
+    body = doc[a:doc.index("</table>", a)]
+    out = []
+    for attrs, tr in re.findall(r"<tr([^>]*)>(.*?)</tr>", body, re.S):
+        if "<th scope=\"col\"" in tr:
+            continue
+        th = re.search(r'<th scope="row"[^>]*>(.*?)</th>', tr, re.S)
+        cols = {c: html.unescape(re.sub(r"<[^>]+>", "", t)).strip()
+                for c, t in re.findall(r'<td [^>]*data-col="(\w+)"[^>]*>(.*?)</td>', tr, re.S)}
+        cols.update({c: html.unescape(t).strip() for c, t in re.findall(r'<span class="cl" data-col="(\w+)">(.*?)</span>', tr)})
+        cells = [html.unescape(re.sub(r"<[^>]+>", "", t)).strip() for t in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
+        out.append((attrs, html.unescape(re.sub(r"<span.*?</span>|<[^>]+>", "", th.group(1))).strip() if th else "",
+                    cols, cells))
+    return out
+
+
+def by_attr(rows, attr):
+    return {html.unescape(re.search(rf'{attr}="([^"]+)"', a).group(1)): (h, c, cells) for a, h, c, cells in rows
+            if re.search(rf'{attr}="([^"]+)"', a)}
+
+
+def risk_titles(site):
+    ch = {c["id"]: c for c in site["charts"]}
+    v = ch["volatility_by_class"]
+    rows = [r for r in v["rows"] if r["vol_21d_median"] is not None]
+    lo = min(rows, key=lambda r: (r["vol_21d_median"], rows.index(r)))
+    hi = max(rows, key=lambda r: (r["vol_21d_median"], -rows.index(r)))
+    tf = v["title_facts"]
+
+    def tc(label):       # title form: each word capitalised, US / FX and other 1-2 letter words kept
+        return " ".join(w if len(w) <= 2 or not w.isalpha() else w.capitalize() for w in label.split(" "))
+    t_vol = (f"Across {tf['n_classes']} classes the median 21-session volatility runs from "
+             f"{fmt_num(lo['vol_21d_median'], 1)}% ({tc(lo['label'])}) to {fmt_num(hi['vol_21d_median'], 1)}% "
+             f"({tc(hi['label'])}); {tf['n_shown']} of {tf['n_total']} instruments have a value")
+    c = ch["correlation_change"]["title_facts"]
+    i, d = c["largest_increase"], c["largest_decrease"]
+    t21 = (f"Over {c['lag_sessions']} sessions {c['n_flagged']} of {c['n_compared']} pair correlations are flagged "
+           f"by the noise rule; largest increase {fmt_num(i['delta'], 2, signed=True)} ({' and '.join(i['labels'])}), "
+           f"largest decrease {fmt_num(d['delta'], 2, signed=True)} ({' and '.join(d['labels'])})")
+    co = site["correlation"]
+    t63 = (f"Average pairwise correlation is {fmt_num(co['summary']['now']['avg_pairwise_signed'], 2)} on "
+           f"{co['as_of']['now']} and {fmt_num(co['summary']['minus_63']['avg_pairwise_signed'], 2)} on "
+           f"{co['as_of']['minus_63']}, over {co['summary']['now']['n_pairs']} pairs")
+    return [t_vol, t21, t63]
+
+
+class RiskOppChecks:
+    """Mixed into the fixture and live classes: every number on Risk and Opportunities equals
+    site.json through fmt_num (expected values written here, not taken from build_site)."""
+
+    def check_numbers(self, site, risk, opp):
+        n = 0
+        names = {"page_label": {"Calm": "Moderate"}}
+        # volatility, drawdown, Sharpe
+        vt = by_attr(table(risk, "vol-table"), "data-ticker")
+        self.assertEqual(len(vt), len(site["risk"]["rows"]))
+        for r in site["risk"]["rows"]:
+            _, c, _ = vt[r["ticker"]]
+            na = set(r["shown_na"])
+            g = lambda k: None if k in na else r[k]  # noqa: E731
+            exp = {"vol_21d": f(g("vol_21d"), 1, unit="%"), "vol_1m_ago": f(g("vol_1m_ago"), 1, unit="%"),
+                   "vol_change_pp": f(g("vol_change_pp"), 1, True, " pp"), "dd_1y_high": f(g("dd_1y_high"), 1, unit="%"),
+                   "sharpe_1y": f(g("sharpe_1y"), 2),
+                   "vol_direction": "n/a" if "vol_direction" in na else r["vol_direction"],
+                   "signal": f"{SHAPES[r['rag']]} {r['rag']}"}
+            for k, v in exp.items():
+                self.assertEqual(c[k], v, (r["ticker"], k))
+                n += 1
+        # fragility
+        ft = by_attr(table(risk, "frag-table"), "data-ticker")
+        classes = {g["class_key"]: g["class_label"] for g in site["performance"]["groups"]}
+        shown = [r for r in site["fragility"]["rows"] if r["shown_in_table"]]
+        self.assertEqual(list(ft), [r["ticker"] for r in shown])
+        for r in shown:
+            _, c, _ = ft[r["ticker"]]
+            self.assertEqual(c["score"], f(r["score"], 1))
+            self.assertEqual(c["class"], classes.get(r["class_key"], r["class_key"]))
+            self.assertEqual(c["band"], f"{ {'CRITICAL': chr(0x25a0), 'ELEVATED': chr(0x25b2), 'WATCH': chr(0x25c6), 'LOW': chr(0x25cf)}[r['band']]} {r['band']}")
+            self.assertEqual(c["driver"], r["top_driver"])
+            n += 3
+            for k in ("dd", "vol", "cvar", "trend", "corr", "volz"):
+                self.assertEqual(c[k], f(r["pillars"][k], 1, True), (r["ticker"], k))
+                n += 1
+        # stress
+        st = site["risk"]["stress"]
+        top = [r for r in st["rows"] if r["rank"] <= st["shown_top_n"]]
+        tt = by_attr(table(risk, "stress-table"), "data-ticker")
+        self.assertEqual(list(tt), [r["ticker"] for r in top])
+        for r in top:
+            _, c, _ = tt[r["ticker"]]
+            for k, v in (("rank", f(r["rank"], 0)), ("cur_dd_pct", f(r["cur_dd_pct"], 1, unit="%")),
+                         ("cur_vol_pct", f(r["cur_vol_pct"], 1, unit="%")), ("stress_pct", f(r["stress_pct"], 1)),
+                         ("driver", r["driver"])):
+                self.assertEqual(c[k], v, (r["ticker"], k))
+                n += 1
+        self.assertIn(html.escape(st["cut_text"], quote=False), risk)
+        # correlation summary and top pairs
+        co = site["correlation"]
+        sm = by_attr(table(risk, "corr-summary"), "data-key")
+        for key, dp in (("avg_pairwise_signed", 2), ("avg_pairwise_abs", 2), ("avg_ex_vxx", 2), ("equity_block_avg", 2),
+                        ("pc1_share", 2), ("n_pairs", 0), ("n_negative_pairs", 0)):
+            for col in ("now", "minus_21", "minus_63"):
+                self.assertEqual(sm[key][1][col], f(co["summary"][col][key], dp), (key, col))
+                n += 1
+        for tid, src in (("corr-inc", "top_increases"), ("corr-dec", "top_decreases")):
+            pt = by_attr(table(risk, tid), "data-pair")
+            for p in co["pairs"][src]:
+                _, c, _ = pt["-".join(p["tickers"])]
+                fl = "n/a" if p["flagged"] is None else ("flagged" if p["flagged"] else "not flagged")
+                for k, v in (("r_now", f(p["r_now"], 2)), ("r_21", f(p["r_21"], 2)), ("delta", f(p["delta"], 2, True)),
+                             ("n_min", f(p["n_min"], 0)), ("flag", fl)):
+                    self.assertEqual(c[k], v, (tid, p["tickers"], k))
+                    n += 1
+        mt = table(risk, "corr-matrix-table")
+        for i, (_, _, _, cells) in enumerate(mt):
+            for j, v in enumerate(co["matrix_now"][i]):
+                self.assertEqual(cells[j], "" if i == j else f(v, 2))
+                n += 1
+        # fear and greed
+        fg = site["overview"]["fear_greed"]
+        gt = by_attr(table(risk, "fg-table"), "data-key")
+        for c in fg["components"]:
+            self.assertEqual(gt[c["id"]][1]["score"], f(c["score"], 1))
+            n += 1
+        # opportunities
+        ranked = [r for r in site["opportunities"]["rows"] if r["rankable"]]
+        ot = by_attr(table(opp, "opp-table"), "data-ticker")
+        self.assertEqual(list(ot), [r["ticker"] for r in ranked])
+        for k, r in enumerate(ranked, 1):
+            _, c, _ = ot[r["ticker"]]
+            self.assertEqual(c["rank"], str(k))
+            self.assertEqual(c["score"], f(r["score"], 1))
+            self.assertEqual(c["bucket"], r["bucket"])
+            n += 3
+            for fk in ("frag_inv", "mom", "regime_fit", "signal", "vol_trend"):
+                self.assertEqual(c[fk], f(r["factors"][fk], 1), (r["ticker"], fk))
+                n += 1
+        sc = site["opportunities"]["screens"]
+        for x in sc["increase"]:
+            c = by_attr(table(opp, "screen-increase"), "data-ticker")[x["ticker"]][1]
+            self.assertEqual((c["opp_score"], c["fragility"], c["regime_fit"]),
+                             (f(x["opp_score"], 1), f(x["fragility"], 1), f(x["regime_fit"], 0)))
+            n += 3
+        for x in sc["reduce"]:
+            c = by_attr(table(opp, "screen-reduce"), "data-ticker")[x["ticker"]][1]
+            self.assertEqual((c["fragility"], c["regime_fit"]), (f(x["fragility"], 1), f(x["regime_fit"], 0)))
+            n += 2
+        fr = {r["ticker"]: r for r in site["fragility"]["rows"]}
+        if sc["top_risks"]:
+            tr = by_attr(table(opp, "screen-top_risks"), "data-ticker")
+            self.assertEqual(list(tr), sc["top_risks"])
+            for t in sc["top_risks"]:
+                self.assertEqual(tr[t][1]["fragility"], f(fr[t]["score"], 0))
+                n += 1
+        return n
+
+
+class RiskFixture(unittest.TestCase, RiskOppChecks):
+    @classmethod
+    def setUpClass(cls):
+        cls.site = load(FIXTURE)
+        cls.out = build_into(cls.site)
+        cls.risk = page(cls.out, "risk/index.html")
+        cls.opp = page(cls.out, "opportunities/index.html")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(os.path.dirname(cls.out), ignore_errors=True)
+
+    def test_numbers_equal_site_json(self):
+        n = self.check_numbers(self.site, self.risk, self.opp)
+        self.assertGreaterEqual(n, 120)
+        RiskFixture.n_numbers = n
+        # rounding edge cases of the fixture
+        vt = by_attr(table(self.risk, "vol-table"), "data-ticker")
+        self.assertEqual(vt["T04"][1]["dd_1y_high"], "0.0%")             # -0.04 shows unsigned zero
+        self.assertEqual(vt["T06"][1]["vol_change_pp"], "+0.1 pp")      # 0.05 half up
+        self.assertEqual(by_attr(table(self.risk, "frag-table"), "data-ticker")["T04"][1]["score"], "70.5")
+        rates = [r["ticker"] for r in self.site["risk"]["rows"] if r["class_key"] == "RATES"]
+        self.assertEqual(vt[rates[0]][1]["sharpe_1y"], "n/a")
+
+    def test_titles_numbers_only(self):
+        self.assertEqual(titles(self.risk), risk_titles(self.site))
+        self.assertEqual(titles(self.opp), [])
+        for t in titles(self.risk):
+            for w in JUDGEMENT:
+                self.assertIsNone(re.search(rf"\b{re.escape(w)}\b", t.lower()), (t, w))
+
+    def test_exhibits_and_tabs(self):
+        self.assertEqual(self.risk.count('<figure class="exhibit'), 2)
+        self.assertEqual(self.opp.count("<figure"), 0)
+        fig = self.risk[self.risk.index('<figure class="exhibit tabbed"'):]
+        fig = fig[:fig.index("</figure>")]
+        self.assertIn('<div class="tabs" role="tablist" aria-label="Window" hidden>', fig)   # no-JS: both panels shown
+        self.assertEqual(fig.count('class="tabpanel"'), 2)
+        self.assertNotIn('class="tabpanel" hidden', fig)
+        self.assertEqual(fig.count("<svg"), 2)
+        self.assertIn('aria-labelledby="ex-volatility_by_class"', self.risk)
+        js = open(os.path.join(ROOT, "site_src", "static", "site.js"), encoding="utf-8").read()
+        self.assertIn("selectTab", js)
+
+    def test_fragility_rows_and_note(self):
+        fr = self.site["fragility"]["rows"]
+        hidden = sum(1 for r in fr if not r["shown_in_table"])
+        self.assertGreater(hidden, 0)
+        rows = table(self.risk, "frag-table")
+        self.assertEqual(len(rows), len(fr) - hidden)
+        self.assertIn(f"{len(fr) - hidden} of {len(fr)} scored names shown; {hidden} not shown in the table.", self.risk)
+        heads = re.findall(r'data-sort-type="\w+">([^<]+)</button>', self.risk[self.risk.index('id="frag-table"'):][:3000])
+        pl = self.site["fragility"]["pillar_labels"]
+        self.assertEqual(heads, ["Name", "Score", "Band", "Top driver"]
+                         + [html.escape(pl[k]) for k in ("dd", "vol", "cvar", "trend", "corr", "volz")])
+        self.assertIn('<table class="perf frag" id="frag-table">', self.risk)
+        self.assertIn("tone-bad", self.risk)       # CRITICAL
+        self.assertIn("tone-watch", self.risk)     # WATCH
+
+    def test_regime_vocabulary(self):
+        vocab = [t["label"] for t in self.site["definitions"]["regime_labels"]["thresholds"]]
+        self.assertEqual(sorted(vocab), ["Crisis", "Moderate", "Stressed"])
+        panel = self.risk[self.risk.index('data-key="regime-panel"'):]
+        panel = panel[:panel.index("</ul>")]
+        labels = re.findall(r'data-key="model-\w+"><span class="lbl">[^<]*</span> (\w+)</li>', panel)
+        self.assertEqual(labels, ["Stressed", "Stressed", "Moderate"])    # GMM's internal 'Calm' shown as Moderate
+        self.assertNotIn("Calm", visible_text(self.risk))
+        self.assertIn('<span data-key="regime-label">Stressed</span>', panel)
+        self.assertIn("Regime used for the regime-fit factor: Moderate.", self.opp)
+        s = copy.deepcopy(self.site)
+        s["overview"]["regime"]["models"]["hmm"] = "Turbulent"
+        with self.assertRaises(bs.BuildError) as cm:
+            bs.render(s)
+        self.assertIn("'Turbulent' is not in definitions.regime_labels", str(cm.exception))
+
+    def test_signal_legend_and_definition_pin(self):
+        self.assertEqual(bs.RAG_LEGEND, LEGEND)
+        d = self.site["definitions"]["rag_signal"]
+        self.assertEqual({"formula": d["formula"], "thresholds": d["thresholds"]}, RAG_DEF_PIN)
+        for doc in (self.risk, page(self.out, "performance/index.html")):
+            m = re.search(r'<p class="legend" data-key="signal-legend">(.*?)</p>', doc)
+            self.assertEqual(html.unescape(m.group(1)), LEGEND)
+        self.assertNotIn("-15%", LEGEND)
+        self.assertIn("\u221215%", LEGEND)
+
+    def test_return_colouring_classes(self):
+        self.assertEqual(set(bs.SIGN_COLOUR_CLASSES), SIGN_CLASSES)
+        self.assertFalse(SIGN_CLASSES & NEUTRAL_CLASSES)
+        pf = page(self.out, "performance/index.html")
+        n_up = n_down = 0
+        for r in self.site["performance"]["rows"]:
+            tr = re.search(rf'<tr data-ticker="{r["ticker"]}">(.*?)</tr>', pf, re.S).group(1)
+            for col, cls, text in re.findall(r'<td class="n ?([^"]*)" data-col="(\w+)" data-v="[^"]*">(.*?)</td>', tr):
+                pass
+            for cls, col, text in re.findall(r'<td class="n( up| down)?" data-col="(\w+)" data-v="[^"]*">(.*?)</td>', tr):
+                text = html.unescape(text)
+                if r["class_key"] in SIGN_CLASSES and not r["level_change"]:
+                    exp = " up" if text.startswith("+") else (" down" if text.startswith(MINUS) else "")
+                else:
+                    exp = ""
+                self.assertEqual(cls, exp, (r["ticker"], col, text))
+                n_up += cls == " up"
+                n_down += cls == " down"
+        self.assertGreater(n_up, 0)
+        self.assertGreater(n_down, 0)
+
+    def test_pills_and_overview(self):
+        pf = page(self.out, "performance/index.html")
+        self.assertRegex(pf, r'<span class="pill tone-bad"><span aria-hidden="true">\u25a0</span> RED</span>')
+        st = strip_items(page(self.out, "index.html"))
+        rc = self.site["overview"]["rag_counts"]
+        self.assertEqual(st["rag"][0], f"\u25a0 RED {rc['red']} \u25b2 AMBER {rc['amber']} \u25cf GREEN {rc['green']}")
+        ov = page(self.out, "index.html")
+        ex = ov[ov.index('aria-labelledby="ex-rag_by_asset_class"'):]
+        ex = ex[:ex.index("</figure>")]
+        self.assertIn("var(--bad)", ex)
+        self.assertNotIn("var(--accent)", ex)
+        css = open(os.path.join(ROOT, "site_src", "static", "site.css"), encoding="utf-8").read()
+        pr = css[css.rindex("@media print"):]
+        self.assertNotIn(".pill { display: none", pr)
+        self.assertIn(".pill { border-color: currentColor; }", pr)
+
+    def test_correlation_tables_and_notes(self):
+        co = self.site["correlation"]
+        noise = self.site["definitions"][co["pairs"]["noise_rule"]]["formula"]
+        self.assertIn(f'<p class="notes" data-key="noise-rule">Noise flag: {html.escape(noise)}</p>', self.risk)
+        self.assertIn('<details class="ref" id="corr-matrix">', self.risk)            # closed by default
+        self.assertNotIn('id="corr-matrix" open', self.risk)
+        for d in ("2026-01-05", "2025-12-03", "2025-10-02"):
+            self.assertIn(d, self.risk)
+        for t in ("cap-corr-summary", "cap-corr-inc", "cap-corr-dec", "cap-frag", "cap-stress", "cap-vol", "cap-fg"):
+            self.assertIn(f'<caption id="{t}">', self.risk)
+        self.assertIn(html.escape(self.site["risk"]["rf"]["text"]), self.risk)
+        self.assertIn("Excluded: T23.", self.risk)
+
+    def test_how_this_is_calculated_verbatim(self):
+        for doc, n_blocks in ((self.risk, 6), (self.opp, 1)):
+            blocks = re.findall(r'<details class="how" id="how-[\w-]+">.*?</details>', doc, re.S)
+            self.assertEqual(len(blocks), n_blocks)
+            for b in blocks:
+                for name in re.findall(r"<h4>(.*?)</h4>", b):
+                    d = next(v for v in self.site["definitions"].values() if v["name"] == html.unescape(name))
+                    ub = html.unescape(b)
+                    self.assertIn(d["formula"], ub)
+                    for lim in d.get("limitations") or []:
+                        self.assertIn(lim, ub)
+                    if d.get("inputs"):
+                        self.assertIn(", ".join(d["inputs"]), ub)
+
+    def test_pair_tables_share_fixed_columns(self):
+        cg = []
+        for tid in ("corr-inc", "corr-dec"):
+            t = self.risk[self.risk.index(f'id="{tid}"') - 40:]
+            t = t[:t.index("</thead>")]
+            self.assertIn('class="perf small pairs"', t)
+            cg.append(re.search(r"<colgroup>.*?</colgroup>", t).group(0))
+        self.assertEqual(cg[0], cg[1])
+        self.assertEqual(cg[0].count("<col "), 6)
+        css = open(os.path.join(ROOT, "site_src", "static", "site.css"), encoding="utf-8").read()
+        self.assertRegex(css, r"table\.pairs\s*\{\s*table-layout:\s*fixed;")
+        widths = [float(w) for w in re.findall(r"\.pairs col\.c-[\w-]+\s*\{\s*width:\s*([\d.]+)%", css)]
+        self.assertEqual((len(widths), sum(widths)), (6, 100.0))
+
+    def test_fear_greed_bands_from_definition(self):
+        th = self.site["definitions"]["fear_greed"]["thresholds"]
+        exp = "; ".join(f"{t['label']}: {t['rule']}" for t in th)
+        self.assertIn(html.escape(exp), self.risk)
+
+    def test_opportunities_screens_scope_and_no_allocation(self):
+        self.assertIn(html.escape(bs.SCOPE_OPPORTUNITIES), self.opp)
+        self.assertIn('<p class="none" data-key="empty-contrarian">None under the rule today. Rule: '
+                      'F&amp;G &lt;= 25 and 3M return &lt; -10%.</p>', self.opp)
+        other = [r for r in self.site["opportunities"]["rows"] if not r["rankable"]]
+        oth = by_attr(table(self.opp, "opp-other"), "data-ticker")
+        self.assertEqual(list(oth), [r["ticker"] for r in other])
+        self.assertIn(html.escape(self.site["definitions"]["rankable"]["formula"]), self.opp)
+        al = self.site["opportunities"]["allocation"]
+        text = all_text(self.opp)
+        for bad in ("Risk Appetite", "RAS", "allocation", "Allocation", "weights_pct", "Picks", al["ras_label"],
+                    "ZZPICK", f"{al['ras_score']}"):
+            self.assertNotIn(bad, text, bad)
+        for bad in ("ras_score", "weights_pct", "picks"):
+            self.assertNotIn(bad, self.opp)
+        heads = re.findall(r'data-sort-type="\w+">([^<]+)</button>', self.opp[self.opp.index('id="opp-table"'):][:3000])
+        self.assertEqual(heads, ["Rank", "Name", "Bucket", "Score", "Frag Inv", "Mom", "Fit", "Signal", "Vol", "Rankable"])
+
+    def test_tables_accessible(self):
+        for doc in (self.risk, self.opp):
+            for t in re.findall(r"<table .*?</table>", doc, re.S):
+                self.assertIn("<caption", t)
+                self.assertIn('<th scope="col"', t)
+                self.assertIn('class="sortbtn"', t)
+                self.assertIn('class="grows"', t)
+            n_tables = doc.count("<table ")
+            self.assertEqual(doc.count('<div class="table-wrap" role="region"'), n_tables)
+
+    def test_missing_keys_clear_message(self):
+        for path, mut in (("risk.rf.text", lambda s: s["risk"]["rf"].pop("text")),
+                          ("correlation.summary.minus_63.pc1_share", lambda s: s["correlation"]["summary"]["minus_63"].pop("pc1_share")),
+                          ("fragility.rows[0].pillars.vol", lambda s: s["fragility"]["rows"][0]["pillars"].pop("vol")),
+                          ("risk.stress.cut_text", lambda s: s["risk"]["stress"].pop("cut_text")),
+                          ("opportunities.screens.contrarian", lambda s: s["opportunities"]["screens"].pop("contrarian")),
+                          ("charts[id=volatility_by_class]",
+                           lambda s: s.__setitem__("charts", [c for c in s["charts"] if c["id"] != "volatility_by_class"]))):
+            s = copy.deepcopy(self.site)
+            mut(s)
+            with self.assertRaises(bs.BuildError) as cm:
+                bs.render(s)
+            self.assertIn(f"missing required key '{path}'", str(cm.exception))
+
+    def test_unknown_keys_on_new_pages_ignored(self):
+        s = copy.deepcopy(self.site)
+        s["risk"]["zz_new"] = 1
+        s["correlation"]["zz_new"] = [1]
+        s["opportunities"]["rows"][0]["zz_new"] = "x"
+        s["fragility"]["rows"][0]["zz_new"] = None
+        self.assertEqual(bs.render(s), bs.render(self.site))
+
+
+@unittest.skipUnless(HAVE_LIVE, "docs/data/site.json / docs/index.html not present")
+class RiskLive(unittest.TestCase, RiskOppChecks):
+    @classmethod
+    def setUpClass(cls):
+        cls.site = load(LIVE_SITE)
+        cls.out = build_into(cls.site)
+        cls.risk = page(cls.out, "risk/index.html")
+        cls.opp = page(cls.out, "opportunities/index.html")
+        with open(LIVE_HTML, encoding="utf-8") as fh:
+            cls.legacy = fh.read()
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(os.path.dirname(cls.out), ignore_errors=True)
+
+    def test_numbers_titles_pin(self):
+        n = self.check_numbers(self.site, self.risk, self.opp)
+        self.assertGreaterEqual(n, 120)
+        RiskLive.n_numbers = n
+        self.assertEqual(titles(self.risk), risk_titles(self.site))
+        d = self.site["definitions"]["rag_signal"]
+        self.assertEqual({"formula": d["formula"], "thresholds": d["thresholds"]}, RAG_DEF_PIN)
+        self.assertEqual(len(self.site["fragility"]["rows"]), 44)
+        ft = by_attr(table(self.risk, "frag-table"), "data-ticker")
+        self.assertEqual((ft["EWJ"][1]["score"], ft["GLD"][1]["score"]), ("82.5", "62.5"))
+        self.assertIn('<span data-key="system-score">' + fmt_num(self.site["fragility"]["system"]["score"], 0) + "</span>",
+                      self.risk)                                              # system score header stays 0 dp
+        no_dashboard_outside_data(self, self.out, self.site)
+        for doc in (self.risk, self.opp):
+            text = visible_text(doc).lower()
+            for w in JUDGEMENT:
+                self.assertIsNone(re.search(rf"\b{re.escape(w)}\b", text), w)
+
+    def test_fragility_regime_stress_equal_legacy(self):
+        lg = self.legacy
+        fr = lg[lg.index("<div id='t-frag' class='tab"):lg.index("<div id='t-analysis' class='tab")]
+        new = by_attr(table(self.risk, "frag-table"), "data-ticker")
+        equal, zero_sign, bad, half = 0, [], [], []
+        new_scores = {r["ticker"]: r["score"] for r in self.site["fragility"]["rows"]}
+        for tr in re.findall(r'<tr class="bk-accordion-body">(.*?)</tr>', fr, re.S):
+            tds = re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)
+            txt = [html.unescape(re.sub(r"<[^>]+>", "", t)).strip() for t in tds]
+            tk = txt[1]
+            if tk not in new:
+                bad.append((tk, "missing"))
+                continue
+            c = new[tk][1]
+            got = [c["score"], c["band"].split()[-1], c["driver"]] + [c[k] for k in ("dd", "vol", "cvar", "trend", "corr", "volz")]
+            old = [txt[2], txt[4], txt[5]] + txt[6:12]
+            # score: the page shows 1 dp, the legacy page 0 dp; equal when the legacy whole number is
+            # within 0.5 of the page value (exact halves recorded: legacy rounds half to even)
+            sc = new_scores[tk]
+            if fmt_num(sc, 1) == c["score"] and abs(float(c["score"]) - float(old[0])) <= 0.5:
+                equal += 1
+                if float(old[0]) != float(fmt_num(sc, 0)):
+                    half.append((tk, old[0], c["score"]))
+            else:
+                bad.append((tk, old[0], c["score"]))
+            got, old = got[1:], old[1:]
+            for g, o in zip(got, old):
+                g = g.replace(MINUS, "-")
+                if g == o:
+                    equal += 1
+                elif o.lstrip("+-") == g and not any(ch in g for ch in "123456789"):
+                    zero_sign.append((tk, o, g))        # legacy "+0.0"; fmt_num shows zero unsigned
+                else:
+                    bad.append((tk, o, g))
+        self.assertEqual(bad, [])
+        self.assertLessEqual(len(half), 5, half)
+        self.assertEqual(equal + len(zero_sign), 44 * 9)
+        # regime label
+        rg = lg[lg.index("<div id='t-intel' class='tab"):lg.index("<div id='t-perf' class='tab")]
+        old_label = re.search(r'<div class="lbl">REGIME</div><div class="pill"[^>]*>([^<]+)</div>', rg).group(1)
+        new_label = re.search(r'<span data-key="regime-label">(\w+)</span>', self.risk).group(1)
+        self.assertEqual(new_label.upper(), old_label)
+        equal += 1
+        # stress contributors: ticker order, class, driver, percentile
+        rt = lg[lg.index("<div id='t-regime' class='tab"):lg.index("<div id='t-edge' class='tab")]
+        a = rt.index("TOP STRESS CONTRIBUTORS")
+        body = rt[a:rt.index("</table>", a)]
+        old_rows = []
+        for tr in re.findall(r"<tr style=\"border-bottom:1px solid #21262d;\">(.*?)</tr>", body, re.S):
+            tds = [html.unescape(re.sub(r"<[^>]+>", " ", t)).split() for t in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
+            old_rows.append((tds[0][0], " ".join(tds[1]), tds[2][0], tds[2][1], tds[3][0]))
+        new_rows = []
+        for attrs, _, c, cells in table(self.risk, "stress-table"):
+            tk = html.unescape(re.search(r'data-ticker="([^"]+)"', attrs).group(1))
+            new_rows.append((tk, cells[1], c["driver"], c["cur_dd_pct" if c["driver"] == "DD" else "cur_vol_pct"].replace(MINUS, "-"),
+                             c["stress_pct"]))
+        self.assertEqual(len(old_rows), self.site["risk"]["stress"]["shown_top_n"])
+        for o, nrow in zip(old_rows, new_rows):
+            self.assertEqual((o[0], o[1], o[2], o[4]), (nrow[0], nrow[1], nrow[2], nrow[4]))
+            self.assertTrue(o[3].startswith(nrow[3]), (o, nrow))
+            equal += 5
+        RiskLive.n_legacy, RiskLive.legacy_zero_sign, RiskLive.legacy_half = equal, zero_sign, half
+
+
 @unittest.skipUnless(BROWSER, "no headless Edge / Chrome found (set BROWSER_BIN)")
 class NarrowViewport(unittest.TestCase):
     """At a 400 px viewport (page loaded in a 400 px iframe: headless windows are at least ~500 px
@@ -661,11 +1185,12 @@ class NarrowViewport(unittest.TestCase):
         script = (
             "window.onload=function(){var r=[];var fs=document.querySelectorAll('iframe');"
             "for(var i=0;i<fs.length;i++){var d=fs[i].contentDocument,e=d.documentElement,m=1e9;"
-            "var ss=d.querySelectorAll('svg.kit-chart');for(var j=0;j<ss.length;j++){"
+            "var ss=d.querySelectorAll('svg.kit-chart');var nv=0;for(var j=0;j<ss.length;j++){"
+            "if(!ss[j].getBoundingClientRect().width)continue;nv++;"
             "var k=ss[j].getBoundingClientRect().width/ss[j].viewBox.baseVal.width;"
             "var ts=ss[j].querySelectorAll('text');for(var t=0;t<ts.length;t++){"
             "m=Math.min(m,parseFloat(ts[t].getAttribute('font-size'))*k);}}"
-            "r.push([fs[i].getAttribute('src'),e.scrollWidth,e.clientWidth,ss.length,m]);}"
+            "r.push([fs[i].getAttribute('src'),e.scrollWidth,e.clientWidth,nv,m]);}"
             "document.getElementById('out').textContent=JSON.stringify(r);};")
         with open(host, "w", encoding="utf-8") as f:
             f.write(f"<!DOCTYPE html><html><body>{frames}<pre id=\"out\"></pre><script>{script}</script></body></html>")
@@ -685,7 +1210,33 @@ class NarrowViewport(unittest.TestCase):
             if n_svg:
                 n_charts += n_svg
                 self.assertGreaterEqual(min_px, 8.0, src)
-        self.assertEqual(n_charts, 3)
+        self.assertEqual(n_charts, 5)
+        shutil.rmtree(os.path.dirname(out))
+
+    def test_fragility_table_fits_1100px(self):
+        """At an 1100 px viewport the fragility table (all six pillar columns) needs no sideways scroll,
+        and the two correlation pair tables have identical column widths."""
+        out = build_into(load(LIVE_SITE if HAVE_LIVE else FIXTURE))
+        host = os.path.join(os.path.dirname(out), "host.html")
+        script = ("window.onload=function(){var d=document.getElementById('f').contentDocument;"
+                  "var w=d.getElementById('frag-table').parentNode;"
+                  "var cw=function(id){return Array.prototype.map.call(d.querySelectorAll('#'+id+' thead th'),"
+                  "function(t){return Math.round(t.getBoundingClientRect().width*10)/10;});};"
+                  "document.getElementById('out').textContent=JSON.stringify([w.scrollWidth,w.clientWidth,"
+                  "d.querySelectorAll('#frag-table thead th').length,cw('corr-inc'),cw('corr-dec')]);};")
+        with open(host, "w", encoding="utf-8") as fh:
+            fh.write('<!DOCTYPE html><html><body><iframe id="f" src="next/risk/index.html" '
+                     f'style="width:1100px;height:900px;border:0"></iframe><pre id="out"></pre><script>{script}</script></body></html>')
+        res = subprocess.run([BROWSER, "--headless=new", "--disable-gpu", "--allow-file-access-from-files",
+                              "--hide-scrollbars", "--virtual-time-budget=5000", "--window-size=1200,1000",
+                              "--dump-dom", "file:///" + host.replace(os.sep, "/")],
+                             capture_output=True, text=True, timeout=120)
+        m = re.search(r'<pre id="out">(.*?)</pre>', res.stdout, re.S)
+        self.assertIsNotNone(m, res.stdout[-500:] + res.stderr[-500:])
+        scroll_w, client_w, n_cols, inc, dec = json.loads(html.unescape(m.group(1)))
+        self.assertEqual(n_cols, 10)
+        self.assertEqual(scroll_w, client_w)
+        self.assertEqual(inc, dec)        # Overview 2, Performance 1, Risk 2 (volatility + the shown heatmap tab)
         shutil.rmtree(os.path.dirname(out))
 
 

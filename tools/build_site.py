@@ -15,13 +15,15 @@ Everything is read and rendered in memory first. A missing required key raises B
 directory is left untouched; the new output is written to a temp directory next to it and then
 swapped in. Unknown extra keys in site.json are ignored.
 
-Pages built in 12a: Overview (index.html) and Performance; Risk, Opportunities, AI Pulse and Trust
-are stubs ("Not built yet") so no nav link 404s.
+Pages: Overview (index.html), Performance (12a), Risk and Opportunities (12b); AI Pulse and Trust
+are stubs ("Not built yet") so no nav link 404s. Release 1 shows the RAG signal as computed by the
+data run (calculation unchanged); only its wording, colour and display are set here.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import html
 import json
 import os
 import posixpath
@@ -62,6 +64,37 @@ STATIC_ASSETS = ["tokens.css", "site.css", "site.js"]
 
 SIGNAL_SHAPE = {"RED": "\u25a0", "AMBER": "\u25b2", "GREEN": "\u25cf"}   # square, triangle, circle
 SIGNAL_RANK = {"RED": "3", "AMBER": "2", "GREEN": "1"}
+SIGNAL_TONE = {"RED": "bad", "AMBER": "caution", "GREEN": "good"}          # tokens.css --bad etc.
+BAND_SHAPE = {"CRITICAL": "\u25a0", "ELEVATED": "\u25b2", "WATCH": "\u25c6", "LOW": "\u25cf"}
+BAND_TONE = {"CRITICAL": "bad", "ELEVATED": "caution", "WATCH": "watch", "LOW": "good"}
+BAND_RANK = {"CRITICAL": "4", "ELEVATED": "3", "WATCH": "2", "LOW": "1"}
+BAND_ORDER = ("CRITICAL", "ELEVATED", "WATCH", "LOW")
+
+# Performance return cells take green / red text only in these classes (up = good, down = bad:
+# equity, commodity, crypto and fixed-income / credit prices, plus the listed alternatives, which
+# are price returns of commodity and equity funds). Yields (RATES, bp), FX and VOL stay neutral,
+# and so does every dagger row (level change). Zero and n/a are always neutral.
+SIGN_COLOUR_CLASSES = ("EQ_US", "EQ_SECT", "EQ_DM", "EQ_IDX", "EQ_APAC", "EQ_EM", "DEFENCE",
+                       "FI", "FI_INTL", "CMD", "CMD_EQ", "CRYPTO", "ALT")
+
+# Plain-language signal legend (work order 12b, A5; exact text). definitions.rag_signal gives its
+# cut-offs only as prose rules ("own P10", "history < 300 observations: RED < -15%, ..."), so the
+# numbers are written here once; tests/test_next_site.py pins the definition text and fails when it
+# changes.
+RAG_LEGEND = ("Signal compares today's drawdown from the 1-year high with that instrument's own history "
+              "of the same measure. RED: deeper than its worst 10% of days. AMBER: deeper than its worst "
+              "30%. GREEN: otherwise. Instruments with under 300 days of history use fixed cut-offs "
+              "(RED below \u221215%, AMBER below \u22127%). A relative flag, not a forecast; it ranks today "
+              "against the instrument's own past and says nothing about what happens next.")
+
+PILLAR_ORDER = ("dd", "vol", "cvar", "trend", "corr", "volz")          # SITE_SCHEMA order
+OPP_FACTORS = ("frag_inv", "mom", "regime_fit", "signal", "vol_trend")  # work order 12b, C2
+SCREEN_ORDER = (("contrarian", "CONTRARIAN"), ("increase", "INCREASE"), ("reduce", "REDUCE"),
+                ("top_risks", "TOP RISKS"))
+CORR_LAGS = (("minus_21", "delta_21", "21"), ("minus_63", "delta_63", "63"))   # from the key names
+CORR_CHANGE_SCALE = 0.5          # heatmap colour scale -0.5..+0.5 (values beyond print, colour saturates)
+SCOPE_OPPORTUNITIES = ("A descriptive ranking from the stated rule. Not a recommendation and not "
+                       "investment advice.")
 WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight",
          9: "nine", 10: "ten", 11: "eleven", 12: "twelve"}
 
@@ -69,6 +102,8 @@ CHART_LABELS = {
     "rag_by_asset_class": "Signals by asset class",
     "fear_greed_components": "Fear and Greed components",
     "gainers_laggards_21d": "Largest moves",
+    "volatility_by_class": "Volatility by class",
+    "correlation_change": "Correlation change",
 }
 
 
@@ -226,7 +261,7 @@ def exhibit_rag(site):
     title, lo, hi = title_rag(c)
     rows = [(r["label"], r["n_stressed"], r["pct"]) for r in creq(c, "rows")]
     svg = nc.share_bars(rows, "Share of instruments with an AMBER or RED signal by asset class",
-                        highlight=(lo["label"], hi["label"]))
+                        highlight=(lo["label"], hi["label"]), tone="bad")
     d = req(site, f"definitions.{c['definition']}")
     measure = f"{req(d, 'name')}, % of the class (count in brackets)"
     return nc.exhibit_html(CHART_LABELS[c["id"]], title, measure, svg, source_line(site, c), "ex-" + c["id"])
@@ -255,6 +290,47 @@ def exhibit_gainers(site):
     measure = (f"Price return over {fmt_num(req(facts, 'window_sessions'), 0)} trading days, %; "
                f"{fmt_num(req(facts, 'n_rankable'), 0)} rankable instruments")
     return nc.exhibit_html(CHART_LABELS[c["id"]], title, measure, svg, source_line(site, c), "ex-" + c["id"])
+
+
+def signal_pill(sig):
+    """Shape, word and tone of a RED / AMBER / GREEN signal; anything else is a BuildError."""
+    if sig not in SIGNAL_SHAPE:
+        raise BuildError(f"site.json: unknown signal {sig!r} (expected RED / AMBER / GREEN)")
+    return {"word": sig, "shape": SIGNAL_SHAPE[sig], "tone": SIGNAL_TONE[sig], "rank": SIGNAL_RANK[sig]}
+
+
+def band_pill(band):
+    if band not in BAND_SHAPE:
+        raise BuildError(f"site.json: unknown fragility band {band!r}")
+    return {"word": band, "shape": BAND_SHAPE[band], "tone": BAND_TONE[band], "rank": BAND_RANK[band]}
+
+
+def sign_tone(text):
+    """'up' / 'down' from the displayed text (so a value that rounds to zero stays neutral)."""
+    if text.startswith("+"):
+        return "up"
+    if text.startswith(nc.MINUS):
+        return "down"
+    return ""
+
+
+def num(v, dp, signed=False, unit=""):
+    """fmt_num plus a unit; None -> 'n/a' without the unit."""
+    return nc.NA if v is None else fmt_num(v, dp, signed=signed) + unit
+
+
+def sort_key(v):
+    return "" if v is None else repr(float(v))
+
+
+def how_view(site, def_ids):
+    """'How this is calculated': definition entries printed verbatim."""
+    out = []
+    for d in def_ids:
+        v = definition_view(site, d)
+        v["inputs"] = [str(x) for x in req(site, f"definitions.{d}").get("inputs") or []]
+        out.append(v)
+    return out
 
 
 def definition_view(site, def_id):
@@ -286,8 +362,8 @@ def overview_context(site):
          "sub": f"{req(fr, 'band', F)}, score 0 to 100", "def_id": "fragility_system"},
         {"key": "fear_greed", "label": "Fear and Greed", "value": fmt_num(req(fg, "score", G), 0),
          "sub": f"{req(fg, 'label', G)}, score 0 to 100", "def_id": "fear_greed"},
-        {"key": "rag", "label": "Signals R / A / G",
-         "value": f"{fmt_num(req(rc, 'red', C), 0)} / {fmt_num(req(rc, 'amber', C), 0)} / {fmt_num(req(rc, 'green', C), 0)}",
+        {"key": "rag", "label": "Signals R / A / G", "value": "",
+         "pills": [dict(signal_pill(k.upper()), count=fmt_num(req(rc, k, C), 0)) for k in ("red", "amber", "green")],
          "sub": f"of {fmt_num(req(rc, 'total', C), 0)} instruments", "def_id": "rag_signal"},
     ]
     def_ids = [s["def_id"] for s in strip if s["def_id"]]
@@ -334,19 +410,21 @@ def performance_context(site):
         trs = []
         for r in grows:
             at = f"performance.rows[ticker={r.get('ticker')}]"
+            colour = key in SIGN_COLOUR_CLASSES and not r.get("level_change")
             cells = []
             for col in columns:
                 cell = req(r, f"returns.{col}", at)
                 v = cell.get("value")
                 text = bp(v) if cell.get("unit") == "bp" else pct(v, 2)
-                cells.append({"col": col, "text": text, "sort": "" if v is None else repr(float(v))})
+                tone = sign_tone(text) if colour else ""
+                cells.append({"col": col, "text": text, "sort": "" if v is None else repr(float(v)),
+                              "tone": tone})
             name, quote = req(r, "name", at), r.get("quote_direction")
             if quote and name.endswith(f" ({quote})"):
                 name = name[: -len(f" ({quote})")]
-            sig = req(r, "rag", at)
             trs.append({"ticker": req(r, "ticker", at), "name": name, "quote": quote,
-                        "dagger": bool(r.get("level_change")), "cells": cells, "signal": sig,
-                        "signal_shape": SIGNAL_SHAPE.get(sig, ""), "signal_rank": SIGNAL_RANK.get(sig, "0")})
+                        "dagger": bool(r.get("level_change")), "cells": cells,
+                        "signal": signal_pill(req(r, "rag", at))})
         n = g.get("n", len(grows)) if g else len(grows)
         out_groups.append({"class_key": key, "label": label, "n": fmt_num(n, 0), "parts": parts, "rows": trs})
 
@@ -366,7 +444,10 @@ def performance_context(site):
         if lim:
             notes.append(lim)
     notes.append("Signal: " + req(defs, "rag_signal.formula") + ". Shapes: \u25a0 RED, \u25b2 AMBER, \u25cf GREEN.")
+    notes.append("Green and red return text marks the sign in equity, commodity, crypto, fixed-income and "
+                 "listed-alternative classes only; yields, FX and volatility rows stay neutral.")
     return {
+        "legend": RAG_LEGEND,
         "price_date": req(site, "meta.price_as_of_date"),
         "n_rows": fmt_num(len(rows), 0),
         "n_groups": fmt_num(len(out_groups), 0),
@@ -376,6 +457,478 @@ def performance_context(site):
         "table_measure": (f"{req(defs, 'price_return.name')}, %; yields in bp. Windows: "
                           f"{req(defs, 'price_return.window')}."),
         "notes": notes,
+    }
+
+
+# --------------------------------------------------------------------------------------------
+# Risk page (12b)
+# --------------------------------------------------------------------------------------------
+
+def regime_vocab(site):
+    """Page labels from definitions.regime_labels thresholds, plus internal aliases stated in a
+    rule ("internal key 'Calm', shown as Moderate"). Returns a mapping function."""
+    th = req(site, "definitions.regime_labels.thresholds")
+    vocab = [str(req(t, "label", "definitions.regime_labels.thresholds[]")) for t in th]
+    alias = {}
+    for t in th:
+        m = re.search(r"internal key '([^']+)', shown as (\w+)", str(t.get("rule", "")))
+        if m:
+            alias[m.group(1)] = m.group(2)
+
+    def page_label(x):
+        x = alias.get(x, x)
+        if x not in vocab:
+            raise BuildError(f"site.json: regime label {x!r} is not in definitions.regime_labels ({', '.join(vocab)})")
+        return x
+    return page_label, vocab
+
+
+def class_labels(site):
+    """class_key -> page label, from performance.groups and risk.groups (lookup, no derivation)."""
+    out = {}
+    for src in ("performance.groups", "risk.groups"):
+        for g in req(site, src):
+            if isinstance(g, dict) and "class_key" in g and "class_label" in g:
+                out.setdefault(g["class_key"], g["class_label"])
+    return out
+
+
+def class_title(label):
+    """Title form of a class label for exhibit titles only ('FIXED INCOME & CREDIT' -> 'Fixed Income &
+    Credit'); words of one or two letters (US, FX) stay upper case. The data is not changed."""
+    return " ".join(w if len(w) <= 2 or not w.isalpha() else w[0].upper() + w[1:].lower()
+                    for w in str(label).split(" "))
+
+
+def title_volatility(c):
+    """'Across {n_classes} classes the median {vol} runs from {lo}% ({label}) to {hi}% ({label});
+    {n_shown} of {n_total} instruments have a value'; ties go to the first class in order."""
+    facts = creq(c, "title_facts")
+    rows = [r for r in creq(c, "rows") if r.get("vol_21d_median") is not None]
+    if not rows:
+        raise BuildError("site.json: chart 'volatility_by_class' has no rows with a value")
+    lo = hi = rows[0]
+    for r in rows[1:]:
+        if r["vol_21d_median"] < lo["vol_21d_median"]:
+            lo = r
+        if r["vol_21d_median"] > hi["vol_21d_median"]:
+            hi = r
+    return (f"Across {fmt_num(req(facts, 'n_classes'), 0)} classes the median 21-session volatility runs from "
+            f"{fmt_num(lo['vol_21d_median'], 1)}% ({class_title(lo['label'])}) to "
+            f"{fmt_num(hi['vol_21d_median'], 1)}% ({class_title(hi['label'])}); {fmt_num(req(facts, 'n_shown'), 0)} of {fmt_num(req(facts, 'n_total'), 0)} "
+            f"instruments have a value"), lo, hi
+
+
+def exhibit_volatility(site):
+    c = chart(site, "volatility_by_class")
+    title, lo, hi = title_volatility(c)
+    rows = [(r["label"], r.get("vol_21d_median"), r.get("vol_1m_ago_median")) for r in creq(c, "rows")]
+    svg = nc.dumbbell_log(rows, "Median 21-session volatility by class, now and one month earlier",
+                          highlight=(lo["label"], hi["label"]))
+    d21, d1m = req(site, "definitions.vol21d"), req(site, "definitions.vol_1m_ago")
+    measure = (f"{req(d21, 'name')} and {req(d1m, 'name')}, annualised %, log scale; median over the "
+               f"instruments shown in each class")
+    return nc.exhibit_html(CHART_LABELS[c["id"]], title, measure, svg, source_line(site, c), "ex-" + c["id"])
+
+
+def title_corr_21(c):
+    f = creq(c, "title_facts")
+    inc, dec = req(f, "largest_increase"), req(f, "largest_decrease")
+    return (f"Over {fmt_num(req(f, 'lag_sessions'), 0)} sessions {fmt_num(req(f, 'n_flagged'), 0)} of "
+            f"{fmt_num(req(f, 'n_compared'), 0)} pair correlations are flagged by the noise rule; largest increase "
+            f"{fmt_num(req(inc, 'delta'), 2, signed=True)} ({' and '.join(req(inc, 'labels'))}), largest decrease "
+            f"{fmt_num(req(dec, 'delta'), 2, signed=True)} ({' and '.join(req(dec, 'labels'))})")
+
+
+def title_corr_63(corr):
+    s_now, s_63 = req(corr, "summary.now", "correlation"), req(corr, "summary.minus_63", "correlation")
+    return (f"Average pairwise correlation is {fmt_num(req(s_now, 'avg_pairwise_signed'), 2)} on "
+            f"{req(corr, 'as_of.now', 'correlation')} and {fmt_num(req(s_63, 'avg_pairwise_signed'), 2)} on "
+            f"{req(corr, 'as_of.minus_63', 'correlation')}, over {fmt_num(req(s_now, 'n_pairs'), 0)} pairs")
+
+
+def corr_group_names(corr):
+    """One group name per label, from correlation.groups (consecutive runs)."""
+    names = {}
+    for g in req(corr, "groups", "correlation"):
+        for tk in req(g, "tickers", "correlation.groups[]"):
+            names[tk] = req(g, "name", "correlation.groups[]")
+    return [names.get(tk, "") for tk in req(corr, "tickers", "correlation")]
+
+
+def exhibit_correlation(site):
+    """One exhibit, two panels (change over 21 and over 63 sessions); both are in the HTML and
+    site.js shows one at a time when scripts run."""
+    c = chart(site, "correlation_change")
+    corr = req(site, "correlation")
+    if req(c, "title_facts.lag_sessions", "charts[id=correlation_change]") != 21:
+        raise BuildError("site.json: charts[id=correlation_change].title_facts.lag_sessions is not 21")
+    labels = req(corr, "labels", "correlation")
+    groups = corr_group_names(corr)
+    now = req(corr, "as_of.now", "correlation")
+    win = fmt_num(req(corr, "window_sessions", "correlation"), 0)
+    panels = []
+    for as_key, delta_key, lag in CORR_LAGS:
+        title = title_corr_21(c) if lag == "21" else title_corr_63(corr)
+        svg = nc.heatmap(labels, req(corr, delta_key, "correlation"),
+                         f"Change in pairwise correlation over {lag} sessions", groups=groups,
+                         vmin=-CORR_CHANGE_SCALE, vmax=CORR_CHANGE_SCALE, dp=2)
+        measure = (f"Change in pairwise correlation of session returns, {win}-return windows ending {now} "
+                   f"and {req(corr, 'as_of.' + as_key, 'correlation')}; correlation points, colour scale "
+                   f"{fmt_num(-CORR_CHANGE_SCALE, 1)} to {fmt_num(CORR_CHANGE_SCALE, 1, signed=True)}")
+        panels.append({"id": f"ex-correlation_change-{lag}", "tab": f"{lag} sessions", "title": title,
+                       "measure": measure, "svg": svg})
+    return tabbed_exhibit_html(CHART_LABELS[c["id"]], panels, source_line(site, c))
+
+
+def tabbed_exhibit_html(label, panels, source):
+    e = html.escape
+    out = [f'<figure class="exhibit tabbed" aria-labelledby="{e(panels[0]["id"])}">',
+           f'  <p class="label">{e(label)}</p>',
+           '  <div class="tabs" role="tablist" aria-label="Window" hidden>']
+    for i, p in enumerate(panels):
+        out.append(f'    <button type="button" role="tab" id="tab-{e(p["id"])}" aria-controls="panel-{e(p["id"])}" '
+                   f'aria-selected="{"true" if i == 0 else "false"}">{e(p["tab"])}</button>')
+    out.append('  </div>')
+    for p in panels:
+        out += [f'  <div class="tabpanel" role="tabpanel" id="panel-{e(p["id"])}" aria-labelledby="tab-{e(p["id"])}">',
+                f'    <h2 class="title" id="{e(p["id"])}">{e(p["title"])}</h2>',
+                f'    <p class="measure">{e(p["measure"])}</p>',
+                f'    <div class="chart">{p["svg"]}</div>',
+                '  </div>']
+    out += [f'  <figcaption class="source">{e(source)}</figcaption>', '</figure>', '']
+    return "\n".join(out)
+
+
+def correlation_block(site):
+    corr = req(site, "correlation")
+    A = "correlation"
+    as_of = req(corr, "as_of", A)
+    cols = [("now", "Now", req(as_of, "now", A + ".as_of")),
+            ("minus_21", "21 sessions earlier", req(as_of, "minus_21", A + ".as_of")),
+            ("minus_63", "63 sessions earlier", req(as_of, "minus_63", A + ".as_of"))]
+    measures = [("avg_pairwise_signed", "Average pairwise correlation, signed", 2),
+                ("avg_pairwise_abs", "Average absolute pairwise correlation", 2),
+                ("avg_ex_vxx", "Average excluding VXX, signed", 2),
+                ("equity_block_avg", "Equity block average, signed", 2),
+                ("pc1_share", req(site, "definitions.pc1_share.name"), 2),
+                ("n_pairs", "Pairs with a value", 0),
+                ("n_negative_pairs", "Negative pairs", 0)]
+    summary = []
+    for key, label, dp in measures:
+        cells = []
+        for ck, _, _ in cols:
+            v = req(corr, f"summary.{ck}.{key}", A)
+            cells.append({"col": f"{ck}", "text": num(v, dp), "sort": sort_key(v)})
+        summary.append({"key": key, "label": label, "cells": cells})
+    pairs = req(corr, "pairs", A)
+
+    def pair_rows(rows):
+        out = []
+        for i, p in enumerate(rows):
+            at = f"correlation.pairs.top[{i}]"
+            fl = p.get("flagged")
+            flag = nc.NA if fl is None else ("flagged" if fl else "not flagged")
+            out.append({"key": "-".join(req(p, "tickers", at)), "pair": " / ".join(req(p, "labels", at)),
+                        "tickers": " / ".join(req(p, "tickers", at)),
+                        "cells": [{"col": "r_now", "text": num(req(p, "r_now", at), 2), "sort": sort_key(p["r_now"])},
+                                  {"col": "r_21", "text": num(req(p, "r_21", at), 2), "sort": sort_key(p["r_21"])},
+                                  {"col": "delta", "text": num(req(p, "delta", at), 2, signed=True),
+                                   "sort": sort_key(p["delta"])},
+                                  {"col": "n_min", "text": num(req(p, "n_min", at), 0), "sort": sort_key(p["n_min"])}],
+                        "flag": flag})
+        return out
+    tickers, labels = req(corr, "tickers", A), req(corr, "labels", A)
+    matrix = []
+    for i, row in enumerate(req(corr, "matrix_now", A)):
+        matrix.append({"label": labels[i], "ticker": tickers[i],
+                       "cells": [{"text": "" if i == j else num(v, 2), "sort": sort_key(v)} for j, v in enumerate(row)]})
+    noise_id = req(pairs, "noise_rule", "correlation.pairs")
+    return {
+        "cols": cols,
+        "summary": summary,
+        "increases": pair_rows(req(pairs, "top_increases", "correlation.pairs")),
+        "decreases": pair_rows(req(pairs, "top_decreases", "correlation.pairs")),
+        "noise_rule": req(site, f"definitions.{noise_id}.formula"),
+        "n_pairs": fmt_num(req(pairs, "n_pairs", "correlation.pairs"), 0),
+        "n_compared": fmt_num(req(pairs, "n_compared", "correlation.pairs"), 0),
+        "n_flagged": fmt_num(req(pairs, "n_flagged", "correlation.pairs"), 0),
+        "window": fmt_num(req(corr, "window_sessions", A), 0),
+        "min_obs": fmt_num(req(corr, "min_obs", A), 0),
+        "matrix_labels": labels,
+        "matrix": matrix,
+        "how": how_view(site, ["corr_window", "corr_pair_change", noise_id, "pc1_share"]),
+    }
+
+
+def fragility_block(site, labels_by_class):
+    fr = req(site, "fragility")
+    F = "fragility"
+    plabels = req(fr, "pillar_labels", F)
+    pillars = [(k, req(plabels, k, F + ".pillar_labels")) for k in PILLAR_ORDER]
+    rows, hidden = [], 0
+    for i, r in enumerate(req(fr, "rows", F)):
+        at = f"fragility.rows[{i}]"
+        if not req(r, "shown_in_table", at):
+            hidden += 1
+            continue
+        ck = req(r, "class_key", at)
+        rows.append({"ticker": req(r, "ticker", at), "name": req(r, "name", at),
+                     "class_label": labels_by_class.get(ck, ck),
+                     "score": num(req(r, "score", at), 1), "score_sort": sort_key(r["score"]),
+                     "band": band_pill(req(r, "band", at)), "driver": req(r, "top_driver", at),
+                     "pillars": [{"col": k, "text": num(req(r, f"pillars.{k}", at), 1, signed=True),
+                                  "sort": sort_key(r["pillars"][k])} for k in PILLAR_ORDER]})
+    sysd = req(fr, "system", F)
+    bc = req(fr, "band_counts", F)
+    return {
+        "system_score": num(req(sysd, "score", F + ".system"), 0),
+        "system_band": band_pill(req(sysd, "band", F + ".system")),
+        "n_system": fmt_num(req(sysd, "n_system", F + ".system"), 0),
+        "as_of": req(sysd, "as_of", F + ".system"),
+        "band_counts": [dict(band_pill(b), count=fmt_num(req(bc, b, F + ".band_counts"), 0)) for b in BAND_ORDER],
+        "band_total": fmt_num(req(bc, "total", F + ".band_counts"), 0),
+        "pillars": pillars,
+        "rows": rows,
+        "n_rows": fmt_num(len(rows) + hidden, 0),
+        "n_shown": fmt_num(len(rows), 0),
+        "n_hidden": fmt_num(hidden, 0),
+        "how": how_view(site, ["fragility_system", "fragility_score", "fragility_band",
+                               "fragility_pillar_contribution"]),
+    }
+
+
+def regime_block(site):
+    reg = req(site, "overview.regime")
+    R = "overview.regime"
+    page_label, vocab = regime_vocab(site)
+    models = req(reg, "models", R)
+    probs = req(reg, "hmm_probs_pct", R)
+    drv = req(reg, "drivers", R)
+    names = {"state_machine": req(site, "definitions.regime_labels.name"),
+             "hmm": req(site, "definitions.regime_hmm.name"), "gmm": req(site, "definitions.regime_gmm.name")}
+    return {
+        "label": page_label(req(reg, "label", R)),
+        "days": fmt_num(req(reg, "days_in_regime", R), 0),
+        "since": req(reg, "since", R),
+        "agreement": fmt_num(req(reg, "model_agreement", R), 0),
+        "available": fmt_num(req(reg, "models_available", R), 0),
+        "consensus": page_label(req(reg, "consensus", R)),
+        "models": [{"key": k, "name": names[k], "label": page_label(req(models, k, R + ".models"))}
+                   for k in ("state_machine", "hmm", "gmm")],
+        "probs": [{"key": k.lower(), "label": k, "text": num(req(probs, k.lower(), R + ".hmm_probs_pct"), 1, unit="%")}
+                  for k in vocab[::-1]],
+        "drivers": [
+            {"key": "dd_now", "label": "ACWI drawdown from the 252-session high",
+             "text": num(req(drv, "dd_now", R + ".drivers"), 1, unit="%")},
+            {"key": "dd_pct", "label": "Drawdown percentile in ACWI history",
+             "text": num(req(drv, "dd_pct", R + ".drivers"), 0)},
+            {"key": "vol_now", "label": "ACWI 20-session volatility",
+             "text": num(req(drv, "vol_now", R + ".drivers"), 1, unit="%")},
+            {"key": "vol_pct", "label": "Volatility percentile in ACWI history",
+             "text": num(req(drv, "vol_pct", R + ".drivers"), 0)},
+        ],
+        "how": how_view(site, ["regime_labels", "regime_hmm", "regime_gmm", "model_agreement"]),
+    }
+
+
+def stress_block(site):
+    st = req(site, "risk.stress")
+    S = "risk.stress"
+    n = req(st, "shown_top_n", S)
+    rows = []
+    for i, r in enumerate(req(st, "rows", S)):
+        at = f"risk.stress.rows[{i}]"
+        if req(r, "rank", at) > n:
+            continue
+        rows.append({"ticker": req(r, "ticker", at), "rank": fmt_num(r["rank"], 0), "rank_sort": sort_key(r["rank"]),
+                     "name": req(r, "name", at), "class_label": req(r, "class_label", at),
+                     "driver": req(r, "driver", at),
+                     "cells": [{"col": "cur_dd_pct", "text": num(req(r, "cur_dd_pct", at), 1, unit="%"),
+                                "sort": sort_key(r["cur_dd_pct"])},
+                               {"col": "cur_vol_pct", "text": num(req(r, "cur_vol_pct", at), 1, unit="%"),
+                                "sort": sort_key(r["cur_vol_pct"])},
+                               {"col": "stress_pct", "text": num(req(r, "stress_pct", at), 1),
+                                "sort": sort_key(r["stress_pct"])}]})
+    excluded = []
+    for x in req(st, "excluded", S):
+        if isinstance(x, dict):
+            excluded.append(" ".join(str(v) for _, v in sorted(x.items())))
+        else:
+            excluded.append(str(x))
+    return {"rows": rows, "shown": fmt_num(n, 0), "n_ranked": fmt_num(req(st, "n_ranked", S), 0),
+            "cut_text": req(st, "cut_text", S), "hist_start": req(st, "hist_start", S), "excluded": excluded,
+            "how": how_view(site, ["stress_rank"])}
+
+
+def vol_table_block(site):
+    rk = req(site, "risk")
+    rows_by_class = {}
+    for i, r in enumerate(req(rk, "rows", "risk")):
+        rows_by_class.setdefault(req(r, "class_key", f"risk.rows[{i}]"), []).append(r)
+    groups = []
+    for gi, g in enumerate(req(rk, "groups", "risk")):
+        G = f"risk.groups[{gi}]"
+        key = req(g, "class_key", G)
+        parts = []
+        for fld, label, dp, unit in (("vol_21d", "median vol", 1, "%"), ("dd_1y_high", "median DD", 1, "%"),
+                                     ("sharpe_1y", "median Sharpe", 2, "")):
+            m = req(g, fld, G)
+            txt = f"{label} {num(req(m, 'median', G + '.' + fld), dp, unit=unit)}"
+            if req(m, "n", G + "." + fld) != req(m, "n_total", G + "." + fld):
+                txt += f" ({fmt_num(m['n'], 0)} of {fmt_num(m['n_total'], 0)})"
+            parts.append(txt)
+        trs = []
+        for r in rows_by_class.get(key, []):
+            at = f"risk.rows[ticker={r.get('ticker')}]"
+            na = set(req(r, "shown_na", at))
+
+            def val(f):
+                return None if f in na else req(r, f, at)
+            v21, v1m, chg, dd, sh = (val("vol_21d"), val("vol_1m_ago"), val("vol_change_pp"), val("dd_1y_high"),
+                                     val("sharpe_1y"))
+            direction = nc.NA if "vol_direction" in na else req(r, "vol_direction", at)
+            trs.append({"ticker": req(r, "ticker", at), "name": req(r, "name", at),
+                        "cells": [{"col": "vol_21d", "text": num(v21, 1, unit="%"), "sort": sort_key(v21)},
+                                  {"col": "vol_1m_ago", "text": num(v1m, 1, unit="%"), "sort": sort_key(v1m)},
+                                  {"col": "vol_change_pp", "text": num(chg, 1, signed=True, unit=" pp"),
+                                   "sort": sort_key(chg)}],
+                        "direction": direction,
+                        "dd": {"text": num(dd, 1, unit="%"), "sort": sort_key(dd)},
+                        "signal": signal_pill(req(r, "rag", at)),
+                        "sharpe": {"text": num(sh, 2), "sort": sort_key(sh)}})
+        groups.append({"class_key": key, "label": req(g, "class_label", G), "n": fmt_num(req(g, "n_total", G), 0),
+                       "parts": parts, "rows": trs})
+    return {"groups": groups, "rf_text": req(rk, "rf.text", "risk"),
+            "n_rows": fmt_num(len(req(rk, "rows", "risk")), 0),
+            "how": how_view(site, ["vol21d", "vol_1m_ago", "vol_change_pp", "vol_direction", "drawdown_1y",
+                                   "rag_signal", "sharpe_1y", "rf", "group_median"])}
+
+
+def fear_greed_block(site):
+    fg = req(site, "overview.fear_greed")
+    G = "overview.fear_greed"
+    comps = []
+    for i, c in enumerate(req(fg, "components", G)):
+        at = f"{G}.components[{i}]"
+        comps.append({"id": req(c, "id", at), "name": req(c, "name", at),
+                      "score": num(req(c, "score", at), 1), "sort": sort_key(c["score"]),
+                      "reading": req(c, "reading", at), "rule": req(c, "rule", at)})
+    bands = [f"{req(t, 'label', 'definitions.fear_greed.thresholds[]')}: {req(t, 'rule', 'definitions.fear_greed.thresholds[]')}"
+             for t in req(site, "definitions.fear_greed.thresholds")]
+    return {"score": num(req(fg, "score", G), 1), "label": req(fg, "label", G),
+            "n": fmt_num(req(fg, "n_components", G), 0), "components": comps, "bands": bands,
+            "how": how_view(site, ["fear_greed"] + [c["rule"] for c in comps])}
+
+
+def risk_context(site):
+    labels_by_class = class_labels(site)
+    return {
+        "price_date": req(site, "meta.price_as_of_date"),
+        "exhibits": [exhibit_volatility(site), exhibit_correlation(site)],
+        "corr": correlation_block(site),
+        "frag": fragility_block(site, labels_by_class),
+        "regime": regime_block(site),
+        "stress": stress_block(site),
+        "vol": vol_table_block(site),
+        "fg": fear_greed_block(site),
+        "legend": RAG_LEGEND,
+    }
+
+
+# --------------------------------------------------------------------------------------------
+# Opportunities page (12b): tables only; opportunities.allocation is not shown (D28)
+# --------------------------------------------------------------------------------------------
+
+def opp_factor_labels(site):
+    """Factor column labels from definitions.opp_score: the formula names each factor next to its
+    weight ('0.30 x Mom + 0.25 x Frag Inv + ...'), and `weights` gives each key's weight."""
+    d = req(site, "definitions.opp_score")
+    terms = {}
+    for w, name in re.findall(r"(\d+(?:\.\d+)?) x ([A-Za-z][A-Za-z ]*?)(?= \+|,|$)", req(d, "formula", "definitions.opp_score")):
+        terms[w.rstrip("0").rstrip(".")] = name.strip()
+    weights = req(d, "weights", "definitions.opp_score")
+    factors = req(d, "factors", "definitions.opp_score")
+    out = []
+    for k in OPP_FACTORS:
+        w = repr(float(req(weights, k, "definitions.opp_score.weights"))).rstrip("0").rstrip(".")
+        if w not in terms:
+            raise BuildError(f"site.json: definitions.opp_score.formula names no factor with weight {w} ({k})")
+        out.append({"key": k, "label": terms[w], "text": req(factors, k, "definitions.opp_score.factors")})
+    return out
+
+
+def screen_rules(site):
+    """{screen label: rule text} cut verbatim from definitions.opp_screens.formula."""
+    f = req(site, "definitions.opp_screens.formula")
+    names = "|".join(re.escape(lab) for _, lab in SCREEN_ORDER)
+    found = dict(re.findall(rf"({names}): (.*?)(?= (?:{names}):|$)", f))
+    for _, lab in SCREEN_ORDER:
+        if lab not in found:
+            raise BuildError(f"site.json: definitions.opp_screens.formula has no rule for {lab}")
+    return found, f
+
+
+def opportunities_context(site):
+    op = req(site, "opportunities")
+    O = "opportunities"
+    page_label, _ = regime_vocab(site)
+    factors = opp_factor_labels(site)
+    ranked, other = [], []
+    for i, r in enumerate(req(op, "rows", O)):
+        at = f"opportunities.rows[{i}]"
+        row = {"ticker": req(r, "ticker", at), "name": req(r, "name", at), "bucket": req(r, "bucket", at),
+               "score": num(req(r, "score", at), 1), "score_sort": sort_key(r["score"]),
+               "factors": [{"col": f["key"], "text": num(req(r, f"factors.{f['key']}", at), 1),
+                            "sort": sort_key(r["factors"][f["key"]])} for f in factors],
+               "rankable": "yes" if req(r, "rankable", at) else "no"}
+        (ranked if r["rankable"] else other).append(row)
+    for k, row in enumerate(ranked, 1):
+        row["rank"], row["rank_sort"] = fmt_num(k, 0), repr(float(k))
+    frag = {r.get("ticker"): r for r in req(site, "fragility.rows")}
+    rules, formula = screen_rules(site)
+    screens = []
+    for key, lab in SCREEN_ORDER:
+        S = f"opportunities.screens.{key}"
+        items = req(op, f"screens.{key}", O)
+        rows = []
+        for i, x in enumerate(items):
+            at = f"{S}[{i}]"
+            if key == "top_risks":
+                if x not in frag:
+                    raise BuildError(f"site.json: {at} = {x!r} is not in fragility.rows")
+                fr = frag[x]
+                rows.append({"ticker": x, "name": fr["name"],
+                             "cells": [{"col": "fragility", "text": num(fr["score"], 0), "sort": sort_key(fr["score"])}],
+                             "band": band_pill(fr["band"])})
+                continue
+            cells = []
+            if key == "contrarian":
+                cells.append({"col": "ret_3m_pct", "text": num(req(x, "ret_3m_pct", at), 1, signed=True, unit="%"),
+                              "sort": sort_key(x["ret_3m_pct"])})
+            if key == "increase":
+                cells.append({"col": "opp_score", "text": num(req(x, "opp_score", at), 1), "sort": sort_key(x["opp_score"])})
+            if key in ("increase", "reduce"):
+                cells.append({"col": "fragility", "text": num(req(x, "fragility", at), 1), "sort": sort_key(x["fragility"])})
+                cells.append({"col": "regime_fit", "text": num(req(x, "regime_fit", at), 0), "sort": sort_key(x["regime_fit"])})
+            rows.append({"ticker": req(x, "ticker", at), "name": req(x, "name", at), "cells": cells, "band": None})
+        heads = {"contrarian": ["3M return"], "increase": ["Opportunity score", "Fragility", "Regime fit"],
+                 "reduce": ["Fragility", "Regime fit"], "top_risks": ["Fragility score", "Band"]}[key]
+        screens.append({"key": key, "label": lab, "rule": rules[lab], "heads": heads, "rows": rows})
+    return {
+        "price_date": req(site, "meta.price_as_of_date"),
+        "exhibits": [],
+        "scope": SCOPE_OPPORTUNITIES,
+        "regime_used": page_label(req(op, "regime_used", O)),
+        "factors": factors,
+        "ranked": ranked,
+        "other": other,
+        "rank_reason": req(site, "definitions.rankable.formula"),
+        "n_rows": fmt_num(len(ranked) + len(other), 0),
+        "n_ranked": fmt_num(len(ranked), 0),
+        "screens": screens,
+        "screens_formula": formula,
+        "how_defs": how_view(site, ["opp_score", "opp_screens", "rankable"]),
     }
 
 
@@ -421,7 +974,8 @@ def render(site, font_mode=FONT_MODE):
     env = _env()
     files = {}
     try:
-        page_ctx = {"overview": overview_context(site), "performance": performance_context(site)}
+        page_ctx = {"overview": overview_context(site), "performance": performance_context(site),
+                    "risk": risk_context(site), "opportunities": opportunities_context(site)}
     except (KeyError, TypeError, AttributeError) as exc:
         raise BuildError(f"site.json: missing or malformed required key {exc!s}")
     for key, label, path in PAGES:

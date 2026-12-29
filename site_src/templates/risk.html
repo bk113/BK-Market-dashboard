@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, th, how %}
+{% block content %}
+<h1 class="page-title">Risk</h1>
+<p class="page-lede">Price date {{ price_date }}.</p>
+{% for ex in exhibits %}
+{{ ex }}
+{% endfor %}
+
+<section class="block" id="correlation" aria-labelledby="h-correlation">
+<h2 class="section-title" id="h-correlation">Correlation</h2>
+<p class="section-measure">Pearson correlation of session returns over {{ corr.window }}-return windows ending {% for c in corr.cols %}{{ c[2] }}{% if not loop.last %}, {% endif %}{% endfor %}; a value needs {{ corr.min_obs }} joint returns. {{ corr.n_compared }} of {{ corr.n_pairs }} pairs compared, {{ corr.n_flagged }} flagged.</p>
+<div class="table-wrap" role="region" aria-labelledby="cap-corr-summary" tabindex="0">
+<table class="perf small" id="corr-summary">
+<caption id="cap-corr-summary">Cross-asset correlation summary</caption>
+<thead><tr>{{ th("Measure", 0, "text") }}{% for c in corr.cols %}{{ th(c[1] ~ " (" ~ c[2] ~ ")", loop.index) }}{% endfor %}</tr></thead>
+<tbody class="grows">
+{% for r in corr.summary %}
+<tr data-key="{{ r.key }}"><th scope="row" data-v="{{ r.label }}">{{ r.label }}</th>{% for c in r.cells %}<td class="n" data-col="{{ c.col }}" data-v="{{ c.sort }}">{{ c.text }}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% for side, rows, cap in (("inc", corr.increases, "Five largest increases in pair correlation over 21 sessions"), ("dec", corr.decreases, "Five largest decreases in pair correlation over 21 sessions")) %}
+<div class="table-wrap" role="region" aria-labelledby="cap-corr-{{ side }}" tabindex="0">
+<table class="perf small pairs" id="corr-{{ side }}">
+<caption id="cap-corr-{{ side }}">{{ cap }}</caption>
+<colgroup><col class="c-pair"><col class="c-r"><col class="c-r21"><col class="c-chg"><col class="c-n"><col class="c-flag"></colgroup>
+<thead><tr>{{ th("Pair", 0, "text") }}{{ th("Now", 1) }}{{ th("21 sessions earlier", 2) }}{{ th("Change", 3) }}{{ th("n (smaller)", 4) }}{{ th("Noise flag", 5, "text") }}</tr></thead>
+<tbody class="grows">
+{% for r in rows %}
+<tr data-pair="{{ r.key }}"><th scope="row" data-v="{{ r.pair }}">{{ r.pair }}<span class="tk">{{ r.tickers }}</span></th>{% for c in r.cells %}<td class="n" data-col="{{ c.col }}" data-v="{{ c.sort }}">{{ c.text }}</td>{% endfor %}<td class="t" data-col="flag" data-v="{{ r.flag }}">{{ r.flag }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endfor %}
+<p class="notes" data-key="noise-rule">Noise flag: {{ corr.noise_rule }}</p>
+<details class="ref" id="corr-matrix">
+<summary>Correlation matrix now (reference)</summary>
+<div class="table-wrap" role="region" aria-labelledby="cap-corr-matrix" tabindex="0">
+<table class="perf matrix" id="corr-matrix-table">
+<caption id="cap-corr-matrix">Pairwise correlation, {{ corr.window }}-return window ending {{ corr.cols[0][2] }}</caption>
+<thead><tr>{{ th("Name", 0, "text") }}{% for l in corr.matrix_labels %}{{ th(l, loop.index) }}{% endfor %}</tr></thead>
+<tbody class="grows">
+{% for r in corr.matrix %}
+<tr data-ticker="{{ r.ticker }}"><th scope="row" data-v="{{ r.label }}">{{ r.label }}</th>{% for c in r.cells %}<td class="n" data-v="{{ c.sort }}">{{ c.text }}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</details>
+{{ how(corr.how, "correlation") }}
+</section>
+
+<section class="block" id="fragility" aria-labelledby="h-fragility">
+<h2 class="section-title" id="h-fragility">Fragility</h2>
+<ul class="facts" data-key="fragility-system">
+<li><span class="lbl">System score:</span> <span data-key="system-score">{{ frag.system_score }}</span> {{ pill(frag.system_band) }}, {{ frag.n_system }} names, as of {{ frag.as_of }}</li>
+<li><span class="lbl">Bands:</span> <span class="pills">{% for b in frag.band_counts %}{{ pill(b, " " ~ b.count) }}{% endfor %}</span> of {{ frag.band_total }}</li>
+</ul>
+<div class="table-wrap" role="region" aria-labelledby="cap-frag" tabindex="0">
+<table class="perf frag" id="frag-table">
+<caption id="cap-frag">Fragility score by instrument, highest first</caption>
+<thead><tr>{{ th("Name", 0, "text") }}{{ th("Score", 1) }}{{ th("Band", 2) }}{{ th("Top driver", 3, "text") }}{% for k, label in frag.pillars %}{{ th(label, loop.index + 3) }}{% endfor %}</tr></thead>
+<tbody class="grows">
+{% for r in frag.rows %}
+<tr data-ticker="{{ r.ticker }}"><th scope="row" data-v="{{ r.name }}">{{ r.name }}<span class="tk">{{ r.ticker }}</span><span class="cl" data-col="class">{{ r.class_label }}</span></th><td class="n" data-col="score" data-v="{{ r.score_sort }}">{{ r.score }}</td><td class="sig" data-col="band" data-v="{{ r.band.rank }}">{{ pill(r.band) }}</td><td class="t" data-col="driver" data-v="{{ r.driver }}">{{ r.driver }}</td>{% for c in r.pillars %}<td class="n" data-col="{{ c.col }}" data-v="{{ c.sort }}">{{ c.text }}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<p class="notes" data-key="frag-shown">{{ frag.n_shown }} of {{ frag.n_rows }} scored names shown; {{ frag.n_hidden }} not shown in the table. Pillar values are contribution points.</p>
+{{ how(frag.how, "fragility") }}
+</section>
+
+<section class="block" id="regime" aria-labelledby="h-regime">
+<h2 class="section-title" id="h-regime">Regime</h2>
+<ul class="facts" data-key="regime-panel">
+<li><span class="lbl">Regime:</span> <span data-key="regime-label">{{ regime.label }}</span></li>
+<li><span class="lbl">Days in regime:</span> {{ regime.days }}, since {{ regime.since }}</li>
+<li><span class="lbl">Model agreement:</span> {{ regime.agreement }} of {{ regime.available }} on {{ regime.consensus }}</li>
+{% for m in regime.models %}
+<li data-key="model-{{ m.key }}"><span class="lbl">{{ m.name }}:</span> {{ m.label }}</li>
+{% endfor %}
+<li><span class="lbl">HMM probabilities:</span> {% for p in regime.probs %}{{ p.label }} {{ p.text }}{% if not loop.last %}; {% endif %}{% endfor %}</li>
+{% for d in regime.drivers %}
+<li data-key="driver-{{ d.key }}"><span class="lbl">{{ d.label }}:</span> {{ d.text }}</li>
+{% endfor %}
+</ul>
+{{ how(regime.how, "regime") }}
+</section>
+
+<section class="block" id="stress" aria-labelledby="h-stress">
+<h2 class="section-title" id="h-stress">Stress contributors</h2>
+<p class="section-measure">{{ stress.cut_text }}. History from {{ stress.hist_start }}. Excluded: {% if stress.excluded %}{{ stress.excluded|join("; ") }}{% else %}none{% endif %}.</p>
+<div class="table-wrap" role="region" aria-labelledby="cap-stress" tabindex="0">
+<table class="perf" id="stress-table">
+<caption id="cap-stress">Top {{ stress.shown }} of {{ stress.n_ranked }} ranked by stress percentile</caption>
+<thead><tr>{{ th("Rank", 0) }}{{ th("Name", 1, "text") }}{{ th("Class", 2, "text") }}{{ th("Driver", 3, "text") }}{{ th("Current drawdown", 4) }}{{ th("Current vol", 5) }}{{ th("Stress percentile", 6) }}</tr></thead>
+<tbody class="grows">
+{% for r in stress.rows %}
+<tr data-ticker="{{ r.ticker }}"><td class="n" data-col="rank" data-v="{{ r.rank_sort }}">{{ r.rank }}</td><th scope="row" data-v="{{ r.name }}">{{ r.name }}<span class="tk">{{ r.ticker }}</span></th><td class="t" data-v="{{ r.class_label }}">{{ r.class_label }}</td><td class="t" data-col="driver" data-v="{{ r.driver }}">{{ r.driver }}</td>{% for c in r.cells %}<td class="n" data-col="{{ c.col }}" data-v="{{ c.sort }}">{{ c.text }}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{{ how(stress.how, "stress") }}
+</section>
+
+<section class="block" id="volatility" aria-labelledby="h-vol">
+<h2 class="section-title" id="h-vol">Volatility, drawdown and Sharpe</h2>
+<p class="section-measure" data-key="rf">Risk-free rate for Sharpe: {{ vol.rf_text }}.</p>
+<div class="table-wrap" role="region" aria-labelledby="cap-vol" tabindex="0">
+<table class="perf" id="vol-table">
+<caption id="cap-vol">{{ vol.n_rows }} instruments by class</caption>
+<thead><tr>{{ th("Instrument", 0, "text") }}{{ th("Vol 21D", 1) }}{{ th("Vol 1M ago", 2) }}{{ th("Change", 3) }}{{ th("Direction", 4, "text") }}{{ th("DD from 1Y high", 5) }}{{ th("Signal", 6) }}{{ th("Sharpe 1Y", 7) }}</tr></thead>
+{% for g in vol.groups %}
+<tbody class="ghead">
+<tr class="gh" data-class="{{ g.class_key }}"><th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="v-{{ g.class_key }}">{{ g.label }}</button> <span class="gmeta">n = {{ g.n }}{% for part in g.parts %} | {{ part }}{% endfor %}</span></th></tr>
+</tbody>
+<tbody id="v-{{ g.class_key }}" class="grows">
+{% for r in g.rows %}
+<tr data-ticker="{{ r.ticker }}"><th scope="row" data-v="{{ r.name }}">{{ r.name }}<span class="tk">{{ r.ticker }}</span></th>{% for c in r.cells %}<td class="n" data-col="{{ c.col }}" data-v="{{ c.sort }}">{{ c.text }}</td>{% endfor %}<td class="t" data-col="vol_direction" data-v="{{ r.direction }}">{{ r.direction }}</td><td class="n" data-col="dd_1y_high" data-v="{{ r.dd.sort }}">{{ r.dd.text }}</td><td class="sig" data-col="signal" data-v="{{ r.signal.rank }}">{{ pill(r.signal) }}</td><td class="n" data-col="sharpe_1y" data-v="{{ r.sharpe.sort }}">{{ r.sharpe.text }}</td></tr>
+{% endfor %}
+</tbody>
+{% endfor %}
+</table>
+</div>
+<p class="legend" data-key="signal-legend">{{ legend }}</p>
+{{ how(vol.how, "volatility") }}
+</section>
+
+<section class="block" id="fear-greed" aria-labelledby="h-fg">
+<h2 class="section-title" id="h-fg">Fear and Greed components</h2>
+<p class="section-measure" data-key="fg-composite">Composite {{ fg.score }} ({{ fg.label }}), {{ fg.n }} components, score 0 to 100. Bands: {{ fg.bands|join("; ") }}.</p>
+<div class="table-wrap" role="region" aria-labelledby="cap-fg" tabindex="0">
+<table class="perf small" id="fg-table">
+<caption id="cap-fg">Fear and Greed components; the chart is on the Overview page</caption>
+<thead><tr>{{ th("Component", 0, "text") }}{{ th("Score", 1) }}{{ th("Reading", 2, "text") }}</tr></thead>
+<tbody class="grows">
+{% for c in fg.components %}
+<tr data-key="{{ c.id }}"><th scope="row" data-v="{{ c.name }}">{{ c.name }}</th><td class="n" data-col="score" data-v="{{ c.sort }}">{{ c.score }}</td><td class="t" data-v="{{ c.reading }}">{{ c.reading }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{{ how(fg.how, "fear-greed") }}
+</section>
+{% endblock %}

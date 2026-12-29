@@ -2967,6 +2967,8 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-29 | Branch `feat/correlation-block` (Task #11c), source 8280 -> 8300 lines. (a) `tools/refresh_fred_manual.py` (§9.5): `CREDIT_CODES` (BAMLC0A0CM, BAMLH0A2HYB, BAMLH0A3HYC) refreshed after the `FRED_CODE_TO_NAME` loop by `refresh_credit()` / `refresh_list()`, same endpoint and carry-over; not in `FRED_CODE_TO_NAME`, so `panel_v22_levels.csv` and `fred_staleness_report.csv` are unchanged. (b) `FG_BAND_EDGES`, `FG_BAND_LABELS`, `fg_band_label()`, `fg_band_text()` (§3.32a): `compute_fear_greed()` labels through `fg_band_label()` (same rule); the F&G footnote on index.html now reads the code's rule (0 to 25 / above 25 to 45 / above 45 to 55 / above 55 to 75 / above 75), the only intended index.html change. (c) `site_contract.py`: chart `fear_greed_components` on page overview (was risk); the at-most-two-charts test covers every page. Tests `tests/test_refresh_fred_credit.py`, `tests/test_fg_bands.py`. | Claude Code |
 | 2026-12-29 | Branch `feat/next-site-a` (Task #12a), new files only. §15.5 `tools/build_site.py` builds `docs/next/` (generated, committed) from `docs/data/site.json`: Overview and Performance, stub Risk / Opportunities / AI Pulse / Trust. §15.6 templates and static assets, §15.7 `tests/test_next_site.py` and `tests/fixtures/site_min.json`. | Claude Code |
 | 2026-12-29 | Branch `feat/next-site-a` follow-up: merged origin/main (#35). §15.6 disclosure compliance wording ("dashboard" -> "these notes" / "this site"); charts scroll in their own container with `min-width: 760px` below 700 px. §15.7 tests for both, incl. a headless-browser 400 px check. Merged origin/main again (15ff598, site.json with the `correlation` block, 06:53 UTC run); "They are built and maintained"; docs/next rebuilt from that site.json. | Claude Code |
+| 2026-12-29 | Branch `feat/next-site-b` (Task #12b). §15.5 Risk and Opportunities pages, RAG pills / legend / return colours (calculation unchanged); §15.1 `share_bars(tone=)`, heatmap one-column group names; §15.2 semantic tokens; §15.6 templates `risk.html`, `opportunities.html`, `_macros.html`, tabs; §15.4 / §15.7 tests and fixture. docs/next rebuilt from the 15ff598 site.json. | Claude Code |
+| 2026-12-29 | Branch `feat/next-site-b` follow-up #12b-fix: §15.5 fragility table without the Class column (class under the name), score 1 dp, fits 1100 px; `class_title()` for the volatility title; pair tables with identical fixed columns. §15.7 tests. | Claude Code |
 
 ---
 
@@ -3250,7 +3252,10 @@ plus `--font-serif` / `--font-sans` / `--font-mono` stacks (Source Serif 4, IBM 
 Mono, each with fallbacks). Dark colour tokens in exactly two blocks:
 `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }` and `:root[data-theme="dark"]`.
 Components (`body` with background `var(--paper)`, `.column` 880 px, `.exhibit`, `.label`, `.title`,
-`.measure`, `.chart`, `.source`, `svg text`, `.t-mono`, `.t-muted`, `.t-accent`) read tokens only.
+`.measure`, `.chart`, `.source`, `svg text`, `.t-mono`, `.t-muted`, `.t-accent`, `.t-bad`) read tokens only.
+12b semantic tokens in all three blocks: `--good`, `--caution`, `--bad` (text) with `--good-soft`,
+`--caution-soft`, `--bad-soft` (backgrounds); AA 4.5:1 on the soft background, paper, tint and tint2 in
+both themes; never the accent.
 
 ### 15.3 tools/build_kit_gallery.py
 
@@ -3266,7 +3271,8 @@ refuses paths inside `docs/` or `data/`; atomic write. Do not commit the output.
 fmt_num cases, SVG contract (parse, role, viewBox, title/desc, text in viewBox, token-only paint, no
 hex / http, determinism), value labels per chart, empty / None / NaN / single point / ValueError,
 escaping, heatmap cells and opacity, no row/value-label overlap (diverging, share), tokens.css three
-states, gallery path refusal and page.
+states, gallery path refusal and page. 12b: one-column heatmap group names shown whole (`Heatmap.
+test_one_column_group_name_not_cut`), `share_bars(tone="bad")` (`ShareTone`).
 
 ### 15.5 tools/build_site.py and docs/next/ (generated)
 
@@ -3275,8 +3281,8 @@ states, gallery path refusal and page.
 says the same). Preview URL after merge: dashboard.bkiqmarkets.com/next/. Every page has
 `<meta name="robots" content="noindex">` until the swap.
 
-- Output: `index.html` (Overview), `performance/index.html`, stubs `risk/`, `opportunities/`, `ai-pulse/`,
-  `trust/` ("Not built yet"), `assets/tokens.css`, `assets/site.css`, `assets/site.js` (copied from
+- Output: `index.html` (Overview), `performance/index.html`, `risk/index.html`, `opportunities/index.html`
+  (12b), stubs `ai-pulse/`, `trust/` ("Not built yet"), `assets/tokens.css`, `assets/site.css`, `assets/site.js` (copied from
   `site_src/static/`, CRLF -> LF), `README.txt`.
 - Deterministic: no wall clock; the footer's generated time is `meta.generated_at` + 8 h shown as SGT
   (`sgt()`); LF only; two builds of one site.json are byte-identical.
@@ -3307,11 +3313,42 @@ says the same). Preview URL after merge: dashboard.bkiqmarkets.com/next/. Every 
   "Personal research, not investment advice, not for sale.", sources from `meta.sources`, price date,
   generated SGT, "N tracked, M scored" from `meta.universe`, Disclosures details).
 - `FONT_MODE` ("google": one Google Fonts link in base.html; "system": fallback stacks only).
+- RAG display (12b, calculation unchanged): `signal_pill()` (shape + word + tone from `SIGNAL_TONE`),
+  `band_pill()` (`BAND_SHAPE` / `BAND_TONE`: LOW good, WATCH caution-soft with ink text, ELEVATED caution,
+  CRITICAL bad); Overview strip R / A / G and Performance / Risk signal cells are pills; the
+  `rag_by_asset_class` exhibit highlights in `tone="bad"`. `SIGN_COLOUR_CLASSES`: Performance return text
+  green / red (`sign_tone()` on the displayed text, so zero and n/a stay neutral) only in equity,
+  fixed-income, commodity, crypto and listed-alternative classes and never on dagger rows; RATES, FX, VOL
+  neutral. `RAG_LEGEND`: the exact legend text of work order 12b A5 under the Performance and Risk
+  tables; its numbers are fixed here because `definitions.rag_signal` states them only as prose, and a
+  test pins that definition.
+- Risk (`risk_context()`): exhibits `volatility_by_class` (dumbbell_log, `title_volatility()`; class names
+  in the title through `class_title()`, title form for titles only, data unchanged) and
+  `correlation_change` (heatmaps of `correlation.delta_21` / `delta_63`, scale +/-`CORR_CHANGE_SCALE`, two
+  panels in one figure via `tabbed_exhibit_html()`; titles `title_corr_21()` from the chart's title_facts,
+  `title_corr_63()` from `correlation.summary`); blocks `correlation_block()` (summary now / -21 / -63,
+  top 5 increases and decreases with the noise flag, note = the formula of `definitions[pairs.noise_rule]`,
+  `matrix_now` in a closed details; the two pair tables share a fixed `<colgroup>`, class `pairs`),
+  `fragility_block()` (system score 0 dp, band counts, one sortable table `.frag` of the `shown_in_table`
+  rows: name with ticker and class label as muted lines under it, score 1 dp, band, top driver, the six
+  pillars in `PILLAR_ORDER`; fits the 880 px column at an 1100 px viewport; hidden rows counted in a note), `regime_block()` (labels mapped through `regime_vocab()`: vocabulary and the internal 'Calm' alias
+  from `definitions.regime_labels`; unknown label -> BuildError), `stress_block()` (rows with rank <=
+  `shown_top_n`, cut_text / hist_start / excluded verbatim), `vol_table_block()` (risk.rows by risk.groups,
+  `shown_na` -> n/a, DD next to the signal pill, rf text verbatim), `fear_greed_block()` (bands = the
+  `fear_greed` threshold rules verbatim). Every block ends in "How this is calculated" (`how_view()`:
+  name, formula, window, inputs, thresholds, limitations, source verbatim).
+- Opportunities (`opportunities_context()`): scope line `SCOPE_OPPORTUNITIES`, `regime_used` (page
+  vocabulary), ranked table of rankable rows (rank = position in site.json order, score descending),
+  factor labels from `definitions.opp_score` (`opp_factor_labels()`: formula term with the same weight),
+  not-rankable rows with `definitions.rankable.formula` as reason, screens in `SCREEN_ORDER` with each
+  rule cut verbatim from `definitions.opp_screens.formula` (`screen_rules()`); an empty screen prints
+  "None under the rule today. Rule: ...". `opportunities.allocation` is never read (D28). No exhibit.
 
 ### 15.6 site_src/templates/ and site_src/static/site.css, site.js
 
 `base.html` (skip link, header, theme toggle light / dark / system on the tokens.css pattern, nav,
-banner, footer), `overview.html`, `performance.html`, `stub.html`, `_disclosure.html` (About-tab
+banner, footer), `overview.html`, `performance.html`, `risk.html`, `opportunities.html`, `stub.html`,
+`_macros.html` (`pill`, sortable `th`, `how`), `_disclosure.html` (About-tab
 disclosure sections 1-6 of docs/index.html; D29: the phrase "not distributed, marketed, or promoted" is
 removed, and with it its sentence "It is ... to any audience.", which has no meaning without it; compliance
 wording replaces "dashboard": "These notes are a personal, non-commercial research project. They are built
@@ -3322,7 +3359,10 @@ this site constitutes investment advice", "This site is hosted publicly solely f
 `.exhibit .chart` container scrolls horizontally and below a 700 px viewport the SVG keeps `min-width:
 760px`, so the smallest chart text renders at >= 8 px; print resets both). `site.js`: theme
 toggle (localStorage `bkiq-theme`), table sort within each class, group expand, opening the definitions
-details on `#def-` links, light palette while printing.
+details on `#def-` links, light palette while printing; tabs (`selectTab()`: the tablist is `hidden` in
+the HTML so readers without scripts see every panel). 12b CSS: pills (`.pill.tone-*`), return text
+`td.up` / `td.down`, table captions, `.legend`, `.how`, tabs; print keeps pill shape and word (border)
+and shows every tab panel.
 
 ### 15.7 tests/test_next_site.py and tests/fixtures/site_min.json
 
@@ -3336,4 +3376,15 @@ AA contrast (ink / muted / accent on paper, both themes). With the live files: P
 strip equal the legacy page, live titles and words, disclosure = legacy minus the removed sentence with
 the compliance wording. No page contains "dashboard" outside site.json strings, and the footer notice is
 on every page. `NarrowViewport` (skipped without a headless Edge / Chrome; `BROWSER_BIN` overrides): every
-page in a 400 px iframe has scrollWidth = clientWidth = 400 and chart text >= 8 px rendered.
+page in a 400 px iframe has scrollWidth = clientWidth = 400 and visible chart text >= 8 px rendered.
+12b: the fixture also carries synthetic `risk`, `fragility` (one hidden row), `opportunities` (one
+not-rankable row, an `allocation` that must not appear), `correlation` (6 names, a one-column group) and
+the two Risk charts; GMM says 'Calm'. `RiskFixture` / `RiskLive` (`RiskOppChecks.check_numbers()`: every
+table number on Risk and Opportunities = site.json via fmt_num, 467 fixture / 2,087 live values), titles,
+tabs, fragility note, regime vocabulary, `RAG_DEF_PIN` + legend, colour classes, pills, notes,
+"How this is calculated" verbatim, F&G bands, screens and no allocation, captions / scope / sort /
+region on every table, missing keys, unknown keys. Live: fragility table (score, band, driver, six
+pillars), regime label and stress top 7 equal docs/index.html (scores: page 1 dp within 0.5 of the legacy
+0 dp; "+0.0" pillars allowed by rule). Contrast covers the semantic tokens. `NarrowViewport.
+test_fragility_table_fits_1100px`: no sideways scroll of the fragility table at 1100 px and equal column
+widths of the two pair tables.

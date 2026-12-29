@@ -84,6 +84,15 @@ Last updated: 2026-12-29
   inside their container below 700 px (SVG min-width 760 px; 400 px: no page scroll, chart text >= 8 px).
   Merged origin/main 15ff598 (site.json with `correlation`, 29 Dec 06:53 UTC run); "They are built and maintained";
   docs/next rebuilt from that file. Same data vs docs/index.html: 689 Performance cells and 10 strip values equal.
+- Branch `feat/next-site-b` (Task #12b; pushed, awaiting review; from main 3f49884). Risk page (volatility and
+  correlation-change exhibits with 21 / 63 tabs, correlation tables, fragility table, regime panel, stress
+  contributors, vol / drawdown / Sharpe by class, F&G components) and Opportunities page (ranking, screens; no
+  allocation, D28); RAG shown as pills with the A5 legend, return text green / red only in price classes. RAG
+  calculation unchanged (RAG v2 is a separate PR). Live parity vs docs/index.html: 423 Risk cells equal, 7 pillar
+  "+0.0" -> "0.0" and 2 exact-half scores (EWJ 82.5, GLD 62.5: legacy 82 / 62, new 83 / 63) differ by rule.
+  Risk page is ~437 KB (two 20 x 20 heatmaps). Not in 12b: AI Pulse, Trust (12c), workflow (12c).
+  Follow-up #12b-fix: fragility table fits 1100 px (class under the name), scores 1 dp (EWJ 82.5, GLD 62.5), volatility
+  title in title form, pair tables aligned. Legacy parity: 425 Risk cells equal, 7 pillar "+0.0" differ by rule.
 - Branch `feat/data-contract` (Task #11; pushed, awaiting review; from main b089908, merged with main 59b49d5 incl.
   `fix/panel-cut`). New `docs/data/site.json` (schema 1.0, ~322 KB) for the six-page site, written by `run_once()`
   via `site_contract.py` on `--html` runs; field reference `docs/data/SITE_SCHEMA.md`; workflow commits it. Parity

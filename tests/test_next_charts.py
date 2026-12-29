@@ -460,6 +460,38 @@ class Heatmap(unittest.TestCase):
             self.assertTrue(0 <= l and r <= w and 0 <= tp and b <= h, t.text)
 
 
+    def test_one_column_group_name_not_cut(self):
+        """12b D1: a one-column group ("Crypto" in the 20 x 20 exhibit) shows its full name, using
+        the free space of its neighbours, and no group name overlaps another."""
+        root = parse(nc.heatmap(gallery.LABELS_20, gallery._corr(gallery.LOAD_20), "x", groups=gallery.GROUPS_20))
+        names = [t for t in texts(root) if t.get("data-role") == "group-label"]
+        self.assertEqual([t.text for t in names], ["Equities", "Rates and credit", "Real assets", "Crypto", "FX", "Other"])
+        for a, b in zip(names, names[1:]):
+            self.assertFalse(overlap(box(a), box(b)), (a.text, b.text))
+        _, _, w, _ = viewbox(root)
+        for t in names:
+            l, _, r, _ = box(t)
+            self.assertTrue(0 <= l and r <= w, t.text)
+        # with no room on either side the name is still cut with an ellipsis
+        labels = [f"N{i}" for i in range(20)]
+        groups = [f"Long group name {i}" for i in range(20)]          # every run one column, no free space
+        root = parse(nc.heatmap(labels, [[0.1] * 20 for _ in range(20)], "x", groups=groups))
+        cut = [t.text for t in texts(root) if t.get("data-role") == "group-label"]
+        self.assertTrue(all(c.endswith("\u2026") for c in cut), cut)
+
+
+class ShareTone(unittest.TestCase):
+    def test_bad_tone_replaces_accent(self):
+        rows = [("A", 3, 100.0), ("B", 0, 0.0), ("C", 1, 50.0)]
+        svg = nc.share_bars(rows, "x", highlight=("A", "B"), tone="bad")
+        self.assertNotIn("var(--accent)", svg)
+        self.assertEqual(svg.count('fill="var(--bad)"'), 4)          # A and B: bar (B zero width) and value label
+        self.assertIn('class="t-mono t-bad"', svg)
+        self.assertEqual(nc.share_bars(rows, "x", highlight=("A",)), nc.share_bars(rows, "x", highlight=("A",), tone="accent"))
+        with self.assertRaises(ValueError):
+            nc.share_bars(rows, "x", tone="green")
+
+
 class NoOverlap(unittest.TestCase):
     def _check(self, svg):
         root = parse(svg)
@@ -483,7 +515,7 @@ class NoOverlap(unittest.TestCase):
 
 class Tokens(unittest.TestCase):
     COLOURS = ["--paper", "--ink", "--muted", "--rule", "--tint", "--tint2", "--accent",
-               "--accent-soft", "--warn"]
+               "--accent-soft", "--warn", "--good", "--good-soft", "--caution", "--caution-soft", "--bad", "--bad-soft"]
 
     @classmethod
     def setUpClass(cls):
