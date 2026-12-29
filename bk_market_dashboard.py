@@ -619,6 +619,15 @@ def vol_direction_counts(df) -> dict:
     return out
 
 
+def _median_shown(vals) -> tuple:
+    """(median, n) over the values that are shown (NaN dropped); (None, 0) if none.
+    The Risk and Fragility group rows use it ("n of N" when n < N)."""
+    v = pd.Series(vals, dtype=float).dropna()
+    if v.empty:
+        return None, 0
+    return float(v.median()), int(len(v))
+
+
 def _count_rising_risk(df) -> int:
     """Instruments with rising vol under vol_direction() (r >= 1.10)."""
     return vol_direction_counts(df)["rising"]
@@ -4288,8 +4297,11 @@ def _build_data_health_strip(data_dir: str) -> str:
     )
 
 
-def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.DataFrame = None, regime_data: dict = None, fg_data: dict = None, frag_trend: dict = None, ai_commentary: dict = None, backtest_data: dict = None, headlines_data: list = None) -> str:
+def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.DataFrame = None, regime_data: dict = None, fg_data: dict = None, frag_trend: dict = None, ai_commentary: dict = None, backtest_data: dict = None, headlines_data: list = None, facts: dict = None) -> str:
+    """`facts` (optional dict) is filled with values computed here that the page
+    shows, for site_contract.py (docs/data/site.json). It never changes the HTML."""
     import math
+    _facts = {} if facts is None else facts
     # Instruments the RAS allocation can pick from (rankable universe), for display text.
     _n_rankable = sum(1 for _, _t, _, _ in UNIVERSE if is_rankable(_t))
     now         = datetime.now(SGT)
@@ -4342,6 +4354,10 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
           f"fear_greed(RAS input)={_fg_ras}  vol_pct={_vol_pct:.1f}  "
           f"-> RAS={ras_score}  label={ras_label}")
     print(f"[RAS]  weights = {bucket_weights}")
+    _facts.update(price_date=_price_date_txt, market_open=market_open, vol_pct=_vol_pct,
+                  fg_ras=_fg_ras, frag_sys=_frag_sys, regime=_cur_regime,
+                  opp_scores=bk_opp_scores, opp_factors=bk_opp_factors,
+                  ras_score=ras_score, ras_label=ras_label, bucket_weights=bucket_weights)
 
     # ── shared cell helpers ───────────────────────────────────────────────────
     def _rc(v, fmt="ret"):
@@ -4429,6 +4445,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     mtd=_rankable[["name","ticker","ret_1m"]].dropna(subset=["ret_1m"])
     gain=mtd.nlargest(5,"ret_1m"); loss=mtd.nsmallest(5,"ret_1m")
     gm=gain["ret_1m"].abs().max(); lm=loss["ret_1m"].abs().max()
+    _facts.update(tone=tone, rising_count=_rising_tone,
+                  gainers_1m=list(gain["ticker"]), laggards_1m=list(loss["ticker"]))
     gh="".join(_bar(r["name"],r["ret_1m"],gm,"#3fb950") for _,r in gain.iterrows())
     lh="".join(_bar(r["name"],r["ret_1m"],lm,"#f85149") for _,r in loss.iterrows())
 
@@ -4483,6 +4501,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         _txt = (f'Best: <span style="color:#3fb950;">{_best["name"]} {_bw(_best)}</span>'
                 f' &nbsp;|&nbsp; Worst: <span style="color:#f85149;">{_worst["name"]} {_bw(_worst)}</span>')
         _perf_sum[_sec] = (_txt, int((df["section"] == _sec).sum()))
+        _facts.setdefault("perf_best_worst", {})[_sec] = {
+            "best": _best["ticker"], "worst": _worst["ticker"], "rank_col": _rank_col}
 
     def _pc(row, col):
         """Performance cell: the return, or for yields the bp change (colour band
@@ -4582,11 +4602,11 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     # Per-section summaries for Risk accordion headers: medians over the cells
     # that are displayed (N/A and missing cells excluded), "(n of N)" when n < N.
     def _med_txt(vals, n_all, fmt):
-        v = pd.Series(vals, dtype=float).dropna()
-        if v.empty:
+        med, n = _median_shown(vals)
+        if med is None:
             return "n/a"
-        t = fmt(float(v.median()))
-        return t if len(v) == n_all else f"{t} ({len(v)} of {n_all})"
+        t = fmt(med)
+        return t if n == n_all else f"{t} ({n} of {n_all})"
 
     _risk_sum = {}
     for _sec in df["section"].unique():
@@ -4597,6 +4617,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         _vol_txt = _med_txt(_vols, _n, lambda x: f"{x*100:.1f}%")
         _dd_txt  = _med_txt(list(_sub["max_dd"]), _n, lambda x: f"{x*100:.1f}%")
         _sh_txt  = _med_txt(_shs, _n, lambda x: f"{x:.2f}")
+        _facts.setdefault("risk_group_cells", {})[_sec] = {
+            "vol": _vols, "dd": list(_sub["max_dd"]), "sharpe": _shs, "n": _n}
         _risk_sum[_sec] = (
             f'Median vol: {_vol_txt} &nbsp;|&nbsp; Median DD 1Y high: {_dd_txt} &nbsp;|&nbsp; Median Sharpe: {_sh_txt}',
             _n
@@ -4792,6 +4814,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         _frag_display = _frag_sorted[_frag_sorted["section"] != "FX"]
         # TOTAL = table rows with a score (= CRITICAL + ELEVATED + WATCH + LOW).
         _n_frag_scored = int(_frag_display["fragility"].notna().sum())
+        _facts.update(frag_n_scored=_n_frag_scored, frag_pillar_labels=dict(PL))
 
         # Per-section summaries for Fragility accordion headers
         _frag_sum = {}
@@ -4800,6 +4823,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             # median over scored rows (N/A rows excluded), "(n of N)" when n < N
             _med = _med_txt(list(_sub["fragility"]), int(len(_sub)), lambda x: f"{x:.0f}")
             _top = _sub.iloc[0]
+            _facts.setdefault("frag_group_cells", {})[_sec] = {
+                "score": list(_sub["fragility"]), "n": int(len(_sub)), "top": _top["ticker"]}
             _frag_sum[_sec] = (
                 f'Median score: <span style="color:#e3b341;">{_med}</span> '
                 f'&nbsp;|&nbsp; Highest: <span style="color:#f85149;">{_top["name"]} ({_top["fragility"]:.0f})</span>',
@@ -4825,6 +4850,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             fc="#f85149" if r["rag"]=="CRITICAL" else "#f0883e" if r["rag"]=="ELEVATED" else "#e3b341" if r["rag"]=="WATCH" else "#3fb950"
             bw=min(100,r["fragility"])
             pv={k:r.get(k,0) for k in PL}; top=PL[max(pv,key=pv.get)]
+            _facts.setdefault("frag_top_driver", {})[r["ticker"]] = top
             pc="".join(f'<td class="num {"ps" if r.get(k,0)>1 else "am" if r.get(k,0)>0 else "gr"}">{r.get(k,0):+.1f}</td>' for k in PL)
             fr+=(f'<tr class="bk-accordion-body"><td class="an">{r["name"]}</td><td class="tk">{r["ticker"]}</td>'
                  f'<td class="num" style="color:{fc};font-weight:700;">{r["fragility"]:.0f}</td>'
@@ -5892,6 +5918,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             'Term Structure':  'percentile rank (inverted, last 504 sessions): VIX/VIX3M ratio',
         }
 
+        _facts["fg_component_defs"] = dict(_comp_defs)
         # Component bars
         comp_bars = ""
         for comp_name, comp_data in fg_details.items():
@@ -6027,6 +6054,8 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         _stress_pct = (_sr + _sa) / _st * 100
         _rag_class_data.append((_sl, _sr, _sa, _sg, _st, _stress_pct))
     _rag_class_data.sort(key=lambda x: x[5], reverse=True)
+    _facts["rag_by_class"] = [dict(zip(("label", "red", "amber", "green", "n", "stress_pct"), _r))
+                              for _r in _rag_class_data]
 
     _rag_rows = ""
     for _sl, _sr, _sa, _sg, _st, _stress_pct in _rag_class_data:
@@ -6122,6 +6151,9 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     # ── TOP RISKS ────────────────────────────────────────────────────────────
     risks_df = (frag_df[frag_df["rag"].isin(["CRITICAL","ELEVATED"]) & frag_df["ticker"].apply(is_rankable)].head(5)
                 if frag_df is not None and not frag_df.empty else pd.DataFrame())
+    _facts.update(reduce_items=list(reduce_items), increase_items=list(increase_items),
+                  contrarian_items=list(contrarian_items),
+                  top_risks=list(risks_df["ticker"]) if not risks_df.empty else [])
 
     # ── Opportunity factor decomposition bar builder ─────────────────────────
     # Each factor is drawn as a thin coloured bar (0–100 width) with a label.
@@ -6521,6 +6553,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     for _bk in _bucket_order:
         _w = bucket_weights.get(_bk, 0)
         _tops = get_top_instruments_per_bucket(bk_opp_scores, _bk, n=1)
+        _facts.setdefault("alloc_picks", {})[_bk] = _tops[0] if _tops else None
         if _tops:
             _tk, _sc = _tops[0]
             _pick_html = (f'<span style="color:#58a6ff;font-weight:700;font-family:monospace;">{_tk}</span>'
@@ -8112,7 +8145,8 @@ def run_once(send_email_flag: bool = False, pptx_flag: bool = False,
         _news_pool    = fetch_news_pool()
         headlines_data = select_top_headlines(_news_pool, _regime_label)
         print(f"[HTML]   Headlines: {len(headlines_data)} selected from {len(_news_pool)} articles")
-        web_html    = build_web_html(df, frag_df, prices, regime_data, fg_data, frag_trend, ai_commentary, backtest_data, headlines_data)
+        _web_facts  = {}   # values build_web_html() shows, for docs/data/site.json
+        web_html    = build_web_html(df, frag_df, prices, regime_data, fg_data, frag_trend, ai_commentary, backtest_data, headlines_data, facts=_web_facts)
         docs_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs")
         os.makedirs(docs_dir, exist_ok=True)
         html_path = os.path.join(docs_dir, "index.html")
@@ -8124,6 +8158,15 @@ def run_once(send_email_flag: bool = False, pptx_flag: bool = False,
             fh.write("dashboard.bkiqmarkets.com")
         print("[HTML]   CNAME written: dashboard.bkiqmarkets.com")
         print(f"[HTML]   {html_path}")
+        # docs/data/site.json (site_contract.py): same in-memory objects as index.html.
+        # A failure is logged and the previous site.json kept; the run goes on.
+        try:
+            import site_contract
+            site_contract.export_site_json(
+                _sys.modules[__name__], df=df, frag_df=frag_df, prices_td=prices_td,
+                regime_data=regime_data, fg_data=fg_data, frag_trend=frag_trend, facts=_web_facts)
+        except Exception as _se:
+            print(f"[Site]   ERROR site.json not written ({_se}) -> previous file kept")
 
     if send_email_flag:
         html = build_email_html(df)
