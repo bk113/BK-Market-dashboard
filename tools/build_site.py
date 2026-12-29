@@ -2,6 +2,7 @@
 
 Usage:
     python tools/build_site.py [--site docs/data/site.json] [--out docs/next] [--font-mode google|system]
+                               [--root-prefix ../] [--about site_src/content/about.json]
 
 Decision D30: Jinja2 static HTML plus a little vanilla JS (docs/next/assets/site.js). Charts are
 inline SVG from tools/next_charts.py; every displayed number goes through next_charts.fmt_num()
@@ -15,8 +16,10 @@ Everything is read and rendered in memory first. A missing required key raises B
 directory is left untouched; the new output is written to a temp directory next to it and then
 swapped in. Unknown extra keys in site.json are ignored.
 
-Pages: Overview (index.html), Performance (12a), Risk and Opportunities (12b); AI Pulse and Trust
-are stubs ("Not built yet") so no nav link 404s. Release 1 shows the RAG signal as computed by the
+Pages: Overview (index.html), Performance (12a), Risk and Opportunities (12b), Trust and the AI
+Pulse wrapper (12c-1: docs/ai.html, unchanged, in a same-origin iframe; --root-prefix is the path from
+the build root to the folder that holds ai.html: "../" while the build is docs/next/, "" after the
+swap). Release 1 shows the RAG signal as computed by the
 data run (calculation unchanged); only its wording, colour and display are set here.
 """
 from __future__ import annotations
@@ -32,6 +35,7 @@ import shutil
 import sys
 import tempfile
 import time
+from decimal import Decimal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -43,6 +47,9 @@ OUT_DIR = os.path.join(ROOT, "docs", "next")
 SRC = os.path.join(ROOT, "site_src")
 TEMPLATES = os.path.join(SRC, "templates")
 STATIC = os.path.join(SRC, "static")
+ABOUT_JSON = os.path.join(SRC, "content", "about.json")
+SITE_ROOT_PREFIX = "../"        # build root -> folder holding ai.html (docs/next/ -> docs/); "" after the swap
+AI_PULSE_FILE = "ai.html"
 
 WORDMARK = "BKIQ Markets"
 FONT_MODE = "google"            # "google" (one Google Fonts link) or "system" (fallback stacks only)
@@ -61,6 +68,16 @@ PAGES = [
     ("trust", "Trust", "trust/index.html"),
 ]
 STATIC_ASSETS = ["tokens.css", "site.css", "site.js"]
+
+# Trust page (12c-1): the only static sentences besides the disclosure partial and headings
+STALE_RULE = ("When the price date is older than the last completed NYSE session, every page shows a notice "
+              "with both dates.")
+PIT_NOTE = "Series with a fail verdict are not charted on this site."
+UNIVERSE_SCOPES = ("display", "fragility")                  # grouping order of meta.universe.excluded
+DEF_FIELDS = ("name", "formula", "inputs", "window", "thresholds", "source", "limitations")
+EXTRA_LABELS = {"unit": "Unit", "weight": "Weight", "weights": "Weights", "factors": "Factors",
+                "thresholds_by_class": "Thresholds by class", "regime_scores": "Regime scores",
+                "excluded": "Excluded"}
 
 SIGNAL_SHAPE = {"RED": "\u25a0", "AMBER": "\u25b2", "GREEN": "\u25cf"}   # square, triangle, circle
 SIGNAL_RANK = {"RED": "3", "AMBER": "2", "GREEN": "1"}
@@ -191,7 +208,8 @@ def title_rag(c):
             hi = r
     return (f"{fmt_num(req(facts, 'n_stressed'), 0)} of {fmt_num(req(facts, 'n_instruments'), 0)} "
             f"instruments carry an AMBER or RED signal; by class the share runs from "
-            f"{fmt_num(lo['pct'], 0)}% ({lo['label']}) to {fmt_num(hi['pct'], 0)}% ({hi['label']})"), lo, hi
+            f"{fmt_num(lo['pct'], 0)}% ({class_title(lo['label'])}) to {fmt_num(hi['pct'], 0)}% "
+            f"({class_title(hi['label'])})"), lo, hi
 
 
 def _gl_split(c):
@@ -259,9 +277,9 @@ def fg_zones(site):
 def exhibit_rag(site):
     c = chart(site, "rag_by_asset_class")
     title, lo, hi = title_rag(c)
-    rows = [(r["label"], r["n_stressed"], r["pct"]) for r in creq(c, "rows")]
+    rows = [(class_title(r["label"]), r["n_stressed"], r["pct"]) for r in creq(c, "rows")]
     svg = nc.share_bars(rows, "Share of instruments with an AMBER or RED signal by asset class",
-                        highlight=(lo["label"], hi["label"]), tone="bad")
+                        highlight=(class_title(lo["label"]), class_title(hi["label"])), tone="bad")
     d = req(site, f"definitions.{c['definition']}")
     measure = f"{req(d, 'name')}, % of the class (count in brackets)"
     return nc.exhibit_html(CHART_LABELS[c["id"]], title, measure, svg, source_line(site, c), "ex-" + c["id"])
@@ -426,7 +444,8 @@ def performance_context(site):
                         "dagger": bool(r.get("level_change")), "cells": cells,
                         "signal": signal_pill(req(r, "rag", at))})
         n = g.get("n", len(grows)) if g else len(grows)
-        out_groups.append({"class_key": key, "label": label, "n": fmt_num(n, 0), "parts": parts, "rows": trs})
+        out_groups.append({"class_key": key, "label": class_title(label), "n": fmt_num(n, 0), "parts": parts,
+                           "rows": trs})
 
     notes = []
     if any(r.get("level_change") for r in rows):
@@ -494,8 +513,10 @@ def class_labels(site):
 
 
 def class_title(label):
-    """Title form of a class label for exhibit titles only ('FIXED INCOME & CREDIT' -> 'Fixed Income &
-    Credit'); words of one or two letters (US, FX) stay upper case. The data is not changed."""
+    """Title form of a class label ('FIXED INCOME & CREDIT' -> 'Fixed Income & Credit'); words of one or
+    two letters (US, FX, EM) and words that are not all letters stay as they are. Display only: used for
+    exhibit titles, chart row labels and the Performance / Risk group headings (12c-1 C1); the data is
+    not changed."""
     return " ".join(w if len(w) <= 2 or not w.isalpha() else w[0].upper() + w[1:].lower()
                     for w in str(label).split(" "))
 
@@ -522,9 +543,9 @@ def title_volatility(c):
 def exhibit_volatility(site):
     c = chart(site, "volatility_by_class")
     title, lo, hi = title_volatility(c)
-    rows = [(r["label"], r.get("vol_21d_median"), r.get("vol_1m_ago_median")) for r in creq(c, "rows")]
+    rows = [(class_title(r["label"]), r.get("vol_21d_median"), r.get("vol_1m_ago_median")) for r in creq(c, "rows")]
     svg = nc.dumbbell_log(rows, "Median 21-session volatility by class, now and one month earlier",
-                          highlight=(lo["label"], hi["label"]))
+                          highlight=(class_title(lo["label"]), class_title(hi["label"])))
     d21, d1m = req(site, "definitions.vol21d"), req(site, "definitions.vol_1m_ago")
     measure = (f"{req(d21, 'name')} and {req(d1m, 'name')}, annualised %, log scale; median over the "
                f"instruments shown in each class")
@@ -797,7 +818,8 @@ def vol_table_block(site):
                         "dd": {"text": num(dd, 1, unit="%"), "sort": sort_key(dd)},
                         "signal": signal_pill(req(r, "rag", at)),
                         "sharpe": {"text": num(sh, 2), "sort": sort_key(sh)}})
-        groups.append({"class_key": key, "label": req(g, "class_label", G), "n": fmt_num(req(g, "n_total", G), 0),
+        groups.append({"class_key": key, "label": class_title(req(g, "class_label", G)),
+                       "n": fmt_num(req(g, "n_total", G), 0),
                        "parts": parts, "rows": trs})
     return {"groups": groups, "rf_text": req(rk, "rf.text", "risk"),
             "n_rows": fmt_num(len(req(rk, "rows", "risk")), 0),
@@ -932,6 +954,153 @@ def opportunities_context(site):
     }
 
 
+# --------------------------------------------------------------------------------------------
+# Trust page and AI Pulse wrapper (12c-1)
+# --------------------------------------------------------------------------------------------
+
+def exact_num(v, at):
+    """A number from a definition, printed through fmt_num with exactly the decimals it has in
+    site.json (so the text equals the stored value; nothing is rounded)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise BuildError(f"site.json: {at} is not a number: {v!r}")
+    exp = Decimal(repr(v)).as_tuple().exponent
+    return fmt_num(v, max(0, -exp))
+
+
+def _extra_text(v, at):
+    """Text of a definition field outside DEF_FIELDS: strings verbatim, numbers via exact_num()."""
+    if isinstance(v, str):
+        return v
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return exact_num(v, at)
+    if isinstance(v, list):
+        return ", ".join(_extra_text(x, f"{at}[]") for x in v)
+    if isinstance(v, dict):
+        return ", ".join(f"{k} {_extra_text(x, f'{at}.{k}')}" for k, x in v.items())
+    raise BuildError(f"site.json: {at} has an unsupported type")
+
+
+def registry_entry(site, key):
+    """One definitions entry, every field verbatim (the Trust page registry)."""
+    at = f"definitions.{key}"
+    d = req(site, at)
+    v = definition_view(site, key)
+    v["inputs"] = [str(x) for x in d.get("inputs") or []]
+    v["extras"] = []
+    for k in d:
+        if k in DEF_FIELDS:
+            continue
+        val = d[k]
+        if isinstance(val, dict):
+            items = [f"{sk}: {_extra_text(x, f'{at}.{k}.{sk}')}" for sk, x in val.items()]
+        else:
+            items = [_extra_text(val, f"{at}.{k}")]
+        v["extras"].append({"key": k, "label": EXTRA_LABELS.get(k, k), "vals": items})
+    return v
+
+
+def trust_context(site, about):
+    meta = req(site, "meta")
+    M = "meta"
+    uni = req(meta, "universe", M)
+    excluded = req(uni, "excluded", "meta.universe")
+    scopes = list(UNIVERSE_SCOPES) + sorted({e.get("scope") for e in excluded} - set(UNIVERSE_SCOPES) - {None})
+    groups = []
+    for sc in scopes:
+        rows = [{"ticker": req(e, "ticker", "meta.universe.excluded[]"), "reason": req(e, "reason", "meta.universe.excluded[]")}
+                for e in excluded if e.get("scope") == sc]
+        if rows:
+            groups.append({"scope": sc, "n": fmt_num(len(rows), 0), "rows": rows})
+    credit = []
+    cs = site.get("credit_spreads")
+    if isinstance(cs, dict):
+        for i, se in enumerate(cs.get("series") or []):
+            at = f"credit_spreads.series[{i}]"
+            credit.append({"name": req(se, "name", at), "id": req(se, "id", at),
+                           "last_obs_date": req(se, "last_obs_date", at)})
+    val = req(site, "fragility.validation")
+    V = "fragility.validation"
+
+    def verdict(k):
+        b = req(val, k, V)
+        if not isinstance(b, bool):
+            raise BuildError(f"site.json: {V}.{k} is not true / false: {b!r}")
+        return "pass" if b else "fail"
+    validation = [
+        {"key": "T1_composite_ic", "text": fmt_num(req(val, "T1_composite_ic", V), 3)},
+        {"key": "T1_pass", "text": verdict("T1_pass")},
+        {"key": "T2_baseline_ic", "text": fmt_num(req(val, "T2_baseline_ic", V), 3)},
+        {"key": "T2_gain", "text": fmt_num(req(val, "T2_gain", V), 3, signed=True)},
+        {"key": "T2_pass", "text": verdict("T2_pass")},
+    ]
+    rule_id = req(val, "rule", V)
+    defs = req(site, "definitions")
+    keys = sorted(defs, key=lambda k: (str(req(defs[k], "name", f"definitions.{k}")).lower(), k))
+    entries = [registry_entry(site, k) for k in keys]
+    limits = [{"id": e["id"], "name": e["name"], "lims": e["limitations"]} for e in entries if e["limitations"]]
+    return {
+        "price_source": req(meta, "source", M),
+        "sources": [{"key": k, "label": k.replace("_", " "), "provider": v}
+                    for k, v in req(meta, "sources", M).items()],
+        "price_date": req(meta, "price_as_of_date", M),
+        "session": req(meta, "last_completed_nyse_session", M),
+        "generated_sgt": sgt(req(meta, "generated_at", M)),
+        "engines": [{"key": k, "text": str(v)} for k, v in req(meta, "engine_versions", M).items()],
+        "universe": {"tracked": fmt_num(req(uni, "tracked", "meta.universe"), 0),
+                     "with_price_data": fmt_num(req(uni, "with_price_data", "meta.universe"), 0),
+                     "scored": fmt_num(req(uni, "scored_fragility", "meta.universe"), 0),
+                     "n_excluded": fmt_num(len(excluded), 0), "groups": groups},
+        "credit": credit,
+        "stale_rule": STALE_RULE,
+        "validation": validation,
+        "validation_rule": registry_entry(site, rule_id),
+        "pit": [{"series": k, "verdict": str(v)} for k, v in req(meta, "pit_status", M).items()],
+        "pit_audit": req(meta, "pit_audit", M),
+        "pit_note": PIT_NOTE,
+        "entries": entries,
+        "limits": limits,
+        "about": about,
+        "exhibits": [],
+    }
+
+
+def load_about(path=ABOUT_JSON):
+    """site_src/content/about.json: {"linkedin_url": "", "about_text": ""}; empty fields are not shown."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError) as exc:
+        raise BuildError(f"cannot read {path}: {exc}")
+    return check_about(data)
+
+
+def check_about(data):
+    if not isinstance(data, dict):
+        raise BuildError("about.json: top level is not an object")
+    url = data.get("linkedin_url") or ""
+    text = data.get("about_text") or ""
+    if not isinstance(url, str) or not isinstance(text, str):
+        raise BuildError("about.json: linkedin_url and about_text must be strings")
+    url, text = url.strip(), text.strip()
+    if url and not re.fullmatch(r"https://([a-z]{2,3}\.)?linkedin\.com/[^\s\"'<>]+", url):
+        raise BuildError(f"about.json: linkedin_url must be an https://linkedin.com/ address, not {url!r}")
+    if re.search(r"[\w.+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}", url + " " + text):
+        raise BuildError("about.json: no email address may appear on the site")
+    return {"linkedin_url": url, "about_text": text}
+
+
+def check_site_root(prefix):
+    """--root-prefix: '' or a run of '../' (relative, so the frame stays same-origin)."""
+    if not isinstance(prefix, str) or not re.fullmatch(r"(\.\./)*", prefix):
+        raise BuildError(f"root prefix must be '' or a run of '../', not {prefix!r}")
+    return prefix
+
+
+def ai_pulse_context(page_path, site_root):
+    src = root_prefix(page_path) + check_site_root(site_root) + AI_PULSE_FILE
+    return {"frame_src": src, "exhibits": []}
+
+
 def common_context(site, page_path, page_key, font_mode):
     meta = req(site, "meta")
     root = root_prefix(page_path)
@@ -952,7 +1121,7 @@ def common_context(site, page_path, page_key, font_mode):
                      f"{fmt_num(req(meta, 'universe.scored_fragility', 'meta'), 0)} scored"),
     }
     return {"root": root, "nav": nav, "stale": stale, "footer": footer, "wordmark": WORDMARK,
-            "font_mode": font_mode}
+            "font_mode": font_mode, "trust_href": rel(page_path, "trust/index.html")}
 
 
 # --------------------------------------------------------------------------------------------
@@ -966,16 +1135,28 @@ def _env():
                               undefined=jinja2.StrictUndefined)
 
 
-def render(site, font_mode=FONT_MODE):
-    """{relative output path: bytes} for the whole site; raises BuildError, writes nothing."""
+def check_pit_charts(site):
+    """Every charted series must not carry a 'fail' point-in-time verdict (the Trust page says so)."""
+    for cid in CHART_LABELS:
+        if creq(chart(site, cid), "pit_status") == "fail":
+            raise BuildError(f"site.json: chart {cid!r} has pit_status 'fail' and may not be charted")
+
+
+def render(site, font_mode=FONT_MODE, site_root=SITE_ROOT_PREFIX, about=None):
+    """{relative output path: bytes} for the whole site; raises BuildError, writes nothing.
+    about: the about.json fields (default: read ABOUT_JSON)."""
     import markupsafe
     if font_mode not in ("google", "system"):
         raise BuildError(f"font mode must be 'google' or 'system', not {font_mode!r}")
+    about = load_about() if about is None else check_about(about)
     env = _env()
     files = {}
     try:
+        check_pit_charts(site)
         page_ctx = {"overview": overview_context(site), "performance": performance_context(site),
-                    "risk": risk_context(site), "opportunities": opportunities_context(site)}
+                    "risk": risk_context(site), "opportunities": opportunities_context(site),
+                    "trust": trust_context(site, about),
+                    "ai-pulse": ai_pulse_context(dict((k, p) for k, _, p in PAGES)["ai-pulse"], site_root)}
     except (KeyError, TypeError, AttributeError) as exc:
         raise BuildError(f"site.json: missing or malformed required key {exc!s}")
     for key, label, path in PAGES:
@@ -1022,7 +1203,8 @@ def write_tree(files, out_dir):
             shutil.rmtree(tmp)
 
 
-def build(site_path=SITE_JSON, out_dir=OUT_DIR, font_mode=FONT_MODE):
+def build(site_path=SITE_JSON, out_dir=OUT_DIR, font_mode=FONT_MODE, site_root=SITE_ROOT_PREFIX,
+          about_path=ABOUT_JSON):
     """Read site.json, render every page, then write out_dir. Returns {path: size in bytes}."""
     try:
         with open(site_path, encoding="utf-8") as f:
@@ -1031,7 +1213,7 @@ def build(site_path=SITE_JSON, out_dir=OUT_DIR, font_mode=FONT_MODE):
         raise BuildError(f"cannot read {site_path}: {exc}")
     if not isinstance(site, dict):
         raise BuildError("site.json: top level is not an object")
-    files = render(site, font_mode)
+    files = render(site, font_mode, site_root, load_about(about_path))
     write_tree(files, out_dir)
     return {p: len(b) for p, b in sorted(files.items())}
 
@@ -1041,10 +1223,13 @@ def main(argv=None):
     ap.add_argument("--site", default=SITE_JSON)
     ap.add_argument("--out", default=OUT_DIR)
     ap.add_argument("--font-mode", default=FONT_MODE, choices=("google", "system"))
+    ap.add_argument("--root-prefix", default=SITE_ROOT_PREFIX,
+                    help="path from the build root to the folder holding ai.html ('../' under docs/next/, '' after the swap)")
+    ap.add_argument("--about", default=ABOUT_JSON)
     a = ap.parse_args(argv)
     t0 = time.perf_counter()
     try:
-        sizes = build(a.site, a.out, a.font_mode)
+        sizes = build(a.site, a.out, a.font_mode, a.root_prefix, a.about)
     except BuildError as exc:
         print(f"[build_site] ERROR {exc}; {a.out} left unchanged")
         return 1

@@ -1,4 +1,4 @@
-"""Tasks #12a / #12b: tools/build_site.py (new site under docs/next/, decision D30).
+"""Tasks #12a / #12b / #12c-1: tools/build_site.py (new site under docs/next/, decision D30).
 
 Runs on tests/fixtures/site_min.json (synthetic numbers, same keys as docs/data/site.json), so it
 needs no live file. When docs/data/site.json and docs/index.html exist, the live build is also
@@ -36,7 +36,12 @@ NOTICE = "personal research, not investment advice, not for sale"
 DISCLOSURE_WORDING = [("This dashboard is a personal", "These notes are a personal"),
                       ("Nothing on this dashboard constitutes", "Nothing on this site constitutes"),
                       ("This dashboard is hosted publicly", "This site is hosted publicly"),
-                      ("project . It is built and maintained", "project . They are built and maintained")]
+                      ("project . It is built and maintained", "project . They are built and maintained"),
+                      ("use. It is not a financial product, not a regulated service, and is not offered",
+                       "use. They are not a financial product, not a regulated service, and are not offered")]
+OLD_C2 = "It is not a financial product, not a regulated service, and is not offered commercially to any third party."
+NEW_C2 = ("They are not a financial product, not a regulated service, and are not offered commercially to any "
+          "third party.")
 BROWSERS = [os.environ.get("BROWSER_BIN", ""),
             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
@@ -185,6 +190,12 @@ def exp_bp(v):
 
 # ---- expected titles, written independently of build_site -------------------------------------
 
+def tc(label):
+    """Title form, written independently of build_site.class_title: each all-letter word of three or
+    more letters capitalised; US / FX / EM and words with other characters kept."""
+    return " ".join(w if len(w) <= 2 or not w.isalpha() else w.capitalize() for w in label.split(" "))
+
+
 def expected_titles(site):
     ch = {c["id"]: c for c in site["charts"]}
     rag = ch["rag_by_asset_class"]
@@ -192,8 +203,8 @@ def expected_titles(site):
     lo = min(rows, key=lambda r: (r["pct"], rows.index(r)))
     hi = max(rows, key=lambda r: (r["pct"], -rows.index(r)))
     t_rag = (f"{rag['title_facts']['n_stressed']} of {rag['title_facts']['n_instruments']} instruments carry an "
-             f"AMBER or RED signal; by class the share runs from {fmt_num(lo['pct'], 0)}% ({lo['label']}) to "
-             f"{fmt_num(hi['pct'], 0)}% ({hi['label']})")
+             f"AMBER or RED signal; by class the share runs from {fmt_num(lo['pct'], 0)}% ({tc(lo['label'])}) to "
+             f"{fmt_num(hi['pct'], 0)}% ({tc(hi['label'])})")
     gl = ch["gainers_laggards_21d"]
     g = sorted([r for r in gl["rows"] if r["side"] == "gain"], key=lambda r: r["ret_21d_pct"])
     d = sorted([r for r in gl["rows"] if r["side"] != "gain"], key=lambda r: -r["ret_21d_pct"])
@@ -257,7 +268,7 @@ class FixtureBuild(unittest.TestCase):
         code = re.sub(r'"""(.*?)"""', "", src, flags=re.S)
         self.assertIsNone(re.search(r"\bround\(|\.format\(|\bformat\(|\{[^{}]*:[+ ]?[,0-9]*\.?\d*[dfe%]\}|%\.\d+f", code))
         for name in ("base.html", "overview.html", "performance.html", "stub.html", "risk.html",
-                     "opportunities.html", "_macros.html"):
+                     "opportunities.html", "_macros.html", "trust.html", "ai-pulse.html", "_defentry.html"):
             t = open(os.path.join(ROOT, "site_src", "templates", name), encoding="utf-8").read()
             self.assertIsNone(re.search(r"\|\s*(round|format)|\bformat\(|%\.\d", t), name)
 
@@ -286,7 +297,7 @@ class FixtureBuild(unittest.TestCase):
         rag = next(c for c in site["charts"] if c["id"] == "rag_by_asset_class")
         for r in rag["rows"]:
             self.assertIn(f"{fmt_num(r['pct'], 0)}% ({fmt_num(r['n_stressed'], 0)})", texts)
-            self.assertIn(r["label"], texts)
+            self.assertIn(tc(r["label"]), texts)
             n += 2
         fg = next(c for c in site["charts"] if c["id"] == "fear_greed_components")
         for r in fg["rows"]:
@@ -335,9 +346,14 @@ class FixtureBuild(unittest.TestCase):
         self.assertIn(MINUS, exp[1])
 
     def test_no_judgement_words(self):
+        data = sorted(set(site_strings(self.site)), key=len, reverse=True)
         for p in ("index.html", "performance/index.html", "risk/index.html", "opportunities/index.html",
                   "trust/index.html"):
-            text = visible_text(page(self.out, p)).lower()
+            text = visible_text(page(self.out, p))
+            if p.startswith("trust"):       # the registry prints site.json text verbatim; judge only ours
+                for v in data:
+                    text = text.replace(html.escape(v, quote=False), " ").replace(v, " ")
+            text = text.lower()
             for w in JUDGEMENT:
                 self.assertIsNone(re.search(rf"\b{re.escape(w)}\b", text), (p, w))
 
@@ -349,13 +365,17 @@ class FixtureBuild(unittest.TestCase):
             self.assertLessEqual(doc.count('<figure class="exhibit"'), 2, rel_path)
             self.assertIn('<meta name="robots" content="noindex">', doc, rel_path)
             hrefs = re.findall(r'(?:href|src)="([^"]+)"', doc)
-            nav = re.findall(r'<li><a href="([^"]+)"', doc)
+            main_nav = doc[doc.index('<nav aria-label="Main">'):]
+            nav = re.findall(r'<li><a href="([^"]+)"', main_nav[:main_nav.index("</nav>")])
             self.assertEqual(len(nav), 6, rel_path)
             self.assertEqual(doc.count('aria-current="page"'), 1, rel_path)
             for h in hrefs:
                 if h.startswith(("http://", "https://", "#")):
                     continue
                 self.assertFalse(h.startswith("/"), (rel_path, h))
+                h = h.split("#")[0]
+                if rel_path == "ai-pulse/index.html" and h == "../../ai.html":
+                    continue          # docs/ai.html, outside the build root (TrustAndWrapper tests it)
                 target = os.path.normpath(os.path.join(self.out, os.path.dirname(rel_path), h))
                 self.assertTrue(os.path.isfile(target), (rel_path, h))
                 self.assertTrue(target.startswith(os.path.normpath(self.out)), (rel_path, h))
@@ -375,14 +395,15 @@ class FixtureBuild(unittest.TestCase):
             self.assertIn(self.site["definitions"][d]["formula"], html.unescape(det))
         self.assertNotIn("SITE_SCHEMA", self.ov)
 
-    def test_stubs_and_layout(self):
+    def test_pages_and_layout(self):
         for p in ("ai-pulse", "trust"):
             doc = page(self.out, f"{p}/index.html")
-            self.assertIn("Not built yet", doc)
+            self.assertNotIn("Not built yet", doc)
             self.assertNotIn("<figure", doc)
         for p in ("risk", "opportunities"):
             self.assertNotIn("Not built yet", page(self.out, f"{p}/index.html"))
-        for p in ("index.html", "performance/index.html", "risk/index.html", "opportunities/index.html"):
+        for p in ("index.html", "performance/index.html", "risk/index.html", "opportunities/index.html",
+                  "ai-pulse/index.html", "trust/index.html"):
             doc = page(self.out, p)
             self.assertIn('<a class="skip" href="#main">', doc)
             self.assertIn('<main id="main"', doc)
@@ -726,9 +747,6 @@ def risk_titles(site):
     lo = min(rows, key=lambda r: (r["vol_21d_median"], rows.index(r)))
     hi = max(rows, key=lambda r: (r["vol_21d_median"], -rows.index(r)))
     tf = v["title_facts"]
-
-    def tc(label):       # title form: each word capitalised, US / FX and other 1-2 letter words kept
-        return " ".join(w if len(w) <= 2 or not w.isalpha() else w.capitalize() for w in label.split(" "))
     t_vol = (f"Across {tf['n_classes']} classes the median 21-session volatility runs from "
              f"{fmt_num(lo['vol_21d_median'], 1)}% ({tc(lo['label'])}) to {fmt_num(hi['vol_21d_median'], 1)}% "
              f"({tc(hi['label'])}); {tf['n_shown']} of {tf['n_total']} instruments have a value")
@@ -973,7 +991,7 @@ class RiskFixture(unittest.TestCase, RiskOppChecks):
         self.assertIn("var(--bad)", ex)
         self.assertNotIn("var(--accent)", ex)
         css = open(os.path.join(ROOT, "site_src", "static", "site.css"), encoding="utf-8").read()
-        pr = css[css.rindex("@media print"):]
+        pr = css[css.index("@media print {\n  .pill"):]
         self.assertNotIn(".pill { display: none", pr)
         self.assertIn(".pill { border-color: currentColor; }", pr)
 
@@ -995,7 +1013,9 @@ class RiskFixture(unittest.TestCase, RiskOppChecks):
             blocks = re.findall(r'<details class="how" id="how-[\w-]+">.*?</details>', doc, re.S)
             self.assertEqual(len(blocks), n_blocks)
             for b in blocks:
-                for name in re.findall(r"<h4>(.*?)</h4>", b):
+                names = re.findall(r"<h3>(.*?)</h3>", b)
+                self.assertTrue(names)
+                for name in names:
                     d = next(v for v in self.site["definitions"].values() if v["name"] == html.unescape(name))
                     ub = html.unescape(b)
                     self.assertIn(d["formula"], ub)
@@ -1238,6 +1258,405 @@ class NarrowViewport(unittest.TestCase):
         self.assertEqual(scroll_w, client_w)
         self.assertEqual(inc, dec)        # Overview 2, Performance 1, Risk 2 (volatility + the shown heatmap tab)
         shutil.rmtree(os.path.dirname(out))
+
+
+# ---- 12c-1: Trust page, AI Pulse wrapper, wording, accessibility -------------------------------
+
+EMAIL = re.compile(r"[\w.+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+PAGES_ALL = ("index.html", "performance/index.html", "risk/index.html", "opportunities/index.html",
+             "ai-pulse/index.html", "trust/index.html")
+STALE_RULE = ("When the price date is older than the last completed NYSE session, every page shows a notice "
+              "with both dates.")
+PIT_NOTE = "Series with a fail verdict are not charted on this site."
+
+
+def section(doc, sec_id):
+    a = doc.index(f'<section class="block" id="{sec_id}"')
+    return doc[a:doc.index("</section>\n\n", a) if "</section>\n\n" in doc[a:] else len(doc)]
+
+
+def def_sections(doc):
+    """{key: inner html} of the Trust page registry entries."""
+    return dict(re.findall(r'<section class="def" id="def-([\w-]+)" aria-labelledby="h-def-[\w-]+">(.*?)</section>',
+                           doc, re.S))
+
+
+def field(block, name):
+    m = re.search(rf'<(span|ul) data-f="{name}">(.*?)</\1>', block, re.S)
+    return None if m is None else m.group(2)
+
+
+def li_texts(fragment):
+    return [html.unescape(x) for x in re.findall(r"<li>(.*?)</li>", fragment or "", re.S)]
+
+
+class Headings(HTMLParser):
+    """Heading levels outside <svg>, landmark tags, and every <table> / <th> / <svg> attribute set."""
+
+    def __init__(self):
+        super().__init__()
+        self.levels, self.tags, self.svgs, self.ths, self.tables, self.svg_depth = [], set(), [], [], [], 0
+        self.cur_table = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        self.tags.add(tag)
+        if tag == "svg":
+            if self.svg_depth == 0:
+                self.svgs.append(a)
+            self.svg_depth += 1
+        elif self.svg_depth == 0 and re.fullmatch(r"h[1-6]", tag):
+            self.levels.append(int(tag[1]))
+        if tag == "table":
+            self.cur_table = {"id": a.get("id"), "caption": False}
+            self.tables.append(self.cur_table)
+        elif tag == "caption" and self.cur_table is not None:
+            self.cur_table["caption"] = True
+        elif tag == "th":
+            self.ths.append(a)
+
+    def handle_endtag(self, tag):
+        if tag == "svg":
+            self.svg_depth -= 1
+
+
+def headings(doc):
+    p = Headings()
+    p.feed(doc)
+    return p
+
+
+def check_link_targets(test, out, rel_paths):
+    """Every href with a fragment points to an id that exists on the target page."""
+    n = 0
+    for rel_path in rel_paths:
+        doc = page(out, rel_path)
+        for h in re.findall(r'href="([^"]*#[^"]+)"', doc):
+            if h.startswith(("http://", "https://")):
+                continue
+            path, frag = h.split("#", 1)
+            target = rel_path if not path else posix_norm(rel_path, path)
+            tdoc = page(out, target)
+            test.assertIn(f'id="{frag}"', tdoc, (rel_path, h))
+            n += 1
+    return n
+
+
+def posix_norm(from_path, href):
+    import posixpath
+    return posixpath.normpath(posixpath.join(posixpath.dirname(from_path), href))
+
+
+class TrustChecks:
+    """Shared by the fixture and live runs; needs self.site, self.out, self.trust."""
+
+    def test_definitions_registry_verbatim(self):
+        defs = self.site["definitions"]
+        secs = def_sections(self.trust)
+        self.assertEqual(set(secs), set(defs))
+        for k in defs:
+            self.assertEqual(self.trust.count(f'id="def-{k}"'), 1, k)
+        # sorted by name, with a contents list in the same order
+        order = sorted(defs, key=lambda k: (defs[k]["name"].lower(), k))
+        self.assertEqual(re.findall(r'<section class="def" id="def-([\w-]+)"', self.trust), order)
+        toc = section(self.trust, "definitions")
+        toc = toc[:toc.index("</nav>")]
+        self.assertEqual(re.findall(r'href="#def-([\w-]+)"', toc), order)
+        n = 0
+        for k, d in defs.items():
+            b = secs[k]
+            self.assertEqual(html.unescape(re.search(r"<h3[^>]*>(.*?)</h3>", b).group(1)), d["name"]); n += 1
+            self.assertEqual(html.unescape(field(b, "formula")), d["formula"]); n += 1
+            for f in ("window", "source", "unit"):
+                if d.get(f):
+                    self.assertEqual(html.unescape(field(b, f)), d[f], (k, f)); n += 1
+            if d.get("inputs"):
+                self.assertEqual(html.unescape(field(b, "inputs")), ", ".join(d["inputs"]), k); n += 1
+            th = [t for t in d.get("thresholds") or [] if isinstance(t, dict)]
+            if th:
+                self.assertEqual(li_texts(field(b, "thresholds")), [f"{t['label']}: {t['rule']}" for t in th], k)
+                n += 1
+            if d.get("limitations"):
+                self.assertEqual(li_texts(field(b, "limitations")), d["limitations"], k); n += 1
+            else:
+                self.assertIsNone(field(b, "limitations"))
+            if isinstance(d.get("weight"), float):
+                self.assertEqual(field(b, "weight"), repr(d["weight"]), k); n += 1
+            if isinstance(d.get("excluded"), list):
+                self.assertEqual(html.unescape(field(b, "excluded")), ", ".join(d["excluded"]), k); n += 1
+        self.assertGreaterEqual(n, 30)
+        self.n_verbatim = n
+
+    def test_known_limitations_from_registry(self):
+        defs = self.site["definitions"]
+        sec = section(self.trust, "limitations")
+        got = re.findall(r'<h3 id="h-lim-([\w-]+)"><a href="#def-\1">(.*?)</a></h3>\s*<ul data-def="\1">(.*?)</ul>', sec, re.S)
+        order = [k for k in sorted(defs, key=lambda k: (defs[k]["name"].lower(), k)) if defs[k].get("limitations")]
+        self.assertEqual([g[0] for g in got], order)
+        for k, name, ul in got:
+            self.assertEqual(html.unescape(name), defs[k]["name"])
+            self.assertEqual(li_texts(ul), defs[k]["limitations"])
+
+    def test_pit_table_equals_meta(self):
+        rows = re.findall(r'<tr data-key="([\w-]+)"><th scope="row"><code>\1</code></th><td class="t">(\w+)</td></tr>',
+                          section(self.trust, "pit"))
+        self.assertEqual(rows, list(self.site["meta"]["pit_status"].items()))
+        self.assertIn(f'<p class="notes" data-key="pit-note">{PIT_NOTE}</p>', self.trust)
+        self.assertIn(html.escape(self.site["meta"]["pit_audit"]), self.trust)
+        # the note is true: no chart on any page carries a 'fail' verdict
+        status = {c["id"]: c.get("pit_status") for c in self.site["charts"]}
+        n_fig = 0
+        for p in PAGES_ALL:
+            figs = re.findall(r'<figure class="exhibit[^"]*" aria-labelledby="ex-([a-z0-9_]+?)(?:-\d+)?"', page(self.out, p))
+            for cid in figs:
+                self.assertNotEqual(status[cid], "fail", (p, cid))
+            n_fig += len(figs)
+        self.assertEqual(n_fig, 5)
+
+    def test_validation_numbers(self):
+        v = self.site["fragility"]["validation"]
+        rows = dict(re.findall(r'<tr data-key="(\w+)"><th scope="row"><code>\1</code></th><td class="n">([^<]+)</td></tr>',
+                               section(self.trust, "validation")))
+        self.assertEqual(rows, {"T1_composite_ic": fmt_num(v["T1_composite_ic"], 3),
+                                "T1_pass": "pass" if v["T1_pass"] else "fail",
+                                "T2_baseline_ic": fmt_num(v["T2_baseline_ic"], 3),
+                                "T2_gain": fmt_num(v["T2_gain"], 3, signed=True),
+                                "T2_pass": "pass" if v["T2_pass"] else "fail"})
+        rule = self.site["definitions"][v["rule"]]
+        self.assertIn(html.escape(rule["formula"], quote=False), section(self.trust, "validation"))
+
+    def test_sources_universe_engines(self):
+        m = self.site["meta"]
+        sec = section(self.trust, "sources")
+        self.assertIn(f'<span data-key="price-source">{html.escape(m["source"])}</span>', sec)
+        self.assertIn(f'<span data-key="price-date">{m["price_as_of_date"]}</span>', sec)
+        self.assertIn(f'<span data-key="session">{m["last_completed_nyse_session"]}</span>', sec)
+        self.assertIn(f'<span data-key="generated">{bs.sgt(m["generated_at"])}</span>', sec)
+        self.assertIn(f'<p class="legend" data-key="stale-rule">{STALE_RULE}</p>', sec)
+        self.assertEqual(re.findall(r'<tr data-key="(\w+)"><th scope="row">[^<]*</th><td class="t">([^<]*)</td></tr>',
+                                    sec[sec.index('id="sources-table"'):sec.index('id="cap-engines"')])[:len(m["sources"])],
+                         list(m["sources"].items()))
+        eng = re.findall(r'<tr data-key="(\w+)"><th scope="row">\1</th><td class="t">([^<]*)</td></tr>',
+                         sec[sec.index('id="engines-table"'):])
+        self.assertEqual([(k, html.unescape(v)) for k, v in eng], [(k, str(v)) for k, v in m["engine_versions"].items()])
+        u = m["universe"]
+        for key, v in (("tracked", u["tracked"]), ("with-price-data", u["with_price_data"]), ("scored", u["scored_fragility"])):
+            self.assertIn(f'<span data-key="{key}">{fmt_num(v, 0)}</span>', sec)
+        for scope in ("display", "fragility"):
+            exp = [(e["ticker"], e["reason"]) for e in u["excluded"] if e["scope"] == scope]
+            t = sec[sec.index(f'id="excluded-{scope}-table"'):]
+            t = t[:t.index("</table>")]
+            got = [(html.unescape(a), html.unescape(b)) for a, b in
+                   re.findall(r'<tr><th scope="row">([^<]*)</th><td class="t">([^<]*)</td></tr>', t)]
+            self.assertEqual(got, exp, scope)
+        for se in (self.site.get("credit_spreads") or {}).get("series") or []:
+            self.assertIn(f'<td class="t">{se["id"]}</td><td class="t">{se["last_obs_date"]}</td>', sec)
+
+    def test_link_targets_resolve_and_full_definition_links(self):
+        n = check_link_targets(self, self.out, PAGES_ALL)
+        self.assertGreater(n, 50)
+        for p in ("index.html", "risk/index.html", "opportunities/index.html"):
+            doc = page(self.out, p)
+            blocks = re.findall(r'<section class="def"( id="def-[\w-]+")?>(.*?)</section>', doc, re.S)
+            self.assertTrue(blocks, p)
+            for _, b in blocks:
+                m = re.search(r'<a href="(?:\.\./)?trust/index\.html#def-([\w-]+)">Full definition<span class="vh">: (.*?)</span></a>', b)
+                self.assertIsNotNone(m, (p, b[:120]))
+                self.assertEqual(html.unescape(m.group(2)), self.site["definitions"][m.group(1)]["name"])
+
+    def test_no_email_and_c2_sentence(self):
+        for p in PAGES_ALL:
+            doc = page(self.out, p)
+            self.assertIsNone(EMAIL.search(doc), p)
+            self.assertNotIn(OLD_C2, doc)
+            self.assertIn(NEW_C2, doc, p)
+
+
+class TrustFixture(unittest.TestCase, TrustChecks):
+    @classmethod
+    def setUpClass(cls):
+        cls.site = load(FIXTURE)
+        cls.out = build_into(cls.site)
+        cls.trust = page(cls.out, "trust/index.html")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(os.path.dirname(cls.out), ignore_errors=True)
+
+    def test_trust_order_and_no_exhibit(self):
+        ids = re.findall(r'<section class="block" id="([\w-]+)"', self.trust)
+        self.assertEqual(ids, ["status", "sources", "validation", "pit", "definitions", "limitations"])
+        self.assertNotIn("<figure", self.trust)
+        self.assertNotIn("Change log", self.trust)
+        st = section(self.trust, "status")
+        with open(os.path.join(ROOT, "site_src", "templates", "_disclosure.html"), encoding="utf-8") as f:
+            self.assertIn(f.read().strip(), st)
+
+    def test_about_empty_and_set(self):
+        for doc in (self.trust,):
+            self.assertNotIn('id="about"', doc)
+            self.assertNotIn("About and contact", doc)
+        for p in PAGES_ALL:
+            doc = page(self.out, p)
+            self.assertIsNone(re.search(r"<h([1-6])[^>]*>\s*</h\1>", doc), p)
+            self.assertIsNone(re.search(r"<a\b[^>]*>\s*</a>", doc), p)
+            self.assertNotIn('href=""', doc, p)
+        url = "https://www.linkedin.com/in/example-profile"
+        files = bs.render(self.site, about={"linkedin_url": url, "about_text": ""})
+        doc = files["trust/index.html"].decode("utf-8")
+        links = re.findall(r"<a [^>]*linkedin[^>]*>", doc)
+        self.assertEqual(links, [f'<a href="{url}" rel="noopener noreferrer">'])
+        self.assertEqual(doc.count('rel="noopener noreferrer"'), 1)
+        self.assertNotIn('data-key="about-text"', doc)
+        self.assertIsNone(re.search(r"<h([1-6])[^>]*>\s*</h\1>", doc))
+        doc = bs.render(self.site, about={"linkedin_url": "", "about_text": "Synthetic about text."})["trust/index.html"].decode()
+        self.assertIn('<p data-key="about-text">Synthetic about text.</p>', doc)
+        self.assertNotIn("noopener", doc)
+        for bad in ({"linkedin_url": "javascript:alert(1)"}, {"linkedin_url": "http://linkedin.com/in/x"},
+                    {"linkedin_url": "https://evil.example/in/x"}, {"about_text": "write to someone@example.com"},
+                    {"linkedin_url": 3}):
+            with self.assertRaises(bs.BuildError, msg=str(bad)):
+                bs.render(self.site, about=bad)
+        with open(bs.ABOUT_JSON, encoding="utf-8") as f:
+            self.assertEqual(json.load(f), {"linkedin_url": "", "about_text": ""})
+
+    def test_ai_pulse_wrapper_and_root_prefix(self):
+        doc = page(self.out, "ai-pulse/index.html")
+        self.assertIn('<iframe id="ai-frame" class="ai-frame" title="AI Pulse" src="../../ai.html"></iframe>', doc)
+        self.assertIn('<noscript><p class="frame-link"><a href="../../ai.html">Open AI Pulse in its own page</a></p></noscript>', doc)
+        self.assertIn('<p class="frame-link" data-key="frame-link"><a href="../../ai.html">Open AI Pulse in its own page</a></p>', doc)
+        self.assertIn('<li><a href="index.html" aria-current="page">AI Pulse</a></li>', doc)
+        self.assertEqual(bs.SITE_ROOT_PREFIX, "../")
+        swapped = bs.render(self.site, site_root="")["ai-pulse/index.html"].decode()
+        self.assertIn('src="../ai.html"', swapped)
+        self.assertEqual(swapped.count('href="../ai.html"'), 2)
+        for bad in ("/", "https://example.com/", "..", "../x/", "./"):
+            with self.assertRaises(bs.BuildError, msg=bad):
+                bs.render(self.site, site_root=bad)
+        d = tempfile.mkdtemp(prefix="nextsite-")
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(bs.main(["--site", FIXTURE, "--out", os.path.join(d, "o"), "--root-prefix", ""]), 0)
+        self.assertIn('src="../ai.html"', page(os.path.join(d, "o"), "ai-pulse/index.html"))
+        shutil.rmtree(d)
+        js = open(os.path.join(ROOT, "site_src", "static", "site.js"), encoding="utf-8").read()
+        self.assertIn("scrollHeight", js)
+        self.assertIn('getElementById("ai-frame")', js)
+        css = open(os.path.join(ROOT, "site_src", "static", "site.css"), encoding="utf-8").read()
+        self.assertRegex(css, r"\.ai-frame\s*\{[^}]*min-height:\s*\d+px")
+
+    @unittest.skipUnless(shutil.which("git"), "git not available")
+    def test_ai_html_unchanged(self):
+        def blob(rev):
+            r = subprocess.run(["git", "show", f"{rev}:docs/ai.html"], cwd=ROOT, capture_output=True)
+            return r.stdout if r.returncode == 0 else None
+        base = blob("origin/main")
+        if base is None:
+            self.skipTest("origin/main not available")
+        sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
+        self.assertEqual(sha(blob("HEAD")), sha(base))
+        with open(os.path.join(ROOT, "docs", "ai.html"), "rb") as f:
+            self.assertEqual(sha(f.read().replace(b"\r\n", b"\n")), sha(base.replace(b"\r\n", b"\n")))
+
+    def test_pit_fail_chart_refused(self):
+        s = copy.deepcopy(self.site)
+        next(c for c in s["charts"] if c["id"] == "correlation_change")["pit_status"] = "fail"
+        with self.assertRaisesRegex(bs.BuildError, "correlation_change.*pit_status 'fail'"):
+            bs.render(s)
+
+    def test_missing_trust_keys(self):
+        for path in (("fragility", "validation", "T2_gain"), ("meta", "pit_status"), ("meta", "universe", "excluded"),
+                     ("meta", "engine_versions")):
+            s = copy.deepcopy(self.site)
+            o = s
+            for k in path[:-1]:
+                o = o[k]
+            del o[path[-1]]
+            with self.assertRaisesRegex(bs.BuildError, re.escape(".".join(path))):
+                bs.render(s)
+
+    def test_title_case_helper_and_uses(self):
+        ct = bs.class_title
+        self.assertEqual(ct("FIXED INCOME & CREDIT"), "Fixed Income & Credit")
+        self.assertEqual(ct("EQUITIES \u2014 US BROAD"), "Equities \u2014 US Broad")
+        self.assertEqual(ct("FX"), "FX")
+        self.assertEqual(ct("EQUITIES \u2014 EM ASIA"), "Equities \u2014 EM Asia")
+        self.assertEqual(ct("FX (MAJORS)"), "FX (MAJORS)")
+        self.assertEqual(ct("Already Title"), "Already Title")
+        pf = page(self.out, "performance/index.html")
+        heads = [html.unescape(x) for x in re.findall(r'class="gbtn" aria-expanded="true" aria-controls="g-\w+">([^<]+)</button>', pf)]
+        self.assertEqual(heads, [tc(g["class_label"]) for g in self.site["performance"]["groups"]])
+        rk = page(self.out, "risk/index.html")
+        heads = [html.unescape(x) for x in re.findall(r'aria-controls="v-\w+">([^<]+)</button>', rk)]
+        self.assertEqual(heads, [tc(g["class_label"]) for g in self.site["risk"]["groups"]])
+        ch = {c["id"]: c for c in self.site["charts"]}
+        for p, cid in (("index.html", "rag_by_asset_class"), ("risk/index.html", "volatility_by_class")):
+            doc = page(self.out, p)
+            fig = doc[doc.index(f'aria-labelledby="ex-{cid}"'):]
+            labels = set(svg_texts(fig[:fig.index("</figure>")]))
+            for r in ch[cid]["rows"]:
+                self.assertIn(tc(r["label"]), labels, (cid, r["label"]))
+                if tc(r["label"]) != r["label"]:
+                    self.assertNotIn(r["label"], labels)
+
+    def test_exhibit_counts(self):
+        counts = {p: page(self.out, p).count("<figure") for p in PAGES_ALL}
+        self.assertEqual(counts, {"index.html": 2, "performance/index.html": 1, "risk/index.html": 2,
+                                  "opportunities/index.html": 0, "ai-pulse/index.html": 0, "trust/index.html": 0})
+
+    def test_accessibility_structure(self):
+        for p in PAGES_ALL:
+            doc = page(self.out, p)
+            h = headings(doc)
+            self.assertEqual(h.levels.count(1), 1, p)
+            self.assertEqual(h.levels[0], 1, p)
+            for a, b in zip(h.levels, h.levels[1:]):
+                self.assertLessEqual(b, a + 1, (p, h.levels))
+            for tag in ("header", "nav", "main", "footer"):
+                self.assertIn(tag, h.tags, (p, tag))
+            self.assertIn('<html lang="en">', doc)
+            self.assertIn('<a class="skip" href="#main">', doc)
+            self.assertIn('<main id="main"', doc)
+            for t in h.tables:
+                self.assertTrue(t["caption"], (p, t["id"]))
+            for th in h.ths:
+                self.assertIn(th.get("scope"), ("col", "row", "colgroup", "rowgroup"), (p, th))
+            for svg in h.svgs:
+                self.assertEqual(svg.get("role"), "img", p)
+                self.assertTrue(svg.get("aria-label") or svg.get("aria-labelledby"), p)
+            ids = re.findall(r'\sid="([^"]+)"', doc)
+            self.assertEqual(len(ids), len(set(ids)), (p, [i for i in ids if ids.count(i) > 1][:5]))
+        css = open(os.path.join(ROOT, "site_src", "static", "site.css"), encoding="utf-8").read()
+        self.assertRegex(css, r":focus-visible\s*\{[^}]*outline:\s*2px solid")
+        self.assertRegex(css, r"prefers-reduced-motion: reduce\)\s*\{[^}]*\{[^}]*animation-duration")
+        self.assertRegex(css, r"@media print\s*\{[^}]*\.pill\s*\{\s*border-color:\s*currentColor")
+        self.assertRegex(css, r"@media print\s*\{\s*\.skip, \.theme, nav")
+        js = open(os.path.join(ROOT, "site_src", "static", "site.js"), encoding="utf-8").read()
+        for key in ("ArrowRight", "ArrowLeft", "Home", "End"):
+            self.assertIn(f'"{key}"', js)
+        self.assertRegex(js, r'beforeprint[\s\S]*querySelectorAll\("details"\)[\s\S]*\.open = true')
+        # theme toggle buttons come before the nav in the tab order; tabs keep one tab stop
+        base = open(os.path.join(ROOT, "site_src", "templates", "base.html"), encoding="utf-8").read()
+        self.assertLess(base.index('data-mode="light"'), base.index('data-mode="system"'))
+        self.assertLess(base.index('data-mode="system"'), base.index('<nav aria-label="Main">'))
+        self.assertNotRegex(base + "".join(page(self.out, p) for p in PAGES_ALL), r'tabindex="[1-9]')
+
+
+@unittest.skipUnless(HAVE_LIVE, "live docs/data/site.json not present")
+class TrustLive(unittest.TestCase, TrustChecks):
+    @classmethod
+    def setUpClass(cls):
+        cls.site = load(LIVE_SITE)
+        cls.out = build_into(cls.site)
+        cls.trust = page(cls.out, "trust/index.html")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(os.path.dirname(cls.out), ignore_errors=True)
+
+    def test_live_counts(self):
+        self.assertEqual(len(def_sections(self.trust)), len(self.site["definitions"]))
+        u = self.site["meta"]["universe"]
+        self.assertEqual(len(re.findall(r'<tr><th scope="row">', section(self.trust, "sources"))), len(u["excluded"]))
 
 
 if __name__ == "__main__":

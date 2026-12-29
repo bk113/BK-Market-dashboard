@@ -1,0 +1,11 @@
+{% macro defentry(d, pre="def", hl="h3") %}
+<{{ hl }} id="h-{{ pre }}-{{ d.id }}">{{ d.name }}</{{ hl }}>
+<p class="key"><span class="lbl">Key:</span> <code>{{ d.id }}</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">{{ d.formula }}</span></p>
+{% if d.inputs %}<p><span class="lbl">Inputs:</span> <span data-f="inputs">{{ d.inputs|join(", ") }}</span></p>{% endif %}
+{% if d.window %}<p><span class="lbl">Window:</span> <span data-f="window">{{ d.window }}</span></p>{% endif %}
+{% if d.thresholds %}<p class="lbl">Thresholds:</p><ul data-f="thresholds">{% for t in d.thresholds %}<li>{{ t.label }}: {{ t.rule }}</li>{% endfor %}</ul>{% endif %}
+{% for x in d.extras %}<p><span class="lbl">{{ x.label }}:</span> <span data-f="{{ x.key }}">{{ x.vals|join("; ") }}</span></p>{% endfor %}
+{% if d.source %}<p><span class="lbl">Source:</span> <span data-f="source">{{ d.source }}</span></p>{% endif %}
+{% if d.limitations %}<p class="lbl">Limitations:</p><ul data-f="limitations">{% for lim in d.limitations %}<li>{{ lim }}</li>{% endfor %}</ul>{% endif %}
+{% endmacro %}

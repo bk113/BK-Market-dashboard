@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="page-title">AI Pulse</h1>
+<noscript><p class="frame-link"><a href="{{ frame_src }}">Open AI Pulse in its own page</a></p></noscript>
+<div class="frame-wrap">
+<iframe id="ai-frame" class="ai-frame" title="AI Pulse" src="{{ frame_src }}"></iframe>
+</div>
+<p class="frame-link" data-key="frame-link"><a href="{{ frame_src }}">Open AI Pulse in its own page</a></p>
+{% endblock %}

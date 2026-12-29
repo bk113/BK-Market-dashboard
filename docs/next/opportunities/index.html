@@ -100,15 +100,18 @@
 <details class="how" id="how-opportunities">
 <summary>How this is calculated</summary>
 <section class="def">
-<h4>Opportunity score (BK Composite)</h4>
+<h3>Opportunity score (BK Composite)</h3>
+<p class="full"><a href="../trust/index.html#def-opp_score">Full definition<span class="vh">: Opportunity score (BK Composite)</span></a></p>
 <p><span class="lbl">Formula:</span> 0.30 x Mom + 0.25 x Frag Inv + 0.20 x Fit + 0.15 x Signal + 0.10 x Vol, each factor 0-100</p>
 <p><span class="lbl">Window:</span> momentum 21 / 63 / 126 rows of the calendar panel</p><p><span class="lbl">Inputs:</span> fragility_score, rag_signal, vol21d, vol_1m_ago, regime_labels</p><p><span class="lbl">Limitation:</span> Scored universe = the instruments with a Fragility score.</p><p><span class="lbl">Limitation:</span> The rows are on the calendar panel passed in (weekend rows included), so the windows are about 3 / 9 / 18 weeks, not 1M / 3M / 6M.</p><p><span class="lbl">Limitation:</span> Specific instruments named are the highest-scoring instrument in each bucket on the composite metric as of today. They are not recommendations.</p><p><span class="lbl">Source:</span> computed</p></section>
 <section class="def">
-<h4>Signal screens</h4>
+<h3>Signal screens</h3>
+<p class="full"><a href="../trust/index.html#def-opp_screens">Full definition<span class="vh">: Signal screens</span></a></p>
 <p><span class="lbl">Formula:</span> REDUCE: fragility &gt;= 70 and regime fit &lt;= 25. INCREASE: regime fit &gt;= 75, fragility &lt;= 55, RAG GREEN, ranked by Opportunity score. CONTRARIAN: F&amp;G &lt;= 25 and 3M return &lt; -10%. TOP RISKS: CRITICAL or ELEVATED fragility. Rankable names only, at most 5 each.</p>
 <p><span class="lbl">Window:</span> current session</p><p><span class="lbl">Inputs:</span> opp_score, fragility_score, rag_signal, fear_greed</p><p><span class="lbl">Source:</span> computed</p></section>
 <section class="def">
-<h4>Rankable instrument</h4>
+<h3>Rankable instrument</h3>
+<p class="full"><a href="../trust/index.html#def-rankable">Full definition<span class="vh">: Rankable instrument</span></a></p>
 <p><span class="lbl">Formula:</span> not in RANKING_EXCLUSIONS (computed vol proxies, yield indices, volatility instruments, FX pairs)</p>
 <p><span class="lbl">Window:</span> n/a</p><p><span class="lbl">Source:</span> code constant</p></section>
 </details>
@@ -163,6 +166,7 @@
 </main>
 <footer class="site-footer">
 <div class="column">
+<h2 class="vh">Site notice</h2>
 <p class="notice">Personal research, not investment advice, not for sale.</p>
 <p>Data: FRED (credit spreads, fragility levels); Yahoo Finance (prices).</p>
 <p>Price date 2026-12-28. Generated 2026-12-29 14:53 SGT.</p>
@@ -171,7 +175,7 @@
 <summary>Disclosures</summary>
 <div class="disclosure">
 <h3>1. Nature of This Tool</h3>
-<p>These notes are a <strong>personal, non-commercial research project</strong>. They are built and maintained by Bhavesh Kamdar for private analytical use. It is not a financial product, not a regulated service, and is not offered commercially to any third party.</p>
+<p>These notes are a <strong>personal, non-commercial research project</strong>. They are built and maintained by Bhavesh Kamdar for private analytical use. They are not a financial product, not a regulated service, and are not offered commercially to any third party.</p>
 <h3>2. Not Investment Advice</h3>
 <p>Nothing on this site constitutes investment advice, a solicitation to buy or sell any security, or a recommendation of any investment strategy. All content is <strong>observational and descriptive</strong> — it describes what the models output, not what any person should do with their capital.</p>
 <h3>3. Model Outputs Are Not Predictions</h3>

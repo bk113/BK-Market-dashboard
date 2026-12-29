@@ -2969,6 +2969,7 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-29 | Branch `feat/next-site-a` follow-up: merged origin/main (#35). §15.6 disclosure compliance wording ("dashboard" -> "these notes" / "this site"); charts scroll in their own container with `min-width: 760px` below 700 px. §15.7 tests for both, incl. a headless-browser 400 px check. Merged origin/main again (15ff598, site.json with the `correlation` block, 06:53 UTC run); "They are built and maintained"; docs/next rebuilt from that site.json. | Claude Code |
 | 2026-12-29 | Branch `feat/next-site-b` (Task #12b). §15.5 Risk and Opportunities pages, RAG pills / legend / return colours (calculation unchanged); §15.1 `share_bars(tone=)`, heatmap one-column group names; §15.2 semantic tokens; §15.6 templates `risk.html`, `opportunities.html`, `_macros.html`, tabs; §15.4 / §15.7 tests and fixture. docs/next rebuilt from the 15ff598 site.json. | Claude Code |
 | 2026-12-29 | Branch `feat/next-site-b` follow-up #12b-fix: §15.5 fragility table without the Class column (class under the name), score 1 dp, fits 1100 px; `class_title()` for the volatility title; pair tables with identical fixed columns. §15.7 tests. | Claude Code |
+| 2026-12-29 | Branch `feat/next-site-c1` (Task #12c-1): §15.5 Trust page, AI Pulse wrapper (`--root-prefix`, `--about`), title-form class labels in group headings, chart rows and the RAG title, "Full definition" links, `check_pit_charts()`; §15.6 `trust.html`, `ai-pulse.html`, `_defentry.html`, disclosure grammar (C2), heading levels, captions, tab keys, frame height, print; `site_src/content/about.json` (empty); §15.7 tests and fixture. docs/next rebuilt. No workflow change. | Claude Code |
 
 ---
 
@@ -3276,13 +3277,14 @@ test_one_column_group_name_not_cut`), `share_bars(tone="bad")` (`ShareTone`).
 
 ### 15.5 tools/build_site.py and docs/next/ (generated)
 
-`python tools/build_site.py [--site docs/data/site.json] [--out docs/next] [--font-mode google|system]`.
+`python tools/build_site.py [--site docs/data/site.json] [--out docs/next] [--font-mode google|system]
+[--root-prefix ../] [--about site_src/content/about.json]`.
 **`docs/next/` is generated output: do not edit it by hand; rebuild instead** (`docs/next/README.txt`
 says the same). Preview URL after merge: dashboard.bkiqmarkets.com/next/. Every page has
 `<meta name="robots" content="noindex">` until the swap.
 
 - Output: `index.html` (Overview), `performance/index.html`, `risk/index.html`, `opportunities/index.html`
-  (12b), stubs `ai-pulse/`, `trust/` ("Not built yet"), `assets/tokens.css`, `assets/site.css`, `assets/site.js` (copied from
+  (12b), `trust/index.html` and `ai-pulse/index.html` (12c-1; `stub.html` is no longer used by any page), `assets/tokens.css`, `assets/site.css`, `assets/site.js` (copied from
   `site_src/static/`, CRLF -> LF), `README.txt`.
 - Deterministic: no wall clock; the footer's generated time is `meta.generated_at` + 8 h shown as SGT
   (`sgt()`); LF only; two builds of one site.json are byte-identical.
@@ -3343,16 +3345,41 @@ says the same). Preview URL after merge: dashboard.bkiqmarkets.com/next/. Every 
   not-rankable rows with `definitions.rankable.formula` as reason, screens in `SCREEN_ORDER` with each
   rule cut verbatim from `definitions.opp_screens.formula` (`screen_rules()`); an empty screen prints
   "None under the rule today. Rule: ...". `opportunities.allocation` is never read (D28). No exhibit.
+- Class labels (12c-1 C1): `class_title()` (title form; words of 1-2 letters and words with other characters
+  unchanged) is applied to the Performance and Risk group headings, the `rag_by_asset_class` and
+  `volatility_by_class` row labels and both exhibit titles. Display only; site.json unchanged. Not applied to the
+  stress table's Class column or the fragility table's class line.
+- Trust (`trust_context()`, 12c-1): sections `status` (`_disclosure.html`), `sources` (meta.source, meta.sources,
+  price date, last NYSE session, generated SGT, `STALE_RULE`, credit series last_obs_date, engine_versions,
+  universe counts, `meta.universe.excluded` grouped by scope in `UNIVERSE_SCOPES` order, closed details),
+  `validation` (`fragility.validation`: ICs fmt_num 3 dp, T2_gain signed; booleans shown as "pass" / "fail"; the
+  `definitions[validation.rule]` entry), `pit` (meta.pit_status in data order, `PIT_NOTE`, meta.pit_audit),
+  `definitions` (every entry, sorted by name, `id="def-<key>"`, contents list; `registry_entry()` prints every field
+  verbatim; fields outside `DEF_FIELDS` with `EXTRA_LABELS`, numbers through `exact_num()` = fmt_num with the
+  decimals stored in site.json), `limitations` (the registry's limitations grouped by definition, no typed list),
+  `about` only when `site_src/content/about.json` has a value (`load_about()` / `check_about()`: https linkedin.com
+  URL only, no email address; rendered with `rel="noopener noreferrer"`). No exhibit, no change log.
+- "Full definition" links: every "How this is calculated" entry (Risk, Opportunities) and every Overview definition
+  links `trust/index.html#def-<id>` (`common_context()["trust_href"]`, relative). Performance has no such block.
+- `check_pit_charts()`: BuildError when a chart in `CHART_LABELS` has `pit_status` "fail" (keeps the Trust note true).
+- AI Pulse wrapper (`ai_pulse_context()`): docs/ai.html (unchanged) in `<iframe id="ai-frame" title="AI Pulse">`,
+  src = page root prefix + `--root-prefix` (`SITE_ROOT_PREFIX` "../" while the build is docs/next/; "" after the
+  swap; `check_site_root()` accepts only '' or a run of '../') + `AI_PULSE_FILE`; link "Open AI Pulse in its own
+  page" in `<noscript>` and below the frame.
 
 ### 15.6 site_src/templates/ and site_src/static/site.css, site.js
 
 `base.html` (skip link, header, theme toggle light / dark / system on the tokens.css pattern, nav,
-banner, footer), `overview.html`, `performance.html`, `risk.html`, `opportunities.html`, `stub.html`,
-`_macros.html` (`pill`, sortable `th`, `how`), `_disclosure.html` (About-tab
+banner, footer with a visually hidden h2), `overview.html` (visually hidden h2 "Key numbers"), `performance.html`
+(table caption), `risk.html`, `opportunities.html`, `trust.html`, `ai-pulse.html`, `stub.html` (unused since 12c-1),
+`_defentry.html` (`defentry()`: one registry entry, fields tagged `data-f`),
+`_macros.html` (`pill`, sortable `th`, `how`: h3 entries with a "Full definition" link; imported `with context`),
+`_disclosure.html` (About-tab
 disclosure sections 1-6 of docs/index.html; D29: the phrase "not distributed, marketed, or promoted" is
 removed, and with it its sentence "It is ... to any audience.", which has no meaning without it; compliance
 wording replaces "dashboard": "These notes are a personal, non-commercial research project. They are built
-and maintained by Bhavesh Kamdar for private analytical use.", "Nothing on
+and maintained by Bhavesh Kamdar for private analytical use. They are not a financial product, not a regulated
+service, and are not offered commercially to any third party." (12c-1 C2: was "It is ... and is not offered"), "Nothing on
 this site constitutes investment advice", "This site is hosted publicly solely for technical convenience").
 `site.css`: layout through tokens only (16 px gutters, strip grid 3 / 2 columns, table in an
 `overflow-x: auto` wrapper, `:focus-visible`, `prefers-reduced-motion`, print rules; each chart's
@@ -3362,7 +3389,11 @@ toggle (localStorage `bkiq-theme`), table sort within each class, group expand, 
 details on `#def-` links, light palette while printing; tabs (`selectTab()`: the tablist is `hidden` in
 the HTML so readers without scripts see every panel). 12b CSS: pills (`.pill.tone-*`), return text
 `td.up` / `td.down`, table captions, `.legend`, `.how`, tabs; print keeps pill shape and word (border)
-and shows every tab panel.
+and shows every tab panel. 12c-1: `site.js` sizes the AI Pulse frame from `contentDocument.body.scrollHeight` on
+load, on resize and through a ResizeObserver (CSS height 80vh, min-height 640 px when the read fails); tab controls
+take ArrowLeft / ArrowRight / Home / End; `beforeprint` opens every closed `<details>` (closed again after print).
+CSS: `.vh` (visually hidden), `.toc`, `.def .full`, `.frame-wrap`, `.ai-frame`, `.frame-link`; print hides `.toc`
+and prints the correlation matrix at 8 px so it fits A4.
 
 ### 15.7 tests/test_next_site.py and tests/fixtures/site_min.json
 
@@ -3388,3 +3419,14 @@ pillars), regime label and stress top 7 equal docs/index.html (scores: page 1 dp
 0 dp; "+0.0" pillars allowed by rule). Contrast covers the semantic tokens. `NarrowViewport.
 test_fragility_table_fits_1100px`: no sideways scroll of the fragility table at 1100 px and equal column
 widths of the two pair tables.
+12c-1: the fixture also carries `fragility.validation`, `meta.universe.excluded` (display / fragility), one credit
+series and the definitions `fragility_validation`, `credit_oas`, `pillar_vol` (41 entries). `TrustChecks` (run by
+`TrustFixture` and, with the live file, `TrustLive`): registry keys once each with `id="def-<key>"`, sorted by name,
+contents list, verbatim fields (244 fixture / 287 live), limitations grouped from the registry, pit table = meta and
+no rendered chart with a 'fail' verdict, validation via fmt_num, sources / engines / universe / excluded / credit,
+every `#fragment` link resolves (121 live), "Full definition" links, no email address, the C2 sentence.
+`TrustFixture` adds: section order, about.json empty vs set (one `rel="noopener noreferrer"` link, bad URLs and emails
+refused), AI Pulse iframe for both root prefixes and the CLI flag, docs/ai.html SHA-256 = origin/main, pit 'fail'
+chart refused, missing Trust keys, `class_title()` cases and uses, exhibits per page, accessibility structure (one
+h1, no skipped level, landmarks, lang, skip link, captions, th scope, SVG role / name, unique ids, focus-visible,
+reduced motion, print pills, tab keys, details opened for print, no positive tabindex).

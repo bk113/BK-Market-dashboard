@@ -3,6 +3,7 @@
 {% block content %}
 <h1 class="page-title">Overview</h1>
 <p class="page-lede">Price date {{ price_date }}. {{ n_tracked }} instruments tracked.</p>
+<h2 class="vh">Key numbers</h2>
 <ul class="strip" aria-label="Key numbers">
 {% for item in strip %}
 <li data-key="{{ item.key }}"><span class="k">{{ item.label }}</span>{% if item.pills is defined %}<span class="v pills">{% for p in item.pills %}{{ pill(p, " " ~ p.count) }}{% endfor %}</span>{% else %}<span class="v">{{ item.value }}</span>{% endif %}{% if item.sub %}<span class="s">{{ item.sub }}</span>{% endif %}{% if item.def_id %}<a class="d" href="#def-{{ item.def_id }}">definition</a>{% endif %}</li>
@@ -13,6 +14,7 @@
 {% for d in definitions %}
 <section class="def" id="def-{{ d.id }}">
 <h3>{{ d.name }}</h3>
+<p class="full"><a href="{{ trust_href }}#def-{{ d.id }}">Full definition<span class="vh">: {{ d.name }}</span></a></p>
 <p><span class="lbl">Formula:</span> {{ d.formula }}</p>
 {% if d.window %}<p><span class="lbl">Window:</span> {{ d.window }}</p>{% endif %}
 {% if d.thresholds %}<ul>{% for t in d.thresholds %}<li>{{ t.label }}: {{ t.rule }}</li>{% endfor %}</ul>{% endif %}

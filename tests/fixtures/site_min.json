@@ -1141,7 +1141,23 @@
  "credit_spreads": {
   "pit_status": "not_audited",
   "rule": "credit_oas",
-  "series": []
+  "series": [
+   {
+    "fresh": true,
+    "id": "ZZOAS1",
+    "last_obs_date": "2026-01-02",
+    "name": "Synthetic IG OAS",
+    "points": [
+     [
+      "2026-01-02",
+      81.0
+     ]
+    ],
+    "source": "FRED ZZOAS1",
+    "unit": "bp",
+    "weekdays_before_price_date": 1
+   }
+  ]
  },
  "definitions": {
   "corr_noise_rule": {
@@ -1192,6 +1208,19 @@
    "source": "Yahoo Finance",
    "unit": "correlation",
    "window": "60 NYSE sessions ending at the as-of session (now, 21 and 63 sessions earlier)"
+  },
+  "credit_oas": {
+   "formula": "FRED option-adjusted spread x 100 (synthetic)",
+   "inputs": [
+    "FRED OAS"
+   ],
+   "limitations": [
+    "FRED revises past values (synthetic)."
+   ],
+   "name": "Credit OAS",
+   "source": "FRED",
+   "unit": "bp",
+   "window": "daily"
   },
   "drawdown_1y": {
    "formula": "last close / highest close of the last 252 sessions - 1 (the current drawdown, not the maximum over a period)",
@@ -1413,6 +1442,17 @@
    ],
    "window": "last session row"
   },
+  "fragility_validation": {
+   "formula": "T1: Spearman IC of the composite score vs forward drawdown (synthetic); T2: IC gain over the equal-weight baseline",
+   "inputs": [
+    "fragility_score",
+    "adjusted close"
+   ],
+   "limitations": [],
+   "name": "Fragility validation T1 / T2",
+   "source": "computed",
+   "window": "full panel"
+  },
   "group_median": {
    "formula": "median over the cells shown (N/A and missing excluded); n of N when some are excluded",
    "inputs": [],
@@ -1537,6 +1577,17 @@
    "name": "Group Best / Worst",
    "source": "computed",
    "window": "1M (21 sessions)"
+  },
+  "pillar_vol": {
+   "formula": "volatility pillar (synthetic)",
+   "inputs": [
+    "vol21d"
+   ],
+   "limitations": [],
+   "name": "Pillar: volatility",
+   "source": "computed",
+   "weight": 0.278,
+   "window": "21 sessions"
   },
   "price_return": {
    "formula": "last known close / close n sessions earlier - 1 (1D needs a close on the last session); YTD base = last close on or before 31 Dec of the prior year, at most 7 calendar days before it",
@@ -2006,7 +2057,14 @@
    "T04",
    "T05"
   ],
-  "validation": null
+  "validation": {
+   "T1_composite_ic": 0.1234,
+   "T1_pass": true,
+   "T2_baseline_ic": 0.0805,
+   "T2_gain": -0.0125,
+   "T2_pass": false,
+   "rule": "fragility_validation"
+  }
  },
  "meta": {
   "engine_versions": {
@@ -2021,6 +2079,7 @@
   "pit_audit": "synthetic fixture",
   "pit_status": {
    "backtest_regime_labels": "pass",
+   "correlation_history": "pass",
    "credit_spreads": "not_audited",
    "fragility_trend_2y": "fail",
    "hmm_gmm_labels": "pass",
@@ -2033,10 +2092,32 @@
   "source": "Synthetic fixture",
   "sources": {
    "credit_spreads": "FRED",
+   "fragility_levels": "FRED",
    "prices": "Synthetic fixture"
   },
   "universe": {
-   "excluded": [],
+   "excluded": [
+    {
+     "reason": "hidden from all user-facing tabs (synthetic)",
+     "scope": "display",
+     "ticker": "ZZD1"
+    },
+    {
+     "reason": "hidden from all user-facing tabs (synthetic)",
+     "scope": "display",
+     "ticker": "^ZZD2"
+    },
+    {
+     "reason": "not in the scored universe (synthetic)",
+     "scope": "fragility",
+     "ticker": "ZZF1"
+    },
+    {
+     "reason": "yield instrument, not scored (synthetic)",
+     "scope": "fragility",
+     "ticker": "^ZZF2"
+    }
+   ],
    "scored_fragility": 10,
    "tracked": 24,
    "with_price_data": 24,
