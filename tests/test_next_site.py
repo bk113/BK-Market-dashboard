@@ -29,9 +29,24 @@ import build_site as bs  # noqa: E402
 from next_charts import fmt_num  # noqa: E402
 
 FIXTURE = os.path.join(ROOT, "tests", "fixtures", "site_min.json")
-LIVE_SITE = os.path.join(ROOT, "docs", "data", "site.json")
+# NEXT_SITE_JSON may point at another site.json of the same run (e.g. a local preview); default the
+# committed file. The live tests need the current contract (schema 1.1 adds trend_20d and
+# regime_history): a site.json written by an older contract (before the next daily run) skips them.
+LIVE_SITE = os.environ.get("NEXT_SITE_JSON") or os.path.join(ROOT, "docs", "data", "site.json")
 LIVE_HTML = os.path.join(ROOT, "docs", "index.html")
-HAVE_LIVE = os.path.exists(LIVE_SITE) and os.path.exists(LIVE_HTML)
+LIVE_MIN_SCHEMA = "1.1"
+
+
+def _live_schema():
+    try:
+        with open(LIVE_SITE, encoding="utf-8") as fh:
+            return json.load(fh)["meta"]["schema_version"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+HAVE_LIVE = (os.path.exists(LIVE_SITE) and os.path.exists(LIVE_HTML)
+             and (_live_schema() or "0") >= LIVE_MIN_SCHEMA)
 NOTICE = "personal research, not investment advice, not for sale"
 # compliance wording in _disclosure.html (legacy About text -> new site)
 DISCLOSURE_WORDING = [("This dashboard is a personal", "These notes are a personal"),
@@ -453,7 +468,8 @@ class FixtureBuild(unittest.TestCase):
                          ["Instrument", "1D", "1W", "1M", "3M", "YTD", "Signal"])
         self.assertEqual(doc.count('<th scope="row"'), len(self.site["performance"]["rows"]))
         self.assertEqual(doc.count('aria-expanded="true"'), len(self.site["performance"]["groups"]))
-        self.assertNotIn(" hidden", doc)
+        self.assertIsNone(re.search(r"<tbody[^>]*\shidden", doc))          # every group open without scripts
+        self.assertEqual(re.findall(r'<div class="grp-ctl"[^>]*\shidden>', doc).__len__(), 1)
         cells = perf_cells(doc)
         shapes = {"RED": "\u25a0", "AMBER": "\u25b2", "GREEN": "\u25cf"}
         for r in self.site["performance"]["rows"]:
@@ -793,7 +809,7 @@ class RiskOppChecks:
         for r in shown:
             _, c, _ = ft[r["ticker"]]
             self.assertEqual(c["score"], f(r["score"], 1))
-            self.assertEqual(c["class"], classes.get(r["class_key"], r["class_key"]))
+            self.assertEqual(c["class"], tc(classes.get(r["class_key"], r["class_key"])))
             self.assertEqual(c["band"], f"{ {'CRITICAL': chr(0x25a0), 'ELEVATED': chr(0x25b2), 'WATCH': chr(0x25c6), 'LOW': chr(0x25cf)}[r['band']]} {r['band']}")
             self.assertEqual(c["driver"], r["top_driver"])
             n += 3
@@ -1186,7 +1202,7 @@ class RiskLive(unittest.TestCase, RiskOppChecks):
                              c["stress_pct"]))
         self.assertEqual(len(old_rows), self.site["risk"]["stress"]["shown_top_n"])
         for o, nrow in zip(old_rows, new_rows):
-            self.assertEqual((o[0], o[1], o[2], o[4]), (nrow[0], nrow[1], nrow[2], nrow[4]))
+            self.assertEqual((o[0], tc(o[1]), o[2], o[4]), (nrow[0], nrow[1], nrow[2], nrow[4]))
             self.assertTrue(o[3].startswith(nrow[3]), (o, nrow))
             equal += 5
         RiskLive.n_legacy, RiskLive.legacy_zero_sign, RiskLive.legacy_half = equal, zero_sign, half
@@ -1416,8 +1432,11 @@ class TrustChecks:
 
     def test_validation_numbers(self):
         v = self.site["fragility"]["validation"]
-        rows = dict(re.findall(r'<tr data-key="(\w+)"><th scope="row"><code>\1</code></th><td class="n">([^<]+)</td></tr>',
+        rows = dict(re.findall(r'<tr data-key="(\w+)"><th scope="row">[^<]+ <code class="rawkey">\1</code></th><td class="n">([^<]+)</td></tr>',
                                section(self.trust, "validation")))
+        labels = re.findall(r'<tr data-key="(\w+)"><th scope="row">([^<]+) <code class="rawkey">\1</code></th>',
+                            section(self.trust, "validation"))
+        self.assertEqual(labels, list(bs.VALIDATION_LABELS.items()))
         self.assertEqual(rows, {"T1_composite_ic": fmt_num(v["T1_composite_ic"], 3),
                                 "T1_pass": "pass" if v["T1_pass"] else "fail",
                                 "T2_baseline_ic": fmt_num(v["T2_baseline_ic"], 3),
@@ -1486,7 +1505,7 @@ class TrustFixture(unittest.TestCase, TrustChecks):
 
     def test_trust_order_and_no_exhibit(self):
         ids = re.findall(r'<section class="block" id="([\w-]+)"', self.trust)
-        self.assertEqual(ids, ["status", "sources", "validation", "pit", "definitions", "limitations"])
+        self.assertEqual(ids, ["status", "sources", "validation", "pit", "definitions", "limitations", "about"])
         self.assertNotIn("<figure", self.trust)
         self.assertNotIn("Change log", self.trust)
         st = section(self.trust, "status")
@@ -1494,9 +1513,18 @@ class TrustFixture(unittest.TestCase, TrustChecks):
             self.assertIn(f.read().strip(), st)
 
     def test_about_empty_and_set(self):
-        for doc in (self.trust,):
-            self.assertNotIn('id="about"', doc)
-            self.assertNotIn("About and contact", doc)
+        # site_src/content/about.json (12d): the LinkedIn URL is set, about_text stays empty
+        about = bs.load_about()
+        self.assertEqual(about, {"linkedin_url": "https://www.linkedin.com/in/bhavesh-kamdar-frm-cqf-8ba4178",
+                                 "about_text": ""})
+        self.assertIn('id="about"', self.trust)
+        self.assertEqual(re.findall(r"<a [^>]*linkedin[^>]*>", self.trust),
+                         [f'<a href="{about["linkedin_url"]}" rel="noopener noreferrer">'])
+        self.assertEqual(self.trust.count('rel="noopener noreferrer"'), 1)
+        self.assertNotIn('data-key="about-text"', self.trust)
+        empty = bs.render(self.site, about={"linkedin_url": "", "about_text": ""})["trust/index.html"].decode()
+        self.assertNotIn('id="about"', empty)
+        self.assertNotIn("About and contact", empty)
         for p in PAGES_ALL:
             doc = page(self.out, p)
             self.assertIsNone(re.search(r"<h([1-6])[^>]*>\s*</h\1>", doc), p)
@@ -1519,7 +1547,7 @@ class TrustFixture(unittest.TestCase, TrustChecks):
             with self.assertRaises(bs.BuildError, msg=str(bad)):
                 bs.render(self.site, about=bad)
         with open(bs.ABOUT_JSON, encoding="utf-8") as f:
-            self.assertEqual(json.load(f), {"linkedin_url": "", "about_text": ""})
+            self.assertEqual(json.load(f)["about_text"], "")
 
     def test_ai_pulse_wrapper_and_root_prefix(self):
         doc = page(self.out, "ai-pulse/index.html")
@@ -1772,6 +1800,334 @@ class BuildFailSafe(unittest.TestCase):
                 self.assertEqual(real_dt.datetime.now().year, year)
                 outs.append(bs.render(load(FIXTURE)))
         self.assertEqual(outs[0], outs[1])
+
+
+
+# ---- 12d: Trend 20D, Expand / Collapse all, Risk class and regime tables, Trust labels ------------
+
+TREND_NOTE = ("Trend 20D: closing prices of the last 20 sessions rebased to the first; each line uses its own "
+              "vertical scale.")
+
+
+def trend_cells(doc):
+    """{ticker: (data-tone, aria-label or None, inner html)} of the Trend 20D cells."""
+    out = {}
+    for tk, body in re.findall(r'<tr data-ticker="([^"]+)">(.*?)</tr>', doc, re.S):
+        m = re.search(r'<td class="trend" data-col="trend_20d" data-tone="(\w+)">(.*?)</td>', body, re.S)
+        if m:
+            lab = re.search(r'aria-label="([^"]+)"', m.group(2))
+            out[html.unescape(tk)] = (m.group(1), html.unescape(lab.group(1)) if lab else None, m.group(2))
+    return out
+
+
+class TrendChecks:
+    def check_trend(self, site, doc):
+        heads = re.findall(r'<th scope="col"[^>]*>(?:<button[^>]*>)?([^<]+)', doc[doc.index('id="perf-table"'):])
+        self.assertEqual(heads[:3], ["Instrument", "Trend 20D", "1D"])
+        cells = trend_cells(doc)
+        rows = site["performance"]["rows"]
+        self.assertEqual(set(cells), {r["ticker"] for r in rows})
+        n = {"line": 0, "empty": 0, "good": 0, "bad": 0, "neutral": 0}
+        for r in rows:
+            tone, label, inner = cells[r["ticker"]]
+            t = r["trend_20d"]
+            colour = r["class_key"] in bs.SIGN_COLOUR_CLASSES and not r.get("level_change")
+            if not t:
+                self.assertIsNone(label, r["ticker"])
+                self.assertIn('<span aria-hidden="true">\u2013</span>', inner)
+                self.assertEqual(tone, "neutral")
+                n["empty"] += 1
+                continue
+            n["line"] += 1
+            self.assertEqual(label, f"Trend over 20 sessions: from {fmt_num(t[0], 2, signed=True)}% to "
+                                    f"{fmt_num(t[-1], 2, signed=True)}%", r["ticker"])
+            last = fmt_num(t[-1], 2, signed=True)
+            want = ("good" if last.startswith("+") else "bad" if last.startswith("\u2212") else "neutral") if colour else "neutral"
+            self.assertEqual(tone, want, r["ticker"])
+            n[tone] += 1
+            self.assertEqual(inner.count("<polyline"), 1)
+            self.assertEqual(len(re.search(r'points="([^"]+)"', inner).group(1).split()), 20)
+        self.assertEqual(doc.count(TREND_NOTE), 1)
+        self.assertNotIn("Exposure ccy", doc)                    # B3 stopped: see the 12d report
+        return n
+
+
+class PerfTrendFixture(unittest.TestCase, TrendChecks):
+    @classmethod
+    def setUpClass(cls):
+        cls.site = load(FIXTURE)
+        cls.out = build_into(cls.site)
+        cls.pf = page(cls.out, "performance/index.html")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(os.path.dirname(cls.out), ignore_errors=True)
+
+    def test_trend_column(self):
+        n = self.check_trend(self.site, self.pf)
+        self.assertGreater(n["empty"], 0)
+        self.assertGreater(n["good"], 0)
+        self.assertGreater(n["bad"], 0)
+        self.assertGreater(n["neutral"], 0)
+
+    def test_dagger_and_neutral_classes_not_coloured(self):
+        cells = trend_cells(self.pf)
+        for r in self.site["performance"]["rows"]:
+            if r.get("level_change") or r["class_key"] not in bs.SIGN_COLOUR_CLASSES:
+                self.assertEqual(cells[r["ticker"]][0], "neutral", r["ticker"])
+
+    def test_bad_trend_fails_the_build(self):
+        site = copy.deepcopy(self.site)
+        site["performance"]["rows"][0]["trend_20d"] = None
+        with self.assertRaises(bs.BuildError):
+            bs.render(site)
+        del site["performance"]["rows"][0]["trend_20d"]
+        with self.assertRaises(bs.BuildError):
+            bs.render(site)
+
+
+@unittest.skipUnless(HAVE_LIVE, "live site.json of schema 1.1 not present")
+class PerfTrendLive(unittest.TestCase, TrendChecks):
+    def test_trend_column(self):
+        site = load(LIVE_SITE)
+        out = build_into(site)
+        n = self.check_trend(site, page(out, "performance/index.html"))
+        self.assertGreaterEqual(n["line"], 20)
+        PerfTrendLive.counts = n
+        shutil.rmtree(os.path.dirname(out), ignore_errors=True)
+
+
+GROUPED = (("performance/index.html", "perf-table", "g-"), ("risk/index.html", "vol-table", "v-"))
+
+
+class ExpandCollapseStatic(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.site = load(FIXTURE)
+        cls.out = build_into(cls.site)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(os.path.dirname(cls.out), ignore_errors=True)
+
+    def test_buttons_hidden_without_scripts_and_controls_exist(self):
+        n_tables = 0
+        for p in PAGES_ALL:
+            doc = page(self.out, p)
+            n_gbtn = len(re.findall(r'class="gbtn"', doc))
+            ctls = re.findall(r'<div class="grp-ctl" data-table="([\w-]+)" hidden>(.*?)</div>', doc, re.S)
+            if n_gbtn:
+                n_tables += len(ctls)
+            self.assertEqual(bool(n_gbtn), bool(ctls), p)       # every grouped table has the two buttons
+            for table_id, inner in ctls:
+                ids = re.findall(r'<tbody id="([\w-]+)" class="grows">', doc[doc.index(f'id="{table_id}"'):
+                                                                            doc.index("</table>", doc.index(f'id="{table_id}"'))])
+                btns = re.findall(r'<button type="button" class="grp-all" data-grp="(\w+)" aria-controls="([^"]+)">'
+                                  r'([^<]+)<span class="vh">([^<]+)</span></button>', inner)
+                self.assertEqual([(b[0], b[2] + b[3]) for b in btns],
+                                 [("expand", "Expand all classes"), ("collapse", "Collapse all classes")])
+                for b in btns:
+                    self.assertEqual(b[1].split(), ids)
+                self.assertTrue(ids)
+                self.assertIsNone(re.search(r"<tbody[^>]*\shidden", doc))
+        self.assertEqual(n_tables, 2)
+
+    def test_print_css_and_script(self):
+        css = open(os.path.join(ROOT, "site_src", "static", "site.css"), encoding="utf-8").read()
+        pr = css[css.rindex("@media print"):]
+        self.assertIn(".grp-ctl { display: none !important; }", pr)
+        self.assertIn("tbody.grows[hidden] { display: table-row-group !important; }", pr)
+        js = open(os.path.join(ROOT, "site_src", "static", "site.js"), encoding="utf-8").read()
+        self.assertIn('ctls[c].hidden = false', js)
+        self.assertIn('btn.setAttribute("aria-expanded", String(open))', js)
+
+
+@unittest.skipUnless(BROWSER, "no headless Edge / Chrome found (set BROWSER_BIN)")
+class ExpandCollapseHeadless(unittest.TestCase):
+    """Collapse all hides every group's rows and sets aria-expanded=false; Expand all shows them again."""
+
+    def test_both_pages(self):
+        out = build_into(load(FIXTURE))
+        host = os.path.join(os.path.dirname(out), "host.html")
+        frames = "".join(f'<iframe src="next/{p}" style="width:1100px;height:600px;border:0"></iframe>' for p, _, _ in GROUPED)
+        tids = json.dumps([t for _, t, _ in GROUPED])
+        script = (
+            "function vis(d,t){var rs=d.querySelectorAll('#'+t+' tbody.grows tr'),v=0;"
+            "for(var i=0;i<rs.length;i++){if(rs[i].getClientRects().length)v++;}return [v,rs.length];}"
+            "function exp(d,t){return Array.prototype.map.call(d.querySelectorAll('#'+t+' .gbtn'),"
+            "function(b){return b.getAttribute('aria-expanded');}).join(',');}"
+            "window.onload=function(){var fs=document.querySelectorAll('iframe'),T=" + tids + ",r=[];"
+            "for(var i=0;i<fs.length;i++){var d=fs[i].contentDocument,t=T[i];"
+            "var c=d.querySelector('.grp-ctl[data-table='+t+']');var a=[c.hidden,vis(d,t)];"
+            "c.querySelector('[data-grp=collapse]').click();a.push(vis(d,t),exp(d,t));"
+            "c.querySelector('[data-grp=expand]').click();a.push(vis(d,t),exp(d,t));r.push(a);}"
+            "document.getElementById('out').textContent=JSON.stringify(r);};")
+        with open(host, "w", encoding="utf-8") as f:
+            f.write(f"<!DOCTYPE html><html><body>{frames}<pre id=\"out\"></pre><script>{script}</script></body></html>")
+        res = subprocess.run([BROWSER, "--headless=new", "--disable-gpu", "--allow-file-access-from-files",
+                              "--hide-scrollbars", "--virtual-time-budget=5000", "--window-size=1200,1400",
+                              "--dump-dom", "file:///" + host.replace(os.sep, "/")],
+                             capture_output=True, text=True, timeout=120)
+        m = re.search(r'<pre id="out">(.*?)</pre>', res.stdout, re.S)
+        self.assertIsNotNone(m, res.stdout[-500:] + res.stderr[-500:])
+        rows = json.loads(html.unescape(m.group(1)))
+        self.assertEqual(len(rows), 2)
+        for hidden, before, collapsed, exp_c, expanded, exp_e in rows:
+            self.assertFalse(hidden)                              # shown once the script runs
+            self.assertGreater(before[1], 0)
+            self.assertEqual(before[0], before[1])                # all open on load
+            self.assertEqual(collapsed[0], 0)
+            self.assertEqual(set(exp_c.split(",")), {"false"})
+            self.assertEqual(expanded[0], expanded[1])
+            self.assertEqual(set(exp_e.split(",")), {"true"})
+        shutil.rmtree(os.path.dirname(out))
+
+
+class RiskTablesChecks:
+    def check_tables(self, site, risk):
+        n = 0
+        # D1: fragility by class (placed between the system panel and the 44-name table)
+        self.assertLess(risk.index('id="frag-groups"'), risk.index('id="frag-table"'))
+        groups = table(risk, "frag-groups")
+        self.assertEqual(len(groups), len(site["fragility"]["groups"]))
+        for (attrs, head, c, cells), g in zip(groups, site["fragility"]["groups"]):
+            self.assertIn(f'data-class="{g["class_key"]}"', attrs)
+            self.assertEqual(head, tc(g["class_label"]))
+            self.assertEqual(c["n"], f"{fmt_num(g['score']['n'], 0)} of {fmt_num(g['n_total'], 0)}")
+            self.assertEqual(c["median"], fmt_num(g["score"]["median"], 1) if g["score"]["median"] is not None else "n/a")
+            self.assertRegex(c["median"], r"^(\d+\.\d|n/a)$")            # 12d-fix: never a whole number
+            self.assertEqual(c["top"], g["highest"]["name"] + g["highest"]["ticker"])
+            self.assertEqual(c["top_score"], fmt_num(g["highest"]["score"], 1))
+            n += 5
+        rule = site["definitions"]["group_median"]["formula"]
+        self.assertIn(f'<p class="notes" data-key="frag-groups-rule">Median: {html.escape(rule, quote=False)} '
+                      f'<a href="#how-fragility">How this is calculated</a></p>', risk)
+        self.assertIn('id="how-fragility"', risk)
+        # D2: regime statistics and crisis episodes, after the regime panel
+        rh = site["regime_history"]
+        self.assertLess(risk.index('data-key="regime-label"'), risk.index('id="regime-stats"'))
+        self.assertIn(f'Regime statistics, {html.escape(rh["years_label"], quote=False)}</caption>', risk)
+        st = table(risk, "regime-stats")
+        self.assertEqual(len(st), 3)
+        for (attrs, head, c, _), s in zip(st, rh["stats"]):
+            self.assertEqual(head, s["label"])
+            self.assertEqual([c["sessions"], c["pct_time"], c["spells"], c["mean_length"], c["median_length"]],
+                             [fmt_num(s["sessions"], 0, thousands=True), fmt_num(s["pct_time"], 1) + "%",
+                              fmt_num(s["spells"], 0, thousands=True), fmt_num(s["mean_length"], 1),
+                              fmt_num(s["median_length"], 1)])
+            self.assertRegex(c["median_length"], r"^\d+\.\d$")         # 12d-fix: 1 dp, never a whole number
+            self.assertRegex(c["mean_length"], r"^\d+\.\d$")
+            n += 6
+        ep = table(risk, "regime-episodes")
+        want = list(reversed(rh["episodes"]))
+        self.assertEqual(len(ep), max(1, len(want)))
+        for (attrs, head, c, _), e in zip(ep, want):
+            self.assertEqual(head, e["range"])
+            self.assertEqual((c["sessions"], c["peak_dd"]),
+                             (fmt_num(e["sessions"], 0, thousands=True), fmt_num(e["peak_dd_pct"], 1) + "%"))
+            n += 3
+        lim = site["definitions"]["regime_statistics"]["limitations"]
+        self.assertIn(html.escape(" ".join(lim + [rh["history_note"]]), quote=False), risk)
+        d = site["definitions"]["crisis_episodes"]
+        self.assertIn(html.escape(" ".join([d["formula"]] + d["limitations"]), quote=False), risk)
+        for k in ("regime_statistics", "crisis_episodes", "group_median"):
+            self.assertIn(f'href="../trust/index.html#def-{k}"', risk)
+        return n
+
+
+class RiskTablesFixture(unittest.TestCase, RiskTablesChecks):
+    def test_tables_equal_site_json(self):
+        site = load(FIXTURE)
+        out = build_into(site)
+        risk = page(out, "risk/index.html")
+        self.assertGreaterEqual(self.check_tables(site, risk), 40)
+        self.assertEqual(len(re.findall(r"<figure", risk)), 2)          # no new exhibit
+        shutil.rmtree(os.path.dirname(out), ignore_errors=True)
+
+    def test_null_regime_history_fails_the_build(self):
+        site = load(FIXTURE)
+        site["regime_history"] = None
+        with self.assertRaises(bs.BuildError):
+            bs.render(site)
+
+
+@unittest.skipUnless(HAVE_LIVE, "live site.json of schema 1.1 not present")
+class RiskTablesLive(unittest.TestCase, RiskTablesChecks):
+    """D3: the new tables equal site.json, and the regime tables equal the legacy Regime tab cells."""
+
+    def test_tables_and_legacy_cells(self):
+        site = load(LIVE_SITE)
+        out = build_into(site)
+        risk = page(out, "risk/index.html")
+        RiskTablesLive.n_site = self.check_tables(site, risk)
+        with open(LIVE_HTML, encoding="utf-8") as fh:
+            lg = fh.read()
+        a = lg.index("REGIME STATISTICS")
+        blk = lg[a:lg.index("</table>", a)]
+        label = re.search(r"REGIME STATISTICS \u2014 ([^<]+)</div>", blk).group(1)
+        self.assertEqual(label, site["regime_history"]["years_label"])
+        old = [[html.unescape(t) for t in re.findall(r"<td[^>]*>(.*?)</td>", tr)] for tr in re.findall(r"<tr><td.*?</tr>", blk)]
+        equal, differ = 1, []
+        for o, (_, head, c, _) in zip(old, table(risk, "regime-stats")):
+            new = [head, c["sessions"], c["pct_time"], c["spells"], c["mean_length"], c["median_length"]]
+            for i, (x, y) in enumerate(zip(o, new)):
+                if x == y.replace(MINUS, "-") or (i == 5 and float(x) == float(y)):   # median "18" = "18.0"
+                    equal += 1
+                else:
+                    differ.append((o[0], i, x, y))
+        note = re.search(r"Lengths in NYSE sessions\. (.*?)</div>", lg[a:]).group(1)
+        self.assertEqual(note, site["regime_history"]["history_note"])
+        equal += 1
+        b = lg.index("CRISIS EPISODES")
+        eb = lg[b:lg.index("</table>", b)]
+        oe = [[html.unescape(re.sub(r"<[^>]+>", "", t)) for t in re.findall(r"<td[^>]*>(.*?)</td>", tr)]
+              for tr in re.findall(r"<tr><td.*?</tr>", eb)]
+        ne = table(risk, "regime-episodes")
+        self.assertEqual(len(oe), len(ne))
+        for o, (_, head, c, _) in zip(oe, ne):
+            for i, (x, y) in enumerate(zip(o, [head, c["sessions"], c["peak_dd"]])):
+                if x == y.replace(MINUS, "-").replace("\u2212", "-"):
+                    equal += 1
+                else:
+                    differ.append(("episode " + o[0], i, x, y))
+        # a difference is allowed only where the legacy page rounds a half to even (median length "4" vs "4.5")
+        for name, i, x, y in differ:
+            self.assertEqual(i, 5, (name, x, y))
+            self.assertEqual(f"{float(y):.0f}", x, (name, x, y))
+            self.assertEqual(abs(float(x) - float(y)), 0.5, (name, x, y))
+        RiskTablesLive.n_legacy, RiskTablesLive.n_differ = equal, differ
+        shutil.rmtree(os.path.dirname(out), ignore_errors=True)
+
+
+class MedianOneDecimal(unittest.TestCase):
+    """12d-fix: Stressed median length renders as 4.5 (fixture value 4.5, a half case)."""
+
+    def test_stressed_median_4_5(self):
+        site = load(FIXTURE)
+        self.assertEqual([s["median_length"] for s in site["regime_history"]["stats"] if s["key"] == "Stressed"], [4.5])
+        out = build_into(site)
+        risk = page(out, "risk/index.html")
+        cells = {head: c for _, head, c, _ in table(risk, "regime-stats")}
+        self.assertEqual(cells["Stressed"]["median_length"], "4.5")
+        self.assertEqual(cells["Moderate"]["median_length"], "6.5")
+        self.assertEqual(cells["Crisis"]["median_length"], "2.5")
+        for _, _, c, _ in table(risk, "frag-groups"):
+            self.assertRegex(c["median"], r"^\d+\.\d$")
+        shutil.rmtree(os.path.dirname(out), ignore_errors=True)
+
+
+class TrustTitleCase(unittest.TestCase):
+    def test_stress_and_fragility_class_labels(self):
+        site = load(FIXTURE)
+        out = build_into(site)
+        risk = page(out, "risk/index.html")
+        for _, _, c, cells in table(risk, "stress-table"):
+            self.assertTrue(cells[1])
+        stress = {r["ticker"]: r for r in site["risk"]["stress"]["rows"]}
+        for attrs, _, _, cells in table(risk, "stress-table"):
+            tk = html.unescape(re.search(r'data-ticker="([^"]+)"', attrs).group(1))
+            self.assertEqual(cells[1], tc(stress[tk]["class_label"]))
+        shutil.rmtree(os.path.dirname(out), ignore_errors=True)
 
 
 if __name__ == "__main__":

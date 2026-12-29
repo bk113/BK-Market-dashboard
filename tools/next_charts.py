@@ -56,12 +56,13 @@ TONES = {"accent": (ACCENT, "t-accent"), "bad": ("var(--bad)", "t-bad")}
 # Numbers
 # --------------------------------------------------------------------------------------------
 
-def fmt_num(x, dp, signed=False):
+def fmt_num(x, dp, signed=False, thousands=False):
     """Round x to dp decimals with ROUND_HALF_UP on Decimal(str(x)) and return the display text.
 
     13.85 -> "13.9" (dp 1), "13.85" (dp 2); 0.125 -> "0.13" (dp 2); -1.5 -> "\u22121.5";
     a value that rounds to zero shows no sign ("0.00"); signed=True prefixes "+" on positives.
-    None, NaN, +/-inf and non-numbers return "n/a".
+    None, NaN, +/-inf and non-numbers return "n/a". thousands=True groups the integer part with
+    commas (4446 -> "4,446").
     """
     if x is None or isinstance(x, bool):
         return NA
@@ -85,7 +86,7 @@ def fmt_num(x, dp, signed=False):
         return NA
     if q.is_zero():
         return f"{abs(q):f}"
-    body = f"{abs(q):f}"
+    body = f"{abs(q):,f}" if thousands else f"{abs(q):f}"
     if q < 0:
         return MINUS + body
     return ("+" + body) if signed else body
@@ -824,6 +825,47 @@ def heatmap(labels, matrix, aria_label, groups=None, vmin=-1.0, vmax=1.0, dp=2):
 # --------------------------------------------------------------------------------------------
 # Exhibit markup
 # --------------------------------------------------------------------------------------------
+
+# --------------------------------------------------------------------------------------------
+# Sparkline (table cell; not an exhibit)
+# --------------------------------------------------------------------------------------------
+
+SPARK_TONES = {"neutral": INK, "good": "var(--good)", "bad": "var(--bad)"}
+SPARK_EMPTY = ('<span class="spark-empty"><span aria-hidden="true">\u2013</span>'
+               '<span class="vh">no trend data</span></span>')
+
+
+def sparkline(values, w=96, h=24, colour_token="neutral", dp=2, unit="%"):
+    """Inline SVG line for a table cell: one series on its own vertical scale, a faint zero baseline
+    and an end dot. aria-label from the numbers only ('Trend over 20 sessions: from 0.00% to +4.12%').
+    Fewer than two finite values -> a dash (SPARK_EMPTY). Deterministic."""
+    if colour_token not in SPARK_TONES:
+        raise ValueError(f"unknown sparkline colour {colour_token!r}")
+    vals = [_num(v) for v in (values or [])]
+    if len(vals) < 2 or any(v is None for v in vals):
+        return SPARK_EMPTY
+    stroke = SPARK_TONES[colour_token]
+    pad = 3.0
+    lo, hi = min(vals), max(vals)
+    span = hi - lo
+    n = len(vals)
+    xs = [pad + i * (w - 2 * pad) / (n - 1) for i in range(n)]
+
+    def y(v):
+        return h / 2 if span == 0 else pad + (hi - v) / span * (h - 2 * pad)
+    label = (f"Trend over {fmt_num(n, 0)} sessions: from {fmt_num(vals[0], dp, signed=True)}{unit} "
+             f"to {fmt_num(vals[-1], dp, signed=True)}{unit}")
+    body = []
+    if lo <= 0 <= hi:
+        body.append(_line(0, y(0), w, y(0), RULE, 1, 'data-role="zero"'))
+    pts = " ".join(f"{_c(x)},{_c(y(v))}" for x, v in zip(xs, vals))
+    body.append(f'<polyline points="{pts}" fill="none" stroke="{stroke}" stroke-width="1.5" '
+                f'stroke-linejoin="round" stroke-linecap="round"/>')
+    body.append(_circle(xs[-1], y(vals[-1]), 2.2, stroke))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_c(w)} {_c(h)}" width="{_c(w)}" '
+            f'height="{_c(h)}" role="img" aria-label="{_e(label)}" class="spark" focusable="false">'
+            f'{"".join(body)}</svg>')
+
 
 def exhibit_html(label, title, measure, svg, source, title_id):
     """Exhibit figure: label, fact title, measure line, chart, source line.

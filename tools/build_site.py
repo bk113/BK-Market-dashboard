@@ -69,6 +69,14 @@ PAGES = [
 ]
 STATIC_ASSETS = ["tokens.css", "site.css", "site.js"]
 
+# 12d: static notes (exact wording of work order 12d)
+TREND_NOTE = ("Trend 20D: closing prices of the last 20 sessions rebased to the first; each line uses its own "
+              "vertical scale.")
+SPARK_TONE = {"up": "good", "down": "bad"}
+VALIDATION_LABELS = {"T1_composite_ic": "T1 composite IC", "T1_pass": "T1 pass", "T2_baseline_ic": "T2 baseline IC",
+                     "T2_gain": "T2 gain", "T2_pass": "T2 pass"}
+REGIME_STAT_KEYS = ("Calm", "Stressed", "Crisis")
+
 # Trust page (12c-1): the only static sentences besides the disclosure partial and headings
 STALE_RULE = ("When the price date is older than the last completed NYSE session, every page shows a notice "
               "with both dates.")
@@ -399,6 +407,7 @@ def overview_context(site):
 
 
 def performance_context(site):
+    import markupsafe
     perf = req(site, "performance")
     rows = req(perf, "rows")
     groups = req(perf, "groups")
@@ -440,14 +449,21 @@ def performance_context(site):
             name, quote = req(r, "name", at), r.get("quote_direction")
             if quote and name.endswith(f" ({quote})"):
                 name = name[: -len(f" ({quote})")]
+            trend = req(r, "trend_20d", at)
+            if not isinstance(trend, list):
+                raise BuildError(f"site.json: {at}.trend_20d is not a list")
+            tone = "neutral"
+            if colour and trend:
+                tone = SPARK_TONE.get(sign_tone(fmt_num(trend[-1], 2, signed=True)), "neutral")
             trs.append({"ticker": req(r, "ticker", at), "name": name, "quote": quote,
                         "dagger": bool(r.get("level_change")), "cells": cells,
+                        "trend": markupsafe.Markup(nc.sparkline(trend, colour_token=tone)), "trend_tone": tone,
                         "signal": signal_pill(req(r, "rag", at))})
         n = g.get("n", len(grows)) if g else len(grows)
         out_groups.append({"class_key": key, "label": class_title(label), "n": fmt_num(n, 0), "parts": parts,
                            "rows": trs})
 
-    notes = []
+    notes = [TREND_NOTE]
     if any(r.get("level_change") for r in rows):
         lim = next((x for x in defs.get("price_return", {}).get("limitations", [])
                     if "index or yield level" in x), None)
@@ -695,14 +711,29 @@ def fragility_block(site, labels_by_class):
             continue
         ck = req(r, "class_key", at)
         rows.append({"ticker": req(r, "ticker", at), "name": req(r, "name", at),
-                     "class_label": labels_by_class.get(ck, ck),
+                     "class_label": class_title(labels_by_class.get(ck, ck)),
                      "score": num(req(r, "score", at), 1), "score_sort": sort_key(r["score"]),
                      "band": band_pill(req(r, "band", at)), "driver": req(r, "top_driver", at),
                      "pillars": [{"col": k, "text": num(req(r, f"pillars.{k}", at), 1, signed=True),
                                   "sort": sort_key(r["pillars"][k])} for k in PILLAR_ORDER]})
     sysd = req(fr, "system", F)
     bc = req(fr, "band_counts", F)
+    groups = []
+    for i, g in enumerate(req(fr, "groups", F)):
+        at = f"fragility.groups[{i}]"
+        sc_ = req(g, "score", at)
+        hi = req(g, "highest", at)
+        groups.append({"class_key": req(g, "class_key", at), "label": class_title(req(g, "class_label", at)),
+                       "n": fmt_num(req(sc_, "n", at + ".score"), 0),
+                       "n_total": fmt_num(req(g, "n_total", at), 0), "n_sort": sort_key(sc_["n"]),
+                       "median": num(req(sc_, "median", at + ".score"), 1), "median_sort": sort_key(sc_["median"]),
+                       "top_name": req(hi, "name", at + ".highest"), "top_ticker": req(hi, "ticker", at + ".highest"),
+                       "top_score": num(req(hi, "score", at + ".highest"), 1), "top_sort": sort_key(hi["score"]),
+                       "rule": req(g, "rule", at)})
+    rules = sorted({g["rule"] for g in groups})
     return {
+        "groups": groups,
+        "group_rule": "; ".join(req(site, f"definitions.{r}.formula") for r in rules),
         "system_score": num(req(sysd, "score", F + ".system"), 0),
         "system_band": band_pill(req(sysd, "band", F + ".system")),
         "n_system": fmt_num(req(sysd, "n_system", F + ".system"), 0),
@@ -715,7 +746,7 @@ def fragility_block(site, labels_by_class):
         "n_shown": fmt_num(len(rows), 0),
         "n_hidden": fmt_num(hidden, 0),
         "how": how_view(site, ["fragility_system", "fragility_score", "fragility_band",
-                               "fragility_pillar_contribution"]),
+                               "fragility_pillar_contribution", "group_median"]),
     }
 
 
@@ -753,6 +784,45 @@ def regime_block(site):
     }
 
 
+def regime_history_block(site):
+    """Regime statistics and crisis episodes (site.json regime_history, schema 1.1)."""
+    rh = req(site, "regime_history")
+    if not isinstance(rh, dict):
+        raise BuildError("site.json: regime_history is null")
+    H = "regime_history"
+    page_label, _ = regime_vocab(site)
+    stats = []
+    by_key = {}
+    for i, st in enumerate(req(rh, "stats", H)):
+        by_key[req(st, "key", f"{H}.stats[{i}]")] = (i, st)
+    for k in REGIME_STAT_KEYS:
+        if k not in by_key:
+            raise BuildError(f"site.json: missing required key '{H}.stats[key={k}]'")
+        i, st = by_key[k]
+        at = f"{H}.stats[{i}]"
+        cells = [("sessions", req(st, "sessions", at), 0, "", True), ("pct_time", req(st, "pct_time", at), 1, "%", False),
+                 ("spells", req(st, "spells", at), 0, "", True), ("mean_length", req(st, "mean_length", at), 1, "", False),
+                 ("median_length", req(st, "median_length", at), 1, "", False)]
+        stats.append({"key": k, "label": page_label(k),
+                      "cells": [{"col": c, "text": fmt_num(v, dp, thousands=th) + u, "sort": sort_key(v)}
+                                for c, v, dp, u, th in cells]})
+    eps = []
+    for i, ep in enumerate(reversed(req(rh, "episodes", H))):         # newest first, as on the Regime tab
+        at = f"{H}.episodes[]"
+        eps.append({"range": req(ep, "range", at),
+                    "sessions": fmt_num(req(ep, "sessions", at), 0, thousands=True), "sessions_sort": sort_key(ep["sessions"]),
+                    "dd": num(req(ep, "peak_dd_pct", at), 1, unit="%"), "dd_sort": sort_key(ep["peak_dd_pct"])})
+    rules = req(rh, "rules", H)
+    d_st = req(site, f"definitions.{req(rules, 'stats', H + '.rules')}")
+    d_ep = req(site, f"definitions.{req(rules, 'episodes', H + '.rules')}")
+    return {"years_label": req(rh, "years_label", H), "stats": stats, "episodes": eps,
+            "stats_note": " ".join([str(x) for x in d_st.get("limitations") or []] + [req(rh, "history_note", H)]),
+            "episodes_note": " ".join([req(d_ep, "formula", "definitions.crisis_episodes")]
+                                      + [str(x) for x in d_ep.get("limitations") or []]),
+            "first_close": req(rh, "world_history.first_close", H),
+            "how": how_view(site, [rules["stats"], rules["episodes"]])}
+
+
 def stress_block(site):
     st = req(site, "risk.stress")
     S = "risk.stress"
@@ -763,7 +833,7 @@ def stress_block(site):
         if req(r, "rank", at) > n:
             continue
         rows.append({"ticker": req(r, "ticker", at), "rank": fmt_num(r["rank"], 0), "rank_sort": sort_key(r["rank"]),
-                     "name": req(r, "name", at), "class_label": req(r, "class_label", at),
+                     "name": req(r, "name", at), "class_label": class_title(req(r, "class_label", at)),
                      "driver": req(r, "driver", at),
                      "cells": [{"col": "cur_dd_pct", "text": num(req(r, "cur_dd_pct", at), 1, unit="%"),
                                 "sort": sort_key(r["cur_dd_pct"])},
@@ -851,6 +921,7 @@ def risk_context(site):
         "corr": correlation_block(site),
         "frag": fragility_block(site, labels_by_class),
         "regime": regime_block(site),
+        "history": regime_history_block(site),
         "stress": stress_block(site),
         "vol": vol_table_block(site),
         "fg": fear_greed_block(site),
@@ -1052,7 +1123,7 @@ def trust_context(site, about):
                      "n_excluded": fmt_num(len(excluded), 0), "groups": groups},
         "credit": credit,
         "stale_rule": STALE_RULE,
-        "validation": validation,
+        "validation": [dict(v, label=VALIDATION_LABELS[v["key"]]) for v in validation],
         "validation_rule": registry_entry(site, rule_id),
         "pit": [{"series": k, "verdict": str(v)} for k, v in req(meta, "pit_status", M).items()],
         "pit_audit": req(meta, "pit_audit", M),

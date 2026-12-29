@@ -366,6 +366,7 @@ REQUIRED = {
     "opportunities": ["rows", "screens", "allocation"],
     "charts": None, "definitions": None, "ai_pulse": ["file", "as_of"],
     "credit_spreads": ["series"],
+    "regime_history": ["as_of", "stats", "episodes", "years_label", "history_note", "world_history", "rules"],
     "correlation": ["window_sessions", "as_of", "tickers", "labels", "groups", "matrix_now", "matrix_21",
                     "matrix_63", "n_obs_now", "delta_21", "delta_63", "summary", "pairs", "history"],
 }
@@ -389,6 +390,9 @@ def _bad_const(x):
 
 def _schema_checks(text):
     site = json.loads(text, parse_constant=_bad_const)
+    if site["meta"]["schema_version"] != sc.SCHEMA_VERSION:
+        raise unittest.SkipTest(f"site.json was written by contract {site['meta']['schema_version']}, the code is "
+                                f"{sc.SCHEMA_VERSION}: re-check after the next daily run")
     assert set(site) == set(REQUIRED)
     for sec, keys in REQUIRED.items():
         for k in keys or []:
@@ -422,6 +426,11 @@ def _schema_checks(text):
     for s in site["credit_spreads"]["series"]:
         assert {"id", "last_obs_date", "fresh", "unit", "points"} <= set(s)
         assert s["unit"] == "bp"
+    for d in ("trend_20d", "regime_statistics", "crisis_episodes"):
+        assert d in ids, d
+    for r in site["performance"]["rows"]:
+        assert len(r["trend_20d"]) in (0, 20), r["ticker"]
+    assert site["performance"]["fields"]["trend_20d"] == "trend_20d"
 
 
 @unittest.skipUnless(HAVE_FILES, SKIP_WHY)

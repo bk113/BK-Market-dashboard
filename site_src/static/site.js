@@ -33,6 +33,15 @@
     }
   }
 
+  // one class group open or closed; the state is announced by aria-expanded on its toggle
+  function setGroup(btn, open) {
+    btn.setAttribute("aria-expanded", String(open));
+    document.getElementById(btn.getAttribute("aria-controls")).hidden = !open;
+  }
+  // Expand all / Collapse all: shown only when scripts run (hidden in the HTML)
+  var ctls = document.querySelectorAll(".grp-ctl");
+  for (var c = 0; c < ctls.length; c++) ctls[c].hidden = false;
+
   function openDefinition(hash) {
     var el = hash && hash.indexOf("#def-") === 0 ? document.getElementById(hash.slice(1)) : null;
     var det = el ? el.closest("details") : null;
@@ -60,7 +69,7 @@
   setTheme(saved || "system");
 
   document.addEventListener("click", function (ev) {
-    var t = ev.target.closest("[data-mode], .sortbtn, .gbtn, [role=tab], a[href^='#def-']");
+    var t = ev.target.closest("[data-mode], .sortbtn, .gbtn, .grp-all, [role=tab], a[href^='#def-']");
     if (!t) return;
     if (t.hasAttribute("data-mode")) {
       var m = t.getAttribute("data-mode");
@@ -71,9 +80,12 @@
     } else if (t.getAttribute("role") === "tab") {
       selectTab(t);
     } else if (t.classList.contains("gbtn")) {
-      var open = t.getAttribute("aria-expanded") !== "true";
-      t.setAttribute("aria-expanded", String(open));
-      document.getElementById(t.getAttribute("aria-controls")).hidden = !open;
+      setGroup(t, t.getAttribute("aria-expanded") !== "true");
+    } else if (t.classList.contains("grp-all")) {
+      var on = t.getAttribute("data-grp") === "expand";
+      var table = document.getElementById(t.parentNode.getAttribute("data-table"));
+      var gs = table ? table.querySelectorAll(".gbtn") : [];
+      for (var g = 0; g < gs.length; g++) setGroup(gs[g], on);
     } else {
       openDefinition(t.getAttribute("href"));
     }

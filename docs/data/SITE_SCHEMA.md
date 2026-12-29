@@ -1,4 +1,4 @@
-# docs/data/site.json: schema 1.0
+# docs/data/site.json: schema 1.1
 
 One data file for the six-page site (Overview, Performance, Risk, Opportunities,
 AI Pulse, Trust). Written by `run_once()` in `bk_market_dashboard.py` on every
@@ -20,7 +20,10 @@ AI Pulse, Trust). Written by `run_once()` in `bk_market_dashboard.py` on every
 
 Top-level keys: `meta`, `definitions`, `overview`, `performance`, `risk`,
 `fragility`, `opportunities`, `charts`, `ai_pulse`, `credit_spreads`, `correlation`
-(added in Task #11b; schema_version stays "1.0": a new key only).
+(added in Task #11b; schema_version stays "1.0": a new key only), `regime_history` (Task #12d).
+
+Schema 1.1 (Task #12d): `performance.rows[].trend_20d`, `performance.fields.trend_20d`, top-level
+`regime_history`, definitions `trend_20d`, `regime_statistics`, `crisis_episodes`.
 
 ---
 
@@ -100,6 +103,7 @@ CMD 75/58/40, CRYPTO 80/65/50, default 70/55/40), `fragility_system`
 | `rows[].returns.{1D,1W,1M,3M,YTD}` | object | `{value, unit}`; unit `pct` (page 2 dp; `price_return`) or `bp` for yields (page 0 dp; `yield_change_bp`) |
 | `rows[].rag` | string | `RED` / `AMBER` / `GREEN`; `rag_signal` |
 | `rows[].quote_direction` | string / null | FX only, e.g. `JPY per USD` |
+| `rows[].trend_20d` | array | 20 numbers, pct (2 dp): `compute_metrics()` `spark` = (close / first of the last 20 session closes - 1) x 100 on the session panel (the legacy Performance sparkline); `[]` unless 20 finite points; `trend_20d` |
 | `groups[]` | array | `{class_key, class_label, n, best, worst, rule}`; `best` / `worst` = `{ticker, name, value, unit}` on 1M (page 1 dp, bp 0 dp); `null` for FX (`note`: "Mixed quote conventions"); `perf_best_worst` |
 
 ## risk
@@ -134,7 +138,7 @@ CMD 75/58/40, CRYPTO 80/65/50, default 70/55/40), `fragility_system`
 | `band_counts` | object | `CRITICAL`, `ELEVATED`, `WATCH`, `LOW`, `total` |
 | `top5_rankable` | array | tickers of the "Top 5 Most Fragile" card |
 | `system` | object | `score`, `band`, `as_of`, `n_system`; `fragility_system` |
-| `groups[]` | array | `score {median, n, n_total}` (page 0 dp), `highest {ticker, name, score}` |
+| `groups[]` | array | `score {median, n, n_total}` (legacy page 0 dp; new site 1 dp), `highest {ticker, name, score}` |
 | `validation` | object / null | `T1_composite_ic`, `T1_pass`, `T2_baseline_ic`, `T2_gain`, `T2_pass` from the same compute run (`_t1_t2_from_run()`); null when the v2.3 engine did not run |
 
 ## opportunities
@@ -219,6 +223,24 @@ window 21 sessions earlier share 39 of their 60 returns. Their z values are posi
 correlated, so the true sampling variance of `dz` is smaller than 2 / (n - 3): the rule
 flags fewer pairs than a test that took the overlap into account. A single correlation
 near zero on 60 returns has a standard error near 0.13.
+
+## regime_history
+
+Regime statistics and crisis episodes of the legacy Regime tab, from the same `compute_regime()` result
+(`stats`, `episodes`, `first_label_date`, `last_label_date`, `world_history`). `null` when the run has no
+regime statistics.
+
+| Field | Type | Unit / definition |
+|---|---|---|
+| `as_of`, `first_label_date`, `last_label_date` | date | first and last labelled ACWI session (`as_of` = last) |
+| `span_years` | float | (last - first) calendar days / 365.25 |
+| `years_label` | string | the Statistics header text, e.g. `24 APR 2009 TO 28 DEC 2026 (17.7 YEARS)` |
+| `history_note` | string | the note after "Lengths in NYSE sessions." on the Regime tab |
+| `world_history` | object | `first_close`, `cache_start`, `factor`, `n_overlap` (ACWI deep-history splice) |
+| `stats[]` | array | Calm (shown Moderate), Stressed, Crisis: `{key, label, sessions, pct_time (1 dp), spells, mean_length (1 dp), median_length (legacy page 0 dp, half to even; new site 1 dp)}`, lengths in NYSE sessions; `regime_statistics` |
+| `episodes[]` | array | chronological (the Regime tab lists newest first): `{start, end ("Ongoing" if open), range (page text), sessions, peak_dd_pct (1 dp)}`; `crisis_episodes` |
+| `pit_status` | string | = `meta.pit_status.regime_history` |
+| `rules` | object | `{stats: "regime_statistics", episodes: "crisis_episodes"}` |
 
 ## Point-in-time
 

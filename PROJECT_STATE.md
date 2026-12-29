@@ -71,7 +71,15 @@ Last updated: 2026-12-29
   docs/next; after such a PR merges, BK clicks Run workflow once to publish it.
 
 ## Open
-- Branch `feat/next-site-ci` (Task #12c-2; pushed, no PR; from main 7bccd93). Daily workflow: jinja2==3.1.6 on the
+- Branch `feat/next-site-d` (Task #12d; pushed, no PR; from main 290354a). site.json schema 1.1:
+  `performance.rows[].trend_20d` (legacy spark, 2 dp) and `regime_history` (compute_regime stats, episodes, header and
+  note), 559,732 bytes on 2026-12-28 data. Performance Trend 20D sparklines; Risk fragility-by-class, regime
+  statistics and crisis episode tables; Expand / Collapse all on Performance and the Risk volatility table; Trust
+  validation labels; title-form stress class; LinkedIn URL in about.json; CLAUDE.md docs/next section. Not built: the
+  Exposure ccy column (B3), because 26 rows' currency differs from the instrument's USD quote. After the merge BK clicks Run
+  workflow once: the build needs a 1.1 site.json, so until then the build keeps the previous docs/next.
+  #12d-fix: the class median score and regime median length show 1 dp (Stressed 4.5).
+- Merged as PR #39 (9c06a90): branch `feat/next-site-ci` (Task #12c-2; from main 7bccd93). Daily workflow: jinja2==3.1.6 on the
   pip line, build step after "Run dashboard" (continue-on-error, 5 min), `git add -A docs/next || true`. build_site:
   old output restored if the swap fails, all 10 files checked, exit 1 on any error. Tests: `BuildFailSafe`,
   `tests/test_workflow_ci.py` (needs PyYAML, which md_venv lacks: skipped there). Fresh venv with only jinja2 builds
