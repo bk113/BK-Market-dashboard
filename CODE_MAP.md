@@ -2965,6 +2965,8 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-29 | Branch `feat/next-kit` follow-up: merged origin/main (#11). §15.1 `trend_line()` threshold names moved to the right margin (outside the plot); `heatmap()` column labels rotate -45 degrees when they do not fit (no cut for 8-character names at n = 20); §15.3 gallery adds a 20 x 20 correlation exhibit (8 exhibits). | Claude Code |
 | 2026-12-29 | Branch `feat/correlation-block` (Task #11b), source 8277 -> 8280 lines. `HEATMAP_ORDER`, `HEATMAP_GROUPS_ORDERED`, `HEATMAP_DISPLAY_NAMES` moved from `build_web_html()` to module level (§2.2), same values; index.html identical apart from clock text. `site_contract.py` (§9.10): new `correlation` block (60-return pairwise-complete correlation of the 20 heatmap names at now / -21 / -63 sessions, deltas, summaries, 190-pair Fisher z table with the 1.96 x sqrt(2/(n-3)) flag, 504-session rolling history), chart `correlation_change` (Risk), definitions `corr_window`, `corr_pair_change`, `pc1_share`, `corr_noise_rule`; `PIT_STATUS["correlation_history"]` = pass. `tools/pit_audit.py` (§9.11): `--only correlation_history`. New `tests/test_site_correlation.py`. | Claude Code |
 | 2026-12-29 | Branch `feat/correlation-block` (Task #11c), source 8280 -> 8300 lines. (a) `tools/refresh_fred_manual.py` (§9.5): `CREDIT_CODES` (BAMLC0A0CM, BAMLH0A2HYB, BAMLH0A3HYC) refreshed after the `FRED_CODE_TO_NAME` loop by `refresh_credit()` / `refresh_list()`, same endpoint and carry-over; not in `FRED_CODE_TO_NAME`, so `panel_v22_levels.csv` and `fred_staleness_report.csv` are unchanged. (b) `FG_BAND_EDGES`, `FG_BAND_LABELS`, `fg_band_label()`, `fg_band_text()` (§3.32a): `compute_fear_greed()` labels through `fg_band_label()` (same rule); the F&G footnote on index.html now reads the code's rule (0 to 25 / above 25 to 45 / above 45 to 55 / above 55 to 75 / above 75), the only intended index.html change. (c) `site_contract.py`: chart `fear_greed_components` on page overview (was risk); the at-most-two-charts test covers every page. Tests `tests/test_refresh_fred_credit.py`, `tests/test_fg_bands.py`. | Claude Code |
+| 2026-12-29 | Branch `feat/next-site-a` (Task #12a), new files only. §15.5 `tools/build_site.py` builds `docs/next/` (generated, committed) from `docs/data/site.json`: Overview and Performance, stub Risk / Opportunities / AI Pulse / Trust. §15.6 templates and static assets, §15.7 `tests/test_next_site.py` and `tests/fixtures/site_min.json`. | Claude Code |
+| 2026-12-29 | Branch `feat/next-site-a` follow-up: merged origin/main (#35). §15.6 disclosure compliance wording ("dashboard" -> "these notes" / "this site"); charts scroll in their own container with `min-width: 760px` below 700 px. §15.7 tests for both, incl. a headless-browser 400 px check. Merged origin/main again (15ff598, site.json with the `correlation` block, 06:53 UTC run); "They are built and maintained"; docs/next rebuilt from that site.json. | Claude Code |
 
 ---
 
@@ -3188,7 +3190,8 @@ Imported by `bk_market_dashboard.py` (line 50, old private names: `download()`, 
 ## 15. New-site chart kit (docs/next/, decision D30)
 
 Charts for the new site are drawn as inline SVG in Python (no browser JS). `tools/build_site.py`
-(later, Jinja2) will call these functions; nothing in the current pipeline imports them yet.
+(§15.5, Jinja2) calls these functions; the daily pipeline does not run it yet (workflow integration is
+task 12c).
 
 ### 15.1 tools/next_charts.py
 
@@ -3264,3 +3267,73 @@ fmt_num cases, SVG contract (parse, role, viewBox, title/desc, text in viewBox, 
 hex / http, determinism), value labels per chart, empty / None / NaN / single point / ValueError,
 escaping, heatmap cells and opacity, no row/value-label overlap (diverging, share), tokens.css three
 states, gallery path refusal and page.
+
+### 15.5 tools/build_site.py and docs/next/ (generated)
+
+`python tools/build_site.py [--site docs/data/site.json] [--out docs/next] [--font-mode google|system]`.
+**`docs/next/` is generated output: do not edit it by hand; rebuild instead** (`docs/next/README.txt`
+says the same). Preview URL after merge: dashboard.bkiqmarkets.com/next/. Every page has
+`<meta name="robots" content="noindex">` until the swap.
+
+- Output: `index.html` (Overview), `performance/index.html`, stubs `risk/`, `opportunities/`, `ai-pulse/`,
+  `trust/` ("Not built yet"), `assets/tokens.css`, `assets/site.css`, `assets/site.js` (copied from
+  `site_src/static/`, CRLF -> LF), `README.txt`.
+- Deterministic: no wall clock; the footer's generated time is `meta.generated_at` + 8 h shown as SGT
+  (`sgt()`); LF only; two builds of one site.json are byte-identical.
+- Links: relative per page depth (`rel()`, `root_prefix()`), so the build works under /next/ and /.
+- Reading: `req(obj, path, at)` raises `BuildError("site.json: missing required key '<full path>'")`;
+  `chart(site, id)` finds a chart by id whatever its `page` field. Everything is rendered in memory
+  (`render()`) before `write_tree()` writes a temp dir beside the output and swaps it in, so a failed
+  build leaves the previous `docs/next/` untouched. Unknown extra keys are ignored.
+- Numbers: every displayed number goes through `next_charts.fmt_num()`; no format() / round() / f-string
+  number formats (a test greps the module and templates). Returns `pct()` (2 dp signed, %), group best /
+  worst 1 dp; yields `bp()` (0 dp signed, " bp").
+- Titles (numbers only): `title_rag()`, `title_gainers()`, `title_fear_greed()`, exact templates of
+  task 12a; min / max ties go to the first row in site.json order. The quoted datums take the accent.
+- Overview (`overview_context()`): key-number strip (price date with the last completed NYSE session,
+  market tone, regime with days in regime and since, Fragility system score 0 dp and band, Fear and
+  Greed 0 dp and label, RAG R / A / G of total); each number except the price date links "definition"
+  to `#def-<id>`, rendered from `site.json` definitions in a `<details>` under the strip (`definition_view()`);
+  exhibits `rag_by_asset_class` (share_bars) and `fear_greed_components` (component_bars, zones parsed
+  from the `fear_greed` threshold rules by `fg_zones()`).
+- Performance (`performance_context()`): exhibit `gainers_laggards_21d` (diverging_bars, gains then
+  declines); table by class (groups open, `aria-expanded` toggles), columns 1D (only when
+  `one_day_column_shown`), 1W, 1M, 3M, YTD, Signal (shape + text: square RED, triangle AMBER, circle
+  GREEN); `th scope` on headers and row names, sortable headers with `aria-sort`; dagger on
+  `level_change` rows with the `price_return` limitation as footnote; FX shows `quote_direction` under
+  the name (removed from the name's trailing brackets) and the group note instead of best / worst.
+- Common (`common_context()`): wordmark `WORDMARK` ("BKIQ Markets"), nav with `aria-current`, staleness
+  banner when `meta.price_as_of_date` < `meta.last_completed_nyse_session` (both dates), footer (notice
+  "Personal research, not investment advice, not for sale.", sources from `meta.sources`, price date,
+  generated SGT, "N tracked, M scored" from `meta.universe`, Disclosures details).
+- `FONT_MODE` ("google": one Google Fonts link in base.html; "system": fallback stacks only).
+
+### 15.6 site_src/templates/ and site_src/static/site.css, site.js
+
+`base.html` (skip link, header, theme toggle light / dark / system on the tokens.css pattern, nav,
+banner, footer), `overview.html`, `performance.html`, `stub.html`, `_disclosure.html` (About-tab
+disclosure sections 1-6 of docs/index.html; D29: the phrase "not distributed, marketed, or promoted" is
+removed, and with it its sentence "It is ... to any audience.", which has no meaning without it; compliance
+wording replaces "dashboard": "These notes are a personal, non-commercial research project. They are built
+and maintained by Bhavesh Kamdar for private analytical use.", "Nothing on
+this site constitutes investment advice", "This site is hosted publicly solely for technical convenience").
+`site.css`: layout through tokens only (16 px gutters, strip grid 3 / 2 columns, table in an
+`overflow-x: auto` wrapper, `:focus-visible`, `prefers-reduced-motion`, print rules; each chart's
+`.exhibit .chart` container scrolls horizontally and below a 700 px viewport the SVG keeps `min-width:
+760px`, so the smallest chart text renders at >= 8 px; print resets both). `site.js`: theme
+toggle (localStorage `bkiq-theme`), table sort within each class, group expand, opening the definitions
+details on `#def-` links, light palette while printing.
+
+### 15.7 tests/test_next_site.py and tests/fixtures/site_min.json
+
+Fixture: synthetic numbers with the same top-level keys as site.json (24 rows, 7 classes, rounding edge
+cases, one missing cell, FX, dagger rows, fear_greed_components on page "risk"). Tests: files and
+byte-identical rebuilds, unknown keys ignored, no wall clock, no number formatting outside fmt_num,
+fixture parity (197 values), titles vs independently written templates, judgement-word list, at most
+two exhibits, noindex, links resolve from every depth, definitions under the strip, stubs, layout CSS,
+font mode, table structure, staleness banner, missing keys (message, output unchanged, no temp dirs),
+AA contrast (ink / muted / accent on paper, both themes). With the live files: Performance cells and
+strip equal the legacy page, live titles and words, disclosure = legacy minus the removed sentence with
+the compliance wording. No page contains "dashboard" outside site.json strings, and the footer notice is
+on every page. `NarrowViewport` (skipped without a headless Edge / Chrome; `BROWSER_BIN` overrides): every
+page in a 400 px iframe has scrollWidth = clientWidth = 400 and chart text >= 8 px rendered.

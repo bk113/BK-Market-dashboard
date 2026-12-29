@@ -1,0 +1,1570 @@
+{
+ "ai_pulse": {
+  "as_of": "2026-01-05 22:10 UTC",
+  "file": "ai_pulse.json"
+ },
+ "charts": [
+  {
+   "as_of": "2026-01-05",
+   "definition": "rag_share_stressed",
+   "id": "rag_by_asset_class",
+   "page": "overview",
+   "pit_status": "not_applicable",
+   "rows": [
+    {
+     "amber": 1,
+     "class_key": "CRYPTO",
+     "green": 0,
+     "label": "CRYPTO",
+     "n": 1,
+     "n_stressed": 1,
+     "pct": 100.0,
+     "red": 0
+    },
+    {
+     "amber": 2,
+     "class_key": "EQ_DM",
+     "green": 1,
+     "label": "EQUITIES — DEVELOPED MARKETS",
+     "n": 4,
+     "n_stressed": 3,
+     "pct": 75.0,
+     "red": 1
+    },
+    {
+     "amber": 2,
+     "class_key": "RATES",
+     "green": 1,
+     "label": "SOVEREIGN RATES",
+     "n": 3,
+     "n_stressed": 2,
+     "pct": 66.66666666666666,
+     "red": 0
+    },
+    {
+     "amber": 1,
+     "class_key": "VOL",
+     "green": 1,
+     "label": "VOLATILITY",
+     "n": 3,
+     "n_stressed": 2,
+     "pct": 66.66666666666666,
+     "red": 1
+    },
+    {
+     "amber": 2,
+     "class_key": "EQ_US",
+     "green": 2,
+     "label": "EQUITIES — US BROAD",
+     "n": 5,
+     "n_stressed": 3,
+     "pct": 60.0,
+     "red": 1
+    },
+    {
+     "amber": 1,
+     "class_key": "FI",
+     "green": 2,
+     "label": "FIXED INCOME & CREDIT",
+     "n": 4,
+     "n_stressed": 2,
+     "pct": 50.0,
+     "red": 1
+    },
+    {
+     "amber": 1,
+     "class_key": "FX",
+     "green": 2,
+     "label": "FX",
+     "n": 4,
+     "n_stressed": 2,
+     "pct": 50.0,
+     "red": 1
+    }
+   ],
+   "source": "Synthetic fixture",
+   "title_facts": {
+    "n_classes": 7,
+    "n_instruments": 24,
+    "n_stressed": 15
+   },
+   "unit": "pct"
+  },
+  {
+   "as_of": "2026-01-05",
+   "definition": "price_return",
+   "id": "gainers_laggards_21d",
+   "page": "performance",
+   "pit_status": "not_applicable",
+   "rows": [
+    {
+     "name": "Synthetic Gainer A",
+     "ret_21d_pct": 12.345,
+     "side": "gain",
+     "ticker": "G0"
+    },
+    {
+     "name": "Synthetic Gainer B",
+     "ret_21d_pct": 9.875,
+     "side": "gain",
+     "ticker": "G1"
+    },
+    {
+     "name": "Synthetic Gainer C",
+     "ret_21d_pct": 7.005,
+     "side": "gain",
+     "ticker": "G2"
+    },
+    {
+     "name": "Synthetic Gainer D",
+     "ret_21d_pct": 5.5,
+     "side": "gain",
+     "ticker": "G3"
+    },
+    {
+     "name": "Synthetic Gainer E",
+     "ret_21d_pct": 4.125,
+     "side": "gain",
+     "ticker": "G4"
+    },
+    {
+     "name": "Synthetic Decliner A",
+     "ret_21d_pct": -1.115,
+     "side": "decline",
+     "ticker": "L0"
+    },
+    {
+     "name": "Synthetic Decliner B",
+     "ret_21d_pct": -2.5,
+     "side": "decline",
+     "ticker": "L1"
+    },
+    {
+     "name": "Synthetic Decliner C",
+     "ret_21d_pct": -3.335,
+     "side": "decline",
+     "ticker": "L2"
+    },
+    {
+     "name": "Synthetic Decliner D",
+     "ret_21d_pct": -6.0,
+     "side": "decline",
+     "ticker": "L3"
+    },
+    {
+     "name": "Synthetic Decliner E",
+     "ret_21d_pct": -11.875,
+     "side": "decline",
+     "ticker": "L4"
+    }
+   ],
+   "source": "Synthetic fixture",
+   "title_facts": {
+    "n_gainers": 5,
+    "n_laggards": 5,
+    "n_rankable": 20,
+    "n_rankable_with_value": 20,
+    "window_sessions": 21
+   },
+   "unit": "pct"
+  },
+  {
+   "as_of": "2026-01-05",
+   "definition": "fear_greed",
+   "id": "fear_greed_components",
+   "page": "risk",
+   "pit_status": "not_applicable",
+   "rows": [
+    {
+     "id": "fg_volatility",
+     "name": "Volatility",
+     "score": 81.25
+    },
+    {
+     "id": "fg_momentum",
+     "name": "Momentum",
+     "score": 22.45
+    },
+    {
+     "id": "fg_breadth",
+     "name": "Breadth",
+     "score": 40.0
+    },
+    {
+     "id": "fg_safe_haven",
+     "name": "Safe Haven",
+     "score": 55.55
+    },
+    {
+     "id": "fg_junk_bonds",
+     "name": "Junk Bonds",
+     "score": 63.05
+    },
+    {
+     "id": "fg_strength",
+     "name": "Strength",
+     "score": 30.95
+    },
+    {
+     "id": "fg_term_structure",
+     "name": "Term Structure",
+     "score": 70.15
+    }
+   ],
+   "source": "Synthetic fixture",
+   "title_facts": {
+    "label": "Neutral",
+    "n_components": 7,
+    "score": 51.9,
+    "score_displayed": 52
+   },
+   "unit": "score 0-100"
+  }
+ ],
+ "credit_spreads": {
+  "pit_status": "not_audited",
+  "rule": "credit_oas",
+  "series": []
+ },
+ "definitions": {
+  "fear_greed": {
+   "formula": "equal-weighted mean of the available components (0-100)",
+   "inputs": [
+    "fg_momentum",
+    "fg_breadth",
+    "fg_safe_haven",
+    "fg_volatility",
+    "fg_junk_bonds",
+    "fg_strength",
+    "fg_term_structure"
+   ],
+   "limitations": [
+    "Volatility, Momentum, Safe Haven, Junk Bonds and Term Structure are percentile ranks of today's reading in its own history (full history; Term Structure the last 504 sessions); Breadth and Strength are raw shares of instruments.",
+    "Bands as computed by compute_fear_greed(); the index.html footnote reads 0-24 / 25-44 / 45-55 / 56-74 / 75-100."
+   ],
+   "name": "Fear & Greed index",
+   "source": "Yahoo Finance",
+   "thresholds": [
+    {
+     "label": "Extreme Fear",
+     "rule": "score <= 25"
+    },
+    {
+     "label": "Fear",
+     "rule": "25 < score <= 45"
+    },
+    {
+     "label": "Neutral",
+     "rule": "45 < score <= 55"
+    },
+    {
+     "label": "Greed",
+     "rule": "55 < score <= 75"
+    },
+    {
+     "label": "Extreme Greed",
+     "rule": "score > 75"
+    }
+   ],
+   "unit": "score 0-100",
+   "window": "per component"
+  },
+  "fragility_system": {
+   "formula": "median fragility score across the v2.3 native scored names on the last session row",
+   "inputs": [
+    "fragility_score"
+   ],
+   "limitations": [],
+   "name": "System fragility",
+   "source": "computed",
+   "thresholds": [
+    {
+     "label": "CRITICAL",
+     "rule": "score >= 70"
+    },
+    {
+     "label": "ELEVATED",
+     "rule": "55 <= score < 70"
+    },
+    {
+     "label": "WATCH",
+     "rule": "40 <= score < 55"
+    },
+    {
+     "label": "LOW",
+     "rule": "score < 40"
+    }
+   ],
+   "window": "last session row"
+  },
+  "market_tone": {
+   "formula": "three-way gate over regime score, system fragility and the share of instruments with rising vol",
+   "inputs": [
+    "regime_label",
+    "fragility_score",
+    "vol_direction"
+   ],
+   "limitations": [],
+   "name": "Market tone",
+   "regime_scores": {
+    "Bear": 2,
+    "Bull": 5,
+    "Calm": 4,
+    "Crisis": 1,
+    "Neutral": 4,
+    "Stressed": 2,
+    "Volatile": 3
+   },
+   "source": "computed",
+   "thresholds": [
+    {
+     "label": "RISK-ON",
+     "rule": "Regime >= Neutral (score >= 4), Fragility < 55, Rising-risk < 40% of instruments: all three must hold"
+    },
+    {
+     "label": "RISK-OFF",
+     "rule": "regime score <= 1 (Crisis) or fragility >= 75"
+    },
+    {
+     "label": "MIXED",
+     "rule": "otherwise"
+    }
+   ],
+   "window": "current session"
+  },
+  "perf_best_worst": {
+   "formula": "highest and lowest 1M value in the group (RATES: 1M bp change); FX: none (pairs are quoted both ways, so a higher number is not comparable across rows)",
+   "inputs": [
+    "price_return",
+    "yield_change_bp"
+   ],
+   "limitations": [],
+   "name": "Group Best / Worst",
+   "source": "computed",
+   "window": "1M (21 sessions)"
+  },
+  "price_return": {
+   "formula": "last known close / close n sessions earlier - 1 (1D needs a close on the last session); YTD base = last close on or before 31 Dec of the prior year, at most 7 calendar days before it",
+   "inputs": [
+    "adjusted close"
+   ],
+   "limitations": [
+    "Change in an index or yield level, not the price return of a traded security (yields in basis points; volatility indices in percent).",
+    "Returns are price return in USD (ETF prices); FX returns reflect USD rate changes",
+    "The 1D column is shown only when the US equity market traded on the last session row (market_open)",
+    "Price and volume data is sourced from Yahoo Finance via yfinance. Data may contain errors, gaps, stale prices, or corporate-action anomalies (the download step re-fetches a ticker's full history when it detects a corporate-action step)."
+   ],
+   "name": "Return 1D / 1W / 1M / 3M / YTD",
+   "source": "Yahoo Finance",
+   "unit": "pct",
+   "window": "1D = 1, 1W = 5, 1M = 21, 3M = 63 NYSE sessions; YTD from the prior year-end close"
+  },
+  "rag_share_stressed": {
+   "formula": "(RED + AMBER) / instruments in the class x 100",
+   "inputs": [
+    "rag_signal"
+   ],
+   "limitations": [],
+   "name": "Share of instruments with an AMBER or RED signal",
+   "source": "computed",
+   "unit": "pct",
+   "window": "current session"
+  },
+  "rag_signal": {
+   "formula": "drawdown from the 1Y high (drawdown_1y) against the instrument's own history of that drawdown: RED below its P10, AMBER below its P30, else GREEN",
+   "inputs": [
+    "drawdown_1y"
+   ],
+   "limitations": [
+    "For volatility indices, volatility funds and FX pairs the signal is the self-relative drawdown of that series.",
+    "The P10/P30 percentiles are taken over the whole cached history (later data included)"
+   ],
+   "name": "Signal (RAG)",
+   "source": "Yahoo Finance",
+   "thresholds": [
+    {
+     "label": "RED",
+     "rule": "drawdown_1y < own P10"
+    },
+    {
+     "label": "AMBER",
+     "rule": "drawdown_1y < own P30"
+    },
+    {
+     "label": "GREEN",
+     "rule": "otherwise"
+    },
+    {
+     "label": "fallback",
+     "rule": "history < 300 observations: RED < -15%, AMBER < -7%, else GREEN"
+    },
+    {
+     "label": "AMBER (missing)",
+     "rule": "missing drawdown -> AMBER, so the RED/AMBER/GREEN counts reconcile with the universe size"
+    }
+   ],
+   "window": "full cached history (at least 300 observations), 252-session rolling peak"
+  },
+  "regime_labels": {
+   "formula": "Deterministic classifier on ACWI NYSE sessions (20-session vol, drawdown from the 252-session high). Stressed: vol >= 70th pct OR dd <= 30th pct. Crisis: vol >= 90th pct OR dd <= 10th pct. Ex-ante expanding quantiles, shifted t-1.",
+   "inputs": [
+    "ACWI"
+   ],
+   "limitations": [
+    "Framework scores (fragility, regime, fear & greed, composite) are quantitative model outputs derived from historical price and volume data. They describe current statistical conditions; they do not predict future prices, returns, or market behaviour. Past model performance is not indicative of future results."
+   ],
+   "name": "Regime (state machine, headline)",
+   "source": "Yahoo Finance (data/deep_history/ACWI.csv spliced in front)",
+   "thresholds": [
+    {
+     "label": "Crisis",
+     "rule": "vol >= expanding P90 or dd <= expanding P10 (through the previous session)"
+    },
+    {
+     "label": "Stressed",
+     "rule": "vol >= expanding P70 or dd <= expanding P30"
+    },
+    {
+     "label": "Moderate",
+     "rule": "otherwise (internal key 'Calm', shown as Moderate)"
+    }
+   ],
+   "window": "expanding (from the first ACWI close, deep history spliced in front), 252-session minimum"
+  },
+  "yield_change_bp": {
+   "formula": "(yield now - yield n sessions earlier) x 100, yields in percent",
+   "inputs": [
+    "^TNX",
+    "^IRX",
+    "^FVX",
+    "^TYX"
+   ],
+   "limitations": [],
+   "name": "Yield change",
+   "source": "Yahoo Finance",
+   "unit": "bp",
+   "window": "same windows as price_return"
+  }
+ },
+ "fragility": {
+  "band_counts": {
+   "CRITICAL": 2,
+   "ELEVATED": 3,
+   "LOW": 3,
+   "WATCH": 2,
+   "total": 10
+  },
+  "rows": [],
+  "system": {
+   "as_of": "2026-01-05",
+   "band": "ELEVATED",
+   "n_system": 10,
+   "rule": "fragility_system",
+   "score": 62.5
+  }
+ },
+ "meta": {
+  "engine_versions": {
+   "fear_greed": "7 components",
+   "fragility": "v2.3",
+   "opportunity": "5-factor composite",
+   "regime": "state machine + HMM + GMM",
+   "site_contract": "1.0"
+  },
+  "generated_at": "2026-01-05T22:31:07Z",
+  "last_completed_nyse_session": "2026-01-05",
+  "pit_audit": "synthetic fixture",
+  "pit_status": {
+   "backtest_regime_labels": "pass",
+   "credit_spreads": "not_audited",
+   "fragility_trend_2y": "fail",
+   "hmm_gmm_labels": "pass",
+   "regime_history": "pass",
+   "robust_z_inputs": "pass",
+   "winsorization_bounds": "fail"
+  },
+  "price_as_of_date": "2026-01-05",
+  "schema_version": "1.0",
+  "source": "Synthetic fixture",
+  "sources": {
+   "credit_spreads": "FRED",
+   "prices": "Synthetic fixture"
+  },
+  "universe": {
+   "excluded": [],
+   "scored_fragility": 10,
+   "tracked": 24,
+   "with_price_data": 24,
+   "with_price_data_rule": "with_price_data"
+  }
+ },
+ "opportunities": {
+  "rows": [],
+  "rule": "opp_score"
+ },
+ "overview": {
+  "fear_greed": {
+   "components": [
+    {
+     "id": "fg_volatility",
+     "n_instruments": null,
+     "name": "Volatility",
+     "reading": "synthetic",
+     "rule": "fg_volatility",
+     "score": 81.25
+    },
+    {
+     "id": "fg_momentum",
+     "n_instruments": null,
+     "name": "Momentum",
+     "reading": "synthetic",
+     "rule": "fg_momentum",
+     "score": 22.45
+    },
+    {
+     "id": "fg_breadth",
+     "n_instruments": null,
+     "name": "Breadth",
+     "reading": "synthetic",
+     "rule": "fg_breadth",
+     "score": 40.0
+    },
+    {
+     "id": "fg_safe_haven",
+     "n_instruments": null,
+     "name": "Safe Haven",
+     "reading": "synthetic",
+     "rule": "fg_safe_haven",
+     "score": 55.55
+    },
+    {
+     "id": "fg_junk_bonds",
+     "n_instruments": null,
+     "name": "Junk Bonds",
+     "reading": "synthetic",
+     "rule": "fg_junk_bonds",
+     "score": 63.05
+    },
+    {
+     "id": "fg_strength",
+     "n_instruments": null,
+     "name": "Strength",
+     "reading": "synthetic",
+     "rule": "fg_strength",
+     "score": 30.95
+    },
+    {
+     "id": "fg_term_structure",
+     "n_instruments": null,
+     "name": "Term Structure",
+     "reading": "synthetic",
+     "rule": "fg_term_structure",
+     "score": 70.15
+    }
+   ],
+   "label": "Neutral",
+   "n_components": 7,
+   "rule": "fear_greed",
+   "score": 51.9,
+   "score_displayed": 52
+  },
+  "fragility": {
+   "as_of": "2026-01-05",
+   "band": "ELEVATED",
+   "n_system": 10,
+   "rule": "fragility_system",
+   "system_score": 62.5
+  },
+  "gainers_21d": [
+   {
+    "name": "Synthetic Gainer A",
+    "ret_21d_pct": 12.345,
+    "ticker": "G0"
+   },
+   {
+    "name": "Synthetic Gainer B",
+    "ret_21d_pct": 9.875,
+    "ticker": "G1"
+   },
+   {
+    "name": "Synthetic Gainer C",
+    "ret_21d_pct": 7.005,
+    "ticker": "G2"
+   },
+   {
+    "name": "Synthetic Gainer D",
+    "ret_21d_pct": 5.5,
+    "ticker": "G3"
+   },
+   {
+    "name": "Synthetic Gainer E",
+    "ret_21d_pct": 4.125,
+    "ticker": "G4"
+   }
+  ],
+  "header": {
+   "market_open": true,
+   "n_instruments": 24,
+   "price_date": "2026-01-05"
+  },
+  "laggards_21d": [
+   {
+    "name": "Synthetic Decliner A",
+    "ret_21d_pct": -1.115,
+    "ticker": "L0"
+   },
+   {
+    "name": "Synthetic Decliner B",
+    "ret_21d_pct": -2.5,
+    "ticker": "L1"
+   },
+   {
+    "name": "Synthetic Decliner C",
+    "ret_21d_pct": -3.335,
+    "ticker": "L2"
+   },
+   {
+    "name": "Synthetic Decliner D",
+    "ret_21d_pct": -6.0,
+    "ticker": "L3"
+   },
+   {
+    "name": "Synthetic Decliner E",
+    "ret_21d_pct": -11.875,
+    "ticker": "L4"
+   }
+  ],
+  "market_tone": {
+   "inputs": {
+    "fragility_system": 62.5,
+    "regime": "Stressed",
+    "regime_score": 2,
+    "rising_count": 3,
+    "rising_share_pct": 12.5,
+    "total_instruments": 24
+   },
+   "label": "MIXED",
+   "rule": "market_tone"
+  },
+  "movers_rule": "rankable",
+  "rag_counts": {
+   "amber": 10,
+   "green": 9,
+   "red": 5,
+   "rule": "rag_signal",
+   "total": 24
+  },
+  "regime": {
+   "agreement_rule": "model_agreement",
+   "consensus": "Stressed",
+   "days_in_regime": 7,
+   "label": "Stressed",
+   "label_internal": "Stressed",
+   "model_agreement": 2,
+   "models_available": 3,
+   "rule": "regime_labels",
+   "since": "2025-12-24"
+  }
+ },
+ "performance": {
+  "fields": {
+   "rag": "rag_signal",
+   "returns": "price_return",
+   "returns[unit=bp]": "yield_change_bp"
+  },
+  "groups": [
+   {
+    "best": {
+     "name": "S&P Aerospace & Defence <test>",
+     "ticker": "T01",
+     "unit": "pct",
+     "value": -0.6529666666666666
+    },
+    "class_key": "EQ_US",
+    "class_label": "EQUITIES — US BROAD",
+    "n": 5,
+    "rule": "perf_best_worst",
+    "worst": {
+     "name": "Synthetic Equities 5",
+     "ticker": "T05",
+     "unit": "pct",
+     "value": -5.9315
+    }
+   },
+   {
+    "best": {
+     "name": "Synthetic Equities 1",
+     "ticker": "T06",
+     "unit": "pct",
+     "value": 6.415533333333333
+    },
+    "class_key": "EQ_DM",
+    "class_label": "EQUITIES — DEVELOPED MARKETS",
+    "n": 4,
+    "rule": "perf_best_worst",
+    "worst": {
+     "name": "Synthetic Equities 4",
+     "ticker": "T09",
+     "unit": "pct",
+     "value": 2.4566333333333334
+    }
+   },
+   {
+    "best": {
+     "name": "Synthetic Fixed 1",
+     "ticker": "T10",
+     "unit": "pct",
+     "value": 1.137
+    },
+    "class_key": "FI",
+    "class_label": "FIXED INCOME & CREDIT",
+    "n": 4,
+    "rule": "perf_best_worst",
+    "worst": {
+     "name": "Synthetic Fixed 4",
+     "ticker": "T13",
+     "unit": "pct",
+     "value": -2.8219
+    }
+   },
+   {
+    "best": {
+     "name": "30Y Test Yield",
+     "ticker": "T16",
+     "unit": "bp",
+     "value": 40.2192
+    },
+    "class_key": "RATES",
+    "class_label": "SOVEREIGN RATES",
+    "n": 3,
+    "rule": "perf_best_worst",
+    "worst": {
+     "name": "10Y Test Yield",
+     "ticker": "T15",
+     "unit": "bp",
+     "value": -33.7945
+    }
+   },
+   {
+    "best": null,
+    "class_key": "FX",
+    "class_label": "FX",
+    "n": 4,
+    "note": "Mixed quote conventions",
+    "rule": "perf_best_worst",
+    "worst": null
+   },
+   {
+    "best": {
+     "name": "Synthetic Volatility 1",
+     "ticker": "T21",
+     "unit": "pct",
+     "value": 0.2877
+    },
+    "class_key": "VOL",
+    "class_label": "VOLATILITY",
+    "n": 3,
+    "rule": "perf_best_worst",
+    "worst": {
+     "name": "Test Vol Index",
+     "ticker": "T23",
+     "unit": "pct",
+     "value": -2.3515666666666664
+    }
+   },
+   {
+    "best": {
+     "name": "Synthetic Crypto 1",
+     "ticker": "T24",
+     "unit": "pct",
+     "value": -3.6712
+    },
+    "class_key": "CRYPTO",
+    "class_label": "CRYPTO",
+    "n": 1,
+    "rule": "perf_best_worst",
+    "worst": {
+     "name": "Synthetic Crypto 1",
+     "ticker": "T24",
+     "unit": "pct",
+     "value": -3.6712
+    }
+   }
+  ],
+  "one_day_column_shown": true,
+  "rows": [
+   {
+    "class_key": "EQ_US",
+    "class_label": "EQUITIES — US BROAD",
+    "currency": "USD",
+    "level_change": false,
+    "name": "S&P Aerospace & Defence <test>",
+    "quote_direction": null,
+    "rag": "AMBER",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": 13.855
+     },
+     "1M": {
+      "unit": "pct",
+      "value": -0.6529666666666666
+     },
+     "1W": {
+      "unit": "pct",
+      "value": -4.319633333333333
+     },
+     "3M": {
+      "unit": "pct",
+      "value": 3.0137
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": 6.680366666666667
+     }
+    },
+    "ticker": "T01"
+   },
+   {
+    "class_key": "EQ_US",
+    "class_label": "EQUITIES — US BROAD",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Equities 2",
+    "quote_direction": null,
+    "rag": "RED",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": -0.005
+     },
+     "1M": {
+      "unit": "pct",
+      "value": -1.9726
+     },
+     "1W": {
+      "unit": "pct",
+      "value": -5.639266666666667
+     },
+     "3M": {
+      "unit": "pct",
+      "value": 1.6940666666666668
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": 5.360733333333333
+     }
+    },
+    "ticker": "T02"
+   },
+   {
+    "class_key": "EQ_US",
+    "class_label": "EQUITIES — US BROAD",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Equities 3",
+    "quote_direction": null,
+    "rag": "GREEN",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": 2.675
+     },
+     "1M": {
+      "unit": "pct",
+      "value": null
+     },
+     "1W": {
+      "unit": "pct",
+      "value": 6.707766666666667
+     },
+     "3M": {
+      "unit": "pct",
+      "value": 0.3744333333333333
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": 4.0411
+     }
+    },
+    "ticker": "T03"
+   },
+   {
+    "class_key": "EQ_US",
+    "class_label": "EQUITIES — US BROAD",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Equities 4",
+    "quote_direction": null,
+    "rag": "AMBER",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": 1.125
+     },
+     "1M": {
+      "unit": "pct",
+      "value": -4.611866666666667
+     },
+     "1W": {
+      "unit": "pct",
+      "value": 5.388133333333333
+     },
+     "3M": {
+      "unit": "pct",
+      "value": -0.9452
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": 2.7214666666666667
+     }
+    },
+    "ticker": "T04"
+   },
+   {
+    "class_key": "EQ_US",
+    "class_label": "EQUITIES — US BROAD",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Equities 5",
+    "quote_direction": null,
+    "rag": "GREEN",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": -7.0049
+     },
+     "1M": {
+      "unit": "pct",
+      "value": -5.9315
+     },
+     "1W": {
+      "unit": "pct",
+      "value": 4.0685
+     },
+     "3M": {
+      "unit": "pct",
+      "value": -2.2648333333333337
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": 1.4018333333333333
+     }
+    },
+    "ticker": "T05"
+   },
+   {
+    "class_key": "EQ_DM",
+    "class_label": "EQUITIES — DEVELOPED MARKETS",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Equities 1",
+    "quote_direction": null,
+    "rag": "AMBER",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": 0.0
+     },
+     "1M": {
+      "unit": "pct",
+      "value": 6.415533333333333
+     },
+     "1W": {
+      "unit": "pct",
+      "value": 2.7488666666666663
+     },
+     "3M": {
+      "unit": "pct",
+      "value": -3.5844666666666667
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": 0.0822
+     }
+    },
+    "ticker": "T06"
+   },
+   {
+    "class_key": "EQ_DM",
+    "class_label": "EQUITIES — DEVELOPED MARKETS",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Equities 2",
+    "quote_direction": null,
+    "rag": "RED",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": -2.2374333333333336
+     },
+     "1M": {
+      "unit": "pct",
+      "value": 5.0959
+     },
+     "1W": {
+      "unit": "pct",
+      "value": 1.4292333333333334
+     },
+     "3M": {
+      "unit": "pct",
+      "value": -4.9041
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": -1.2374333333333332
+     }
+    },
+    "ticker": "T07"
+   },
+   {
+    "class_key": "EQ_DM",
+    "class_label": "EQUITIES — DEVELOPED MARKETS",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Equities 3",
+    "quote_direction": null,
+    "rag": "GREEN",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": -3.5570666666666666
+     },
+     "1M": {
+      "unit": "pct",
+      "value": 3.7762666666666664
+     },
+     "1W": {
+      "unit": "pct",
+      "value": 0.1096
+     },
+     "3M": {
+      "unit": "pct",
+      "value": -6.223733333333333
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": -2.5570666666666666
+     }
+    },
+    "ticker": "T08"
+   },
+   {
+    "class_key": "EQ_DM",
+    "class_label": "EQUITIES — DEVELOPED MARKETS",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Equities 4",
+    "quote_direction": null,
+    "rag": "AMBER",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": -4.8767
+     },
+     "1M": {
+      "unit": "pct",
+      "value": 2.4566333333333334
+     },
+     "1W": {
+      "unit": "pct",
+      "value": -1.2100333333333333
+     },
+     "3M": {
+      "unit": "pct",
+      "value": 6.1233
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": -3.8767
+     }
+    },
+    "ticker": "T09"
+   },
+   {
+    "class_key": "FI",
+    "class_label": "FIXED INCOME & CREDIT",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Fixed 1",
+    "quote_direction": null,
+    "rag": "GREEN",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": -6.1963333333333335
+     },
+     "1M": {
+      "unit": "pct",
+      "value": 1.137
+     },
+     "1W": {
+      "unit": "pct",
+      "value": -2.5296666666666665
+     },
+     "3M": {
+      "unit": "pct",
+      "value": 4.8036666666666665
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": -5.1963333333333335
+     }
+    },
+    "ticker": "T10"
+   },
+   {
+    "class_key": "FI",
+    "class_label": "FIXED INCOME & CREDIT",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Fixed 2",
+    "quote_direction": null,
+    "rag": "AMBER",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": 6.1507
+     },
+     "1M": {
+      "unit": "pct",
+      "value": -0.18263333333333331
+     },
+     "1W": {
+      "unit": "pct",
+      "value": -3.8493
+     },
+     "3M": {
+      "unit": "pct",
+      "value": 3.4840333333333335
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": -6.515966666666667
+     }
+    },
+    "ticker": "T11"
+   },
+   {
+    "class_key": "FI",
+    "class_label": "FIXED INCOME & CREDIT",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Fixed 3",
+    "quote_direction": null,
+    "rag": "RED",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": 4.831066666666667
+     },
+     "1M": {
+      "unit": "pct",
+      "value": -1.5022666666666669
+     },
+     "1W": {
+      "unit": "pct",
+      "value": -5.168933333333333
+     },
+     "3M": {
+      "unit": "pct",
+      "value": 2.1644
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": 5.831066666666667
+     }
+    },
+    "ticker": "T12"
+   },
+   {
+    "class_key": "FI",
+    "class_label": "FIXED INCOME & CREDIT",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Fixed 4",
+    "quote_direction": null,
+    "rag": "GREEN",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": 3.5114333333333336
+     },
+     "1M": {
+      "unit": "pct",
+      "value": -2.8219
+     },
+     "1W": {
+      "unit": "pct",
+      "value": -6.488566666666667
+     },
+     "3M": {
+      "unit": "pct",
+      "value": 0.8447666666666667
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": 4.511433333333333
+     }
+    },
+    "ticker": "T13"
+   },
+   {
+    "class_key": "RATES",
+    "class_label": "SOVEREIGN RATES",
+    "currency": "USD",
+    "level_change": true,
+    "name": "2Y Test Yield",
+    "quote_direction": null,
+    "rag": "AMBER",
+    "returns": {
+     "1D": {
+      "unit": "bp",
+      "value": 12.1918
+     },
+     "1M": {
+      "unit": "bp",
+      "value": -25.8082
+     },
+     "1W": {
+      "unit": "bp",
+      "value": 34.1918
+     },
+     "3M": {
+      "unit": "bp",
+      "value": -3.8082
+     },
+     "YTD": {
+      "unit": "bp",
+      "value": 18.1918
+     }
+    },
+    "ticker": "T14"
+   },
+   {
+    "class_key": "RATES",
+    "class_label": "SOVEREIGN RATES",
+    "currency": "USD",
+    "level_change": true,
+    "name": "10Y Test Yield",
+    "quote_direction": null,
+    "rag": "GREEN",
+    "returns": {
+     "1D": {
+      "unit": "bp",
+      "value": 4.2055
+     },
+     "1M": {
+      "unit": "bp",
+      "value": -33.7945
+     },
+     "1W": {
+      "unit": "bp",
+      "value": 26.2055
+     },
+     "3M": {
+      "unit": "bp",
+      "value": -11.7945
+     },
+     "YTD": {
+      "unit": "bp",
+      "value": 10.2055
+     }
+    },
+    "ticker": "T15"
+   },
+   {
+    "class_key": "RATES",
+    "class_label": "SOVEREIGN RATES",
+    "currency": "USD",
+    "level_change": true,
+    "name": "30Y Test Yield",
+    "quote_direction": null,
+    "rag": "AMBER",
+    "returns": {
+     "1D": {
+      "unit": "bp",
+      "value": -3.7808
+     },
+     "1M": {
+      "unit": "bp",
+      "value": 40.2192
+     },
+     "1W": {
+      "unit": "bp",
+      "value": 18.2192
+     },
+     "3M": {
+      "unit": "bp",
+      "value": -19.7808
+     },
+     "YTD": {
+      "unit": "bp",
+      "value": 2.2192
+     }
+    },
+    "ticker": "T16"
+   },
+   {
+    "class_key": "FX",
+    "class_label": "FX",
+    "currency": "USD",
+    "level_change": false,
+    "name": "AAA/USD (USD per AAA)",
+    "quote_direction": "USD per AAA",
+    "rag": "RED",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": -1.7671000000000001
+     },
+     "1M": {
+      "unit": "pct",
+      "value": 5.566233333333333
+     },
+     "1W": {
+      "unit": "pct",
+      "value": 1.8995666666666668
+     },
+     "3M": {
+      "unit": "pct",
+      "value": -4.433766666666667
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": -0.7671
+     }
+    },
+    "ticker": "T17"
+   },
+   {
+    "class_key": "FX",
+    "class_label": "FX",
+    "currency": "USD",
+    "level_change": false,
+    "name": "USD/BBB (BBB per USD)",
+    "quote_direction": "BBB per USD",
+    "rag": "GREEN",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": -3.0867333333333336
+     },
+     "1M": {
+      "unit": "pct",
+      "value": 4.2466
+     },
+     "1W": {
+      "unit": "pct",
+      "value": 0.5799333333333333
+     },
+     "3M": {
+      "unit": "pct",
+      "value": -5.7534
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": -2.0867333333333336
+     }
+    },
+    "ticker": "T18"
+   },
+   {
+    "class_key": "FX",
+    "class_label": "FX",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Test Dollar Index (higher = USD stronger)",
+    "quote_direction": "higher = USD stronger",
+    "rag": "AMBER",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": -4.406366666666667
+     },
+     "1M": {
+      "unit": "pct",
+      "value": 2.9269666666666665
+     },
+     "1W": {
+      "unit": "pct",
+      "value": -0.7397
+     },
+     "3M": {
+      "unit": "pct",
+      "value": 6.593633333333333
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": -3.4063666666666665
+     }
+    },
+    "ticker": "T19"
+   },
+   {
+    "class_key": "FX",
+    "class_label": "FX",
+    "currency": "USD",
+    "level_change": false,
+    "name": "USD/CCC (CCC per USD)",
+    "quote_direction": "CCC per USD",
+    "rag": "GREEN",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": -5.726
+     },
+     "1M": {
+      "unit": "pct",
+      "value": 1.6073333333333333
+     },
+     "1W": {
+      "unit": "pct",
+      "value": -2.0593333333333335
+     },
+     "3M": {
+      "unit": "pct",
+      "value": 5.274
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": -4.726
+     }
+    },
+    "ticker": "T20"
+   },
+   {
+    "class_key": "VOL",
+    "class_label": "VOLATILITY",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Volatility 1",
+    "quote_direction": null,
+    "rag": "AMBER",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": 6.621033333333333
+     },
+     "1M": {
+      "unit": "pct",
+      "value": 0.2877
+     },
+     "1W": {
+      "unit": "pct",
+      "value": -3.3789666666666665
+     },
+     "3M": {
+      "unit": "pct",
+      "value": 3.9543666666666666
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": -6.045633333333333
+     }
+    },
+    "ticker": "T21"
+   },
+   {
+    "class_key": "VOL",
+    "class_label": "VOLATILITY",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Volatility 2",
+    "quote_direction": null,
+    "rag": "RED",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": 5.3014
+     },
+     "1M": {
+      "unit": "pct",
+      "value": -1.0319333333333334
+     },
+     "1W": {
+      "unit": "pct",
+      "value": -4.6986
+     },
+     "3M": {
+      "unit": "pct",
+      "value": 2.6347333333333336
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": 6.3014
+     }
+    },
+    "ticker": "T22"
+   },
+   {
+    "class_key": "VOL",
+    "class_label": "VOLATILITY",
+    "currency": "USD",
+    "level_change": true,
+    "name": "Test Vol Index",
+    "quote_direction": null,
+    "rag": "GREEN",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": 3.9817666666666667
+     },
+     "1M": {
+      "unit": "pct",
+      "value": -2.3515666666666664
+     },
+     "1W": {
+      "unit": "pct",
+      "value": -6.018233333333333
+     },
+     "3M": {
+      "unit": "pct",
+      "value": 1.3151
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": 4.981766666666667
+     }
+    },
+    "ticker": "T23"
+   },
+   {
+    "class_key": "CRYPTO",
+    "class_label": "CRYPTO",
+    "currency": "USD",
+    "level_change": false,
+    "name": "Synthetic Crypto 1",
+    "quote_direction": null,
+    "rag": "AMBER",
+    "returns": {
+     "1D": {
+      "unit": "pct",
+      "value": 2.6621333333333332
+     },
+     "1M": {
+      "unit": "pct",
+      "value": -3.6712
+     },
+     "1W": {
+      "unit": "pct",
+      "value": 6.3288
+     },
+     "3M": {
+      "unit": "pct",
+      "value": -0.004533333333333334
+     },
+     "YTD": {
+      "unit": "pct",
+      "value": 3.6621333333333332
+     }
+    },
+    "ticker": "T24"
+   }
+  ]
+ },
+ "risk": {
+  "groups": [],
+  "rows": []
+ }
+}

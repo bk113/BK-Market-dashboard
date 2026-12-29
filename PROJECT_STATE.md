@@ -72,6 +72,18 @@ Last updated: 2026-12-29
   legacy heatmap unchanged. Heatmap constants now module level.
   #11c: daily refresh of the three credit OAS CSVs (separate list; levels panel and staleness report
   unchanged); F&G footnote now states the code's bands (<=25/<=45/<=55/<=75); F&G components chart moved to Overview.
+- Branch `feat/next-site-a` (Task #12a; pushed, awaiting review; from main d17e3bd). `tools/build_site.py`
+  builds `docs/next/` (generated, committed; preview /next/ after merge, noindex) from site.json: Overview (strip,
+  definitions, RAG-by-class and Fear and Greed exhibits) and Performance (gainers/declines exhibit, sortable table by
+  class); Risk, Opportunities, AI Pulse, Trust are "Not built yet" stubs. Same live data vs docs/index.html: 689
+  Performance cells and 10 strip values equal; one cell differs by rule (SHY 1M legacy "-0.00%", new "0.00%").
+  Disclosure: D29 phrase removed together with its sentence "It is ... to any audience." (BK to confirm).
+  Not in 12a: Risk/Opportunities/AI Pulse/Trust content, correlation exhibit, "What changed" (#11d), workflow (12c).
+  Jinja2 is required (installed in md_venv; the workflow does not install it yet).
+  Follow-up: merged origin/main (#35); disclosure uses the compliance wording (no "dashboard"); charts scroll
+  inside their container below 700 px (SVG min-width 760 px; 400 px: no page scroll, chart text >= 8 px).
+  Merged origin/main 15ff598 (site.json with `correlation`, 29 Dec 06:53 UTC run); "They are built and maintained";
+  docs/next rebuilt from that file. Same data vs docs/index.html: 689 Performance cells and 10 strip values equal.
 - Branch `feat/data-contract` (Task #11; pushed, awaiting review; from main b089908, merged with main 59b49d5 incl.
   `fix/panel-cut`). New `docs/data/site.json` (schema 1.0, ~322 KB) for the six-page site, written by `run_once()`
   via `site_contract.py` on `--html` runs; field reference `docs/data/SITE_SCHEMA.md`; workflow commits it. Parity
