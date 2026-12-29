@@ -360,3 +360,28 @@ table.pairs { table-layout: fixed; width: 100%; }
   .frame-wrap { border: 0; }
   details > summary { list-style: none; }
 }
+
+/* ---- 12d: Trend 20D sparklines, Expand / Collapse all, raw keys ------------------------------- */
+
+.perf td.trend { padding-top: 2px; padding-bottom: 2px; width: 104px; }
+.perf td.trend svg.spark { display: block; }
+.perf thead th.trend-h { white-space: nowrap; }
+.spark-empty { color: var(--muted); }
+.grp-ctl { display: flex; gap: 6px; margin: 0 0 8px; }
+.grp-ctl[hidden] { display: none; }
+.grp-ctl button {
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+code.rawkey { margin-left: 6px; font-size: 11px; color: var(--muted); }
+
+@media print {
+  .grp-ctl { display: none !important; }
+  tbody.grows[hidden] { display: table-row-group !important; }
+}

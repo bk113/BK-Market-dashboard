@@ -111,8 +111,9 @@ class DailyWorkflow(unittest.TestCase):
         for name, s in mine.items():
             o = dict(theirs[name])
             s = dict(s)
-            if name == "Install dependencies":
+            if name == "Install dependencies":        # the pin may already be on origin/main (merged 12c-2)
                 s["run"] = s["run"].replace(" " + JINJA_PIN, "")
+                o["run"] = o["run"].replace(" " + JINJA_PIN, "")
             if name == "Commit and push":
                 s["run"] = s["run"].replace(ADD_LINE + "\n", "")
                 o["run"] = o["run"].replace(ADD_LINE + "\n", "")

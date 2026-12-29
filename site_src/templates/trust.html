@@ -94,7 +94,7 @@
 <thead><tr><th scope="col" class="t">Field</th><th scope="col">Value</th></tr></thead>
 <tbody>
 {% for v in validation %}
-<tr data-key="{{ v.key }}"><th scope="row"><code>{{ v.key }}</code></th><td class="n">{{ v.text }}</td></tr>
+<tr data-key="{{ v.key }}"><th scope="row">{{ v.label }} <code class="rawkey">{{ v.key }}</code></th><td class="n">{{ v.text }}</td></tr>
 {% endfor %}
 </tbody>
 </table>

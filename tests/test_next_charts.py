@@ -596,5 +596,75 @@ class Gallery(unittest.TestCase):
         os.rmdir(d)
 
 
+
+class Sparkline(unittest.TestCase):
+    """12d: next_charts.sparkline for the Trend 20D table cell."""
+    VALS = [0.0, 0.8, -1.25, 2.4, 1.9, 3.3, 2.7, 4.12] + [3.0 + 0.1 * k for k in range(12)]
+
+    def test_deterministic_and_parses(self):
+        a = nc.sparkline(self.VALS, 96, 24, "good")
+        self.assertEqual(a, nc.sparkline(list(self.VALS), 96, 24, "good"))
+        root = ET.fromstring(a)
+        self.assertEqual(root.tag, SVG_NS + "svg")
+        self.assertEqual(root.get("role"), "img")
+        self.assertEqual(root.get("viewBox"), "0 0 96 24")
+        self.assertEqual(len(root.findall(SVG_NS + "polyline")), 1)
+        self.assertEqual(len(root.findall(SVG_NS + "circle")), 1)            # end dot
+        self.assertEqual(len(root.findall(SVG_NS + "text")), 0)
+        self.assertNotRegex(a, r"#[0-9a-fA-F]{3,6}\b")
+        self.assertIn('stroke="var(--good)"', a)
+
+    def test_label_numbers_equal_data(self):
+        a = nc.sparkline(self.VALS)
+        label = re.search(r'aria-label="([^"]+)"', a).group(1)
+        self.assertEqual(label, "Trend over 20 sessions: from 0.00% to +4.10%")
+        self.assertEqual(label, f"Trend over 20 sessions: from {nc.fmt_num(self.VALS[0], 2, signed=True)}% to "
+                                f"{nc.fmt_num(self.VALS[-1], 2, signed=True)}%")
+        b = nc.sparkline([0.0] * 19 + [-4.125])
+        self.assertIn("to " + MINUS + "4.13%", b)                           # half-up, U+2212 minus
+
+    def test_own_vertical_scale(self):
+        pts = lambda svg: [tuple(map(float, p.split(","))) for p in re.search(r'points="([^"]+)"', svg).group(1).split()]
+        small = pts(nc.sparkline([0.0, 0.1] * 10))
+        large = pts(nc.sparkline([0.0, 10.0] * 10))
+        self.assertEqual(small, large)                                       # each line fills its own height
+        ys = [y for _, y in large]
+        self.assertEqual((min(ys), max(ys)), (3.0, 21.0))
+        xs = [x for x, _ in large]
+        self.assertEqual((xs[0], xs[-1]), (3.0, 93.0))
+
+    def test_zero_baseline_only_when_in_range(self):
+        self.assertIn('data-role="zero"', nc.sparkline(self.VALS))
+        self.assertNotIn('data-role="zero"', nc.sparkline([1.0 + k for k in range(20)]))
+        self.assertIn('stroke="var(--rule)"', nc.sparkline(self.VALS))
+
+    def test_constant_series(self):
+        a = nc.sparkline([0.0] * 20)
+        ys = {p.split(",")[1] for p in re.search(r'points="([^"]+)"', a).group(1).split()}
+        self.assertEqual(ys, {"12"})
+        self.assertIn("from 0.00% to 0.00%", a)
+
+    def test_empty_and_missing(self):
+        for v in ([], None, [1.0], [0.0, NAN] + [1.0] * 18, [0.0, None, 1.0]):
+            out = nc.sparkline(v)
+            self.assertEqual(out, nc.SPARK_EMPTY)
+            self.assertNotIn("<svg", out)
+            self.assertIn('<span aria-hidden="true">\u2013</span>', out)
+
+    def test_colour_tokens(self):
+        for tone, var in (("neutral", "var(--ink)"), ("good", "var(--good)"), ("bad", "var(--bad)")):
+            self.assertIn(f'stroke="{var}"', nc.sparkline(self.VALS, colour_token=tone))
+        with self.assertRaises(ValueError):
+            nc.sparkline(self.VALS, colour_token="#00ff00")
+
+
+class FmtThousands(unittest.TestCase):
+    def test_grouping(self):
+        self.assertEqual(nc.fmt_num(4446, 0, thousands=True), "4,446")
+        self.assertEqual(nc.fmt_num(-12345.65, 1, thousands=True), MINUS + "12,345.7")
+        self.assertEqual(nc.fmt_num(999, 0, thousands=True), "999")
+        self.assertEqual(nc.fmt_num(4446, 0), "4446")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

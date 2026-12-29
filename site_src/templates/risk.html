@@ -59,6 +59,18 @@
 <li><span class="lbl">System score:</span> <span data-key="system-score">{{ frag.system_score }}</span> {{ pill(frag.system_band) }}, {{ frag.n_system }} names, as of {{ frag.as_of }}</li>
 <li><span class="lbl">Bands:</span> <span class="pills">{% for b in frag.band_counts %}{{ pill(b, " " ~ b.count) }}{% endfor %}</span> of {{ frag.band_total }}</li>
 </ul>
+<div class="table-wrap" role="region" aria-labelledby="cap-frag-groups" tabindex="0">
+<table class="perf small" id="frag-groups">
+<caption id="cap-frag-groups">Fragility score by class: median and highest name</caption>
+<thead><tr>{{ th("Class", 0, "text") }}{{ th("Scored", 1) }}{{ th("Median score", 2) }}{{ th("Highest", 3, "text") }}{{ th("Highest score", 4) }}</tr></thead>
+<tbody class="grows">
+{% for g in frag.groups %}
+<tr data-class="{{ g.class_key }}"><th scope="row" data-v="{{ g.label }}">{{ g.label }}</th><td class="n" data-col="n" data-v="{{ g.n_sort }}">{{ g.n }} of {{ g.n_total }}</td><td class="n" data-col="median" data-v="{{ g.median_sort }}">{{ g.median }}</td><td class="t" data-col="top" data-v="{{ g.top_name }}">{{ g.top_name }}<span class="tk">{{ g.top_ticker }}</span></td><td class="n" data-col="top_score" data-v="{{ g.top_sort }}">{{ g.top_score }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<p class="notes" data-key="frag-groups-rule">Median: {{ frag.group_rule }} <a href="#how-fragility">How this is calculated</a></p>
 <div class="table-wrap" role="region" aria-labelledby="cap-frag" tabindex="0">
 <table class="perf frag" id="frag-table">
 <caption id="cap-frag">Fragility score by instrument, highest first</caption>
@@ -88,7 +100,33 @@
 <li data-key="driver-{{ d.key }}"><span class="lbl">{{ d.label }}:</span> {{ d.text }}</li>
 {% endfor %}
 </ul>
-{{ how(regime.how, "regime") }}
+<div class="table-wrap" role="region" aria-labelledby="cap-regime-stats" tabindex="0">
+<table class="perf small" id="regime-stats">
+<caption id="cap-regime-stats">Regime statistics, {{ history.years_label }}</caption>
+<thead><tr>{{ th("Regime", 0, "text") }}{{ th("Sessions", 1) }}{{ th("% time", 2) }}{{ th("Spells", 3) }}{{ th("Mean length", 4) }}{{ th("Median length", 5) }}</tr></thead>
+<tbody class="grows">
+{% for r in history.stats %}
+<tr data-key="{{ r.key }}"><th scope="row" data-v="{{ r.label }}">{{ r.label }}</th>{% for c in r.cells %}<td class="n" data-col="{{ c.col }}" data-v="{{ c.sort }}">{{ c.text }}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<p class="notes" data-key="regime-stats-note">{{ history.stats_note }}</p>
+<div class="table-wrap" role="region" aria-labelledby="cap-episodes" tabindex="0">
+<table class="perf small" id="regime-episodes">
+<caption id="cap-episodes">Crisis episodes, newest first</caption>
+<thead><tr>{{ th("Period", 0, "text") }}{{ th("Sessions", 1) }}{{ th("Peak DD", 2) }}</tr></thead>
+<tbody class="grows">
+{% for e in history.episodes %}
+<tr><th scope="row" data-v="{{ e.range }}">{{ e.range }}</th><td class="n" data-col="sessions" data-v="{{ e.sessions_sort }}">{{ e.sessions }}</td><td class="n" data-col="peak_dd" data-v="{{ e.dd_sort }}">{{ e.dd }}</td></tr>
+{% else %}
+<tr><td colspan="3" class="t">No episodes detected</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<p class="notes" data-key="episodes-note">{{ history.episodes_note }} ACWI first close: {{ history.first_close }}.</p>
+{{ how(regime.how + history.how, "regime") }}
 </section>
 
 <section class="block" id="stress" aria-labelledby="h-stress">
@@ -111,6 +149,7 @@
 <section class="block" id="volatility" aria-labelledby="h-vol">
 <h2 class="section-title" id="h-vol">Volatility, drawdown and Sharpe</h2>
 <p class="section-measure" data-key="rf">Risk-free rate for Sharpe: {{ vol.rf_text }}.</p>
+<div class="grp-ctl" data-table="vol-table" hidden><button type="button" class="grp-all" data-grp="expand" aria-controls="{% for g in vol.groups %}v-{{ g.class_key }}{% if not loop.last %} {% endif %}{% endfor %}">Expand all<span class="vh"> classes</span></button> <button type="button" class="grp-all" data-grp="collapse" aria-controls="{% for g in vol.groups %}v-{{ g.class_key }}{% if not loop.last %} {% endif %}{% endfor %}">Collapse all<span class="vh"> classes</span></button></div>
 <div class="table-wrap" role="region" aria-labelledby="cap-vol" tabindex="0">
 <table class="perf" id="vol-table">
 <caption id="cap-vol">{{ vol.n_rows }} instruments by class</caption>
