@@ -1177,8 +1177,19 @@ def render(site, font_mode=FONT_MODE, site_root=SITE_ROOT_PREFIX, about=None):
     return files
 
 
+def check_files(files):
+    """Every expected output file is present and non-empty (12c-2); BuildError otherwise."""
+    expected = [path for _, _, path in PAGES] + [f"assets/{n}" for n in STATIC_ASSETS] + ["README.txt"]
+    bad = [p for p in expected if not files.get(p)]
+    if bad:
+        raise BuildError(f"build output incomplete: missing or empty {', '.join(bad)}")
+
+
 def write_tree(files, out_dir):
-    """Write files into a temp dir beside out_dir, then swap it in (old output removed after)."""
+    """Write files into a temp dir beside out_dir, then swap it in (old output removed after).
+    The old output is moved aside first and moved back if the new one cannot be put in place, so a
+    failed or interrupted write leaves out_dir as it was; no temp dir is left behind."""
+    check_files(files)
     out_dir = os.path.abspath(out_dir)
     parent = os.path.dirname(out_dir)
     os.makedirs(parent, exist_ok=True)
@@ -1194,10 +1205,16 @@ def write_tree(files, out_dir):
             old = tempfile.mkdtemp(prefix=".next-old-", dir=parent)
             os.rmdir(old)
             os.replace(out_dir, old)
-        os.replace(tmp, out_dir)
+        try:
+            os.replace(tmp, out_dir)
+        except BaseException:
+            if old and not os.path.exists(out_dir):
+                os.replace(old, out_dir)          # put the previous output back
+                old = None
+            raise
         tmp = None
         if old:
-            shutil.rmtree(old)
+            shutil.rmtree(old, ignore_errors=True)
     finally:
         if tmp and os.path.exists(tmp):
             shutil.rmtree(tmp)
@@ -1232,6 +1249,9 @@ def main(argv=None):
         sizes = build(a.site, a.out, a.font_mode, a.root_prefix, a.about)
     except BuildError as exc:
         print(f"[build_site] ERROR {exc}; {a.out} left unchanged")
+        return 1
+    except Exception as exc:          # template, file-system or any other error: same promise, non-zero exit
+        print(f"[build_site] ERROR {type(exc).__name__}: {exc}; {a.out} left unchanged")
         return 1
     secs = time.perf_counter() - t0
     for p, n in sizes.items():
