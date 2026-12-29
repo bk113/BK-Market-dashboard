@@ -65,7 +65,17 @@ Last updated: 2026-12-29
   episodes from 2008; Edge BK +31.7% / Sharpe 0.12 / max DD -20.6%. HMM, GMM, Fragility, Opportunity
   and market tone unchanged.
 
+## Workflow: docs/next (from #12c-2)
+- docs/next is built and committed by the daily workflow (`daily_dashboard.yml`, step "Build new site (docs/next)",
+  non-blocking). PRs that change `site_src/`, `tools/build_site.py` or `tools/next_charts.py` must NOT commit
+  docs/next; after such a PR merges, BK clicks Run workflow once to publish it.
+
 ## Open
+- Branch `feat/next-site-ci` (Task #12c-2; pushed, no PR; from main 7bccd93). Daily workflow: jinja2==3.1.6 on the
+  pip line, build step after "Run dashboard" (continue-on-error, 5 min), `git add -A docs/next || true`. build_site:
+  old output restored if the swap fails, all 10 files checked, exit 1 on any error. Tests: `BuildFailSafe`,
+  `tests/test_workflow_ci.py` (needs PyYAML, which md_venv lacks: skipped there). Fresh venv with only jinja2 builds
+  the same bytes. No docs/next in this PR.
 - Branch `feat/correlation-block` (Tasks #11b, #11c; pushed, awaiting review; from main f803216). #11b: site.json
   `correlation` block (change in 60-session correlation of the 20 heatmap names vs 21 and 63 sessions earlier, pair
   table with a conservative Fisher z flag, 504-session history; PIT audit pass) and Risk chart `correlation_change`;

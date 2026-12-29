@@ -2746,11 +2746,11 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 
 ### 9.6 .github/workflows/daily_dashboard.yml
 
-- **Path:** `.github/workflows/daily_dashboard.yml` (76 lines)
+- **Path:** `.github/workflows/daily_dashboard.yml` (82 lines)
 - **Role in live pipeline:** YES — the scheduler for the main dashboard
 - **Schedule:** `17 22 * * 1-5` (primary) and `47 22 * * 1-5` (safety), both UTC Mon–Fri, plus `workflow_dispatch` (boolean input `full_refresh`, default false, passed to the dashboard step as env `BK_FULL_REFRESH`; scheduled runs pass an empty string, so only the Monday rule applies). Was `0 23 * * 0-4` until Nov 2026.
-- **Key behaviour:** `concurrency` group `daily-dashboard` with `cancel-in-progress: false`; installs `pandas_market_calendars`; runs `tools/refresh_fred_manual.py`, then `bk_market_dashboard.py --html --lookback 2520`, adding `--skip-if-fresh` on scheduled runs only so the safety run exits early when the primary already published the latest session
-- **Artefacts committed:** `docs/index.html`, `data/prices_cache.csv`, `data/volumes_cache.csv`, `docs/data/market_pulse.json`, `docs/data/site.json` (`feat/data-contract`), the five `data/panel_v22_*.csv` files, `data/fred_staleness_report.csv`, `data/winsorization_report.csv`, `tools/fragility_migration/fred_manual/*.csv`, `data/clip_log.csv` — one `git add <path> || true` line per path (the `fred_manual/*.csv` glob is one line), so a missing file no longer aborts the add of the others
+- **Key behaviour:** `concurrency` group `daily-dashboard` with `cancel-in-progress: false`; installs `pandas_market_calendars`; runs `tools/refresh_fred_manual.py`, then `bk_market_dashboard.py --html --lookback 2520`, adding `--skip-if-fresh` on scheduled runs only so the safety run exits early when the primary already published the latest session. Installs `jinja2==3.1.6`; step "Build new site (docs/next)" (12c-2) after "Run dashboard": `python tools/build_site.py`, `timeout-minutes: 5`, `continue-on-error: true`, so a failed build never blocks the data commit (the build also runs when the dashboard skipped early). docs/next is built and committed by this workflow only: PRs that change `site_src/`, `tools/build_site.py` or `tools/next_charts.py` do not commit docs/next; after such a merge, Run workflow once to publish.
+- **Artefacts committed:** `docs/index.html`, `data/prices_cache.csv`, `data/volumes_cache.csv`, `docs/data/market_pulse.json`, `docs/data/site.json` (`feat/data-contract`), the five `data/panel_v22_*.csv` files, `data/fred_staleness_report.csv`, `data/winsorization_report.csv`, `tools/fragility_migration/fred_manual/*.csv`, `data/clip_log.csv`, and `git add -A docs/next || true` (after the site.json line; -A stages removed files too) — one `git add <path> || true` line per path (the `fred_manual/*.csv` glob is one line), so a missing file no longer aborts the add of the others
 
 ---
 
@@ -2970,6 +2970,7 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-29 | Branch `feat/next-site-b` (Task #12b). §15.5 Risk and Opportunities pages, RAG pills / legend / return colours (calculation unchanged); §15.1 `share_bars(tone=)`, heatmap one-column group names; §15.2 semantic tokens; §15.6 templates `risk.html`, `opportunities.html`, `_macros.html`, tabs; §15.4 / §15.7 tests and fixture. docs/next rebuilt from the 15ff598 site.json. | Claude Code |
 | 2026-12-29 | Branch `feat/next-site-b` follow-up #12b-fix: §15.5 fragility table without the Class column (class under the name), score 1 dp, fits 1100 px; `class_title()` for the volatility title; pair tables with identical fixed columns. §15.7 tests. | Claude Code |
 | 2026-12-29 | Branch `feat/next-site-c1` (Task #12c-1): §15.5 Trust page, AI Pulse wrapper (`--root-prefix`, `--about`), title-form class labels in group headings, chart rows and the RAG title, "Full definition" links, `check_pit_charts()`; §15.6 `trust.html`, `ai-pulse.html`, `_defentry.html`, disclosure grammar (C2), heading levels, captions, tab keys, frame height, print; `site_src/content/about.json` (empty); §15.7 tests and fixture. docs/next rebuilt. No workflow change. | Claude Code |
+| 2026-12-29 | Branch `feat/next-site-ci` (Task #12c-2): §9.6 daily workflow builds docs/next (jinja2 pin, non-blocking build step, `git add -A docs/next`); §15.5 `check_files()`, `write_tree()` restores the old output on a failed swap, `main()` returns 1 on any error; §15.7 `BuildFailSafe`; new §15.8 `tests/test_workflow_ci.py`. docs/next not committed in this PR. | Claude Code |
 
 ---
 
@@ -3292,7 +3293,12 @@ says the same). Preview URL after merge: dashboard.bkiqmarkets.com/next/. Every 
 - Reading: `req(obj, path, at)` raises `BuildError("site.json: missing required key '<full path>'")`;
   `chart(site, id)` finds a chart by id whatever its `page` field. Everything is rendered in memory
   (`render()`) before `write_tree()` writes a temp dir beside the output and swaps it in, so a failed
-  build leaves the previous `docs/next/` untouched. Unknown extra keys are ignored.
+  build leaves the previous `docs/next/` untouched. Unknown extra keys are ignored. 12c-2 (the build runs
+  unattended in the daily workflow): `check_files()` refuses output without all 10 expected files non-empty
+  (BuildError); `write_tree()` moves the old output aside, and moves it back if the new one cannot be put in
+  place (no temp dir left either way); `main()` prints "ERROR ...; <out> left unchanged" and returns 1 on a
+  BuildError or any other exception. Run-time imports: standard library, jinja2 / markupsafe only (checked in a
+  fresh venv with only jinja2==3.1.6); no clock, no network.
 - Numbers: every displayed number goes through `next_charts.fmt_num()`; no format() / round() / f-string
   number formats (a test greps the module and templates). Returns `pct()` (2 dp signed, %), group best /
   worst 1 dp; yields `bp()` (0 dp signed, " bp").
@@ -3430,3 +3436,16 @@ refused), AI Pulse iframe for both root prefixes and the CLI flag, docs/ai.html 
 chart refused, missing Trust keys, `class_title()` cases and uses, exhibits per page, accessibility structure (one
 h1, no skipped level, landmarks, lang, skip link, captions, th scope, SVG role / name, unique ids, focus-visible,
 reduced motion, print pills, tab keys, details opened for print, no positive tabindex).
+12c-2: `BuildFailSafe` (broken / truncated / absent / incomplete site.json and an unexpected exception: `main()`
+returns 1, the previous output is byte-identical, no `.next-build-*` / `.next-old-*` dir; a failed swap restores the
+old output; incomplete file set refused; two successful builds identical; builds with the clock patched to 2001 and
+2049 identical). No test reads the committed docs/next: every build goes to a temp dir (`build_into()`).
+
+### 15.8 tests/test_workflow_ci.py
+
+Task #12c-2. `DailyWorkflow` (skipped with a reason when PyYAML is missing; md_venv has no PyYAML, so run it in a
+venv with `pyyaml`): `jinja2==3.1.6` on the one pip line; the build step sits between "Run dashboard" and "Commit and
+push" with `continue-on-error: true` and `timeout-minutes: 5`; `git add -A docs/next || true` right after the
+site.json line; triggers, permissions, concurrency and the dashboard env equal the pinned values and origin/main's;
+every other step equals origin/main's apart from the pin and the add line. `WorkflowFile` (no PyYAML): BOM kept, no
+tabs, pin and add line present once.
