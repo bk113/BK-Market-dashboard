@@ -24,6 +24,7 @@ with the published value at D (and, for label series, every published label up t
 | `backtest_regime_labels` | same, dates from the 1,260-session Edge backtest window | 5 | 0 label mismatches (of 3,245 to 4,311) | pass |
 | `hmm_gmm_labels` | walk-forward HMM and GMM on features cut at D, label at D | 3 | 0 mismatches | pass |
 | `credit_spreads` | (not in the audit) | 0 | n/a | not_audited |
+| `correlation_history` (site.json, added in Task #11b) | price cache cut at D, session panel rebuilt, rolling-60 values at D | 5 | 1.1e-15 | pass |
 
 Control: the audit's replication of the `compute_v23()` score lines vs `compute_v23()` itself, all
 504 trend sessions: max abs diff 0.
@@ -65,6 +66,22 @@ come before every audited D. The backtest applies the labels with `shift(1)`.
 
 **HMM / GMM (pass, 3 dates).** Both are fitted walk-forward on rows before i; the label at D on
 features cut at D equals the full-run label (HMM and GMM: Calm, Stressed, Stressed).
+
+**Correlation history (pass; Task #11b, `--only correlation_history --as-of 2026-12-28`, same data, run
+alone; the other rows above were not re-run).** For each D the price cache is cut at D, `run_once()`'s
+session panel is rebuilt with the last completed session pinned to D, and the four history values at D
+(avg pairwise signed, avg pairwise abs, equity block average, PC1 share) are recomputed:
+
+| D | Max abs diff of the four values |
+|---|---|
+| 2025-02-18 | 1.1e-16 |
+| 2025-10-10 | 1.1e-15 |
+| 2025-12-16 | 1.0e-15 |
+| 2026-06-03 | 6.7e-16 |
+| 2026-10-21 | 5.6e-16 |
+
+The values use only returns up to D (trailing 60-session window); the differences are floating-point
+rounding of the rolling sums. Adjusted-close revisions are not covered (see below).
 
 ## Not audited / limits
 

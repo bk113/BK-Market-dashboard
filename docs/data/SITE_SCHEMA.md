@@ -19,7 +19,8 @@ AI Pulse, Trust). Written by `run_once()` in `bk_market_dashboard.py` on every
 - **Dates:** `YYYY-MM-DD` (NYSE session dates); `generated_at` is UTC ISO 8601.
 
 Top-level keys: `meta`, `definitions`, `overview`, `performance`, `risk`,
-`fragility`, `opportunities`, `charts`, `ai_pulse`, `credit_spreads`.
+`fragility`, `opportunities`, `charts`, `ai_pulse`, `credit_spreads`, `correlation`
+(added in Task #11b; schema_version stays "1.0": a new key only).
 
 ---
 
@@ -60,7 +61,8 @@ CMD 75/58/40, CRYPTO 80/65/50, default 70/55/40), `fragility_system`
 `fg_momentum`, `fg_breadth`, `fg_safe_haven`, `fg_junk_bonds`, `fg_strength`,
 `fg_term_structure`, `rankable`, `perf_best_worst`, `group_median`,
 `stress_rank`, `opp_score`, `opp_screens`, `risk_appetite_score`,
-`rag_share_stressed`, `credit_oas`, `with_price_data`.
+`rag_share_stressed`, `credit_oas`, `with_price_data`, `corr_window`,
+`corr_pair_change`, `pc1_share`, `corr_noise_rule`.
 
 ## overview
 
@@ -160,6 +162,7 @@ Array; each chart: `id`, `page`, `title_facts` (the numbers a title may quote),
 | `gainers_laggards_21d` | performance | 5 gains then 5 declines `{ticker, name, ret_21d_pct, side}`; rankable instruments (FX excluded) |
 | `volatility_by_class` | risk | per class `{vol_21d_median, n_vol_21d, vol_1m_ago_median, n_vol_1m_ago, n_total}` (pct), over the cells shown |
 | `fear_greed_components` | risk | `{id, name, score}` |
+| `correlation_change` | risk | top 5 increases then top 5 decreases of pair correlation over 21 sessions: `{tickers, labels, r_now, r_21, delta, flagged, side}`; unit "correlation points"; `title_facts`: `window_sessions`, `lag_sessions`, `n_pairs`, `n_compared`, `n_flagged`, `avg_signed_now`, `avg_signed_21`, `avg_signed_63`, `largest_increase`, `largest_decrease` (`{tickers, labels, r_now, r_21, delta, flagged}`); `pit_status` = `meta.pit_status.correlation_history`; `corr_pair_change` |
 | `credit_spreads` | risk | only when every credit series is `fresh` and `meta.pit_status.credit_spreads == "pass"` (absent in 1.0) |
 
 `pit_status` is `not_applicable` for current-value charts. A chart with history is
@@ -185,6 +188,35 @@ copied; `ai_pulse.json` is unchanged.
 
 Read from `tools/fragility_migration/fred_manual/<ID>.csv` (manual monthly
 download; the daily run does not refresh these three).
+
+## correlation
+
+Change in cross-asset correlation for the Risk page (the legacy Analysis-tab heatmap on
+index.html is unchanged and is computed separately). Inputs: the NYSE session panel
+(`prices_td`) of the run, the 20 `HEATMAP_ORDER` names that exist, simple returns
+`pct_change(fill_method=None)` (no fill). All values unrounded; `null` = missing.
+
+| Field | Type | Unit / definition |
+|---|---|---|
+| `rule`, `window_sessions`, `min_obs` | | `corr_window`; 60 returns; 50 pairwise-complete returns needed for a value |
+| `as_of` | object | `now` (= `meta.price_as_of_date`), `minus_21`, `minus_63`: the session each window ends at (21 and 63 sessions earlier) |
+| `tickers`, `labels` | array | HEATMAP_ORDER names present, in order; `HEATMAP_DISPLAY_NAMES` labels |
+| `groups[]` | array | `{name, size, tickers}` from `HEATMAP_GROUPS_ORDERED` (EQ 8, FI 4, CMD 3, ALT 5) |
+| `matrix_now`, `matrix_21`, `matrix_63` | k x k | Pearson correlation on the pairwise-complete returns among the 60 ending at that session; diagonal 1 (null if the name has fewer than 50 returns) |
+| `n_obs_now` | k x k int | joint non-missing returns per pair in the `now` window |
+| `delta_21`, `delta_63` | k x k | `matrix_now - matrix_21`, `matrix_now - matrix_63` (correlation points) |
+| `summary.{now,minus_21,minus_63}` | object | `avg_pairwise_signed` (mean of the non-null upper-triangle values), `avg_pairwise_abs`, `avg_ex_vxx` (signed, pairs without VXX), `equity_block_avg` (signed, pairs within the first 8 names = EQ bloc), `pc1_share` (largest eigenvalue / k; null if any cell is null; `pc1_share`), `n_pairs` (non-null pairs), `n_negative_pairs` |
+| `pairs.rows[]` | array | all k(k-1)/2 pairs (190): `tickers`, `labels`, `r_now`, `r_21`, `n_obs_now`, `n_obs_21`, `n_min` (smaller of the two), `delta` = r_now - r_21, `dz` = atanh(r_now) - atanh(r_21) with r clipped to +/-0.999999, `threshold` = 1.96 x sqrt(2 / (n_min - 3)), `flagged` = abs(dz) > threshold (null when either r is null); `corr_pair_change`, `corr_noise_rule` |
+| `pairs.top_increases`, `pairs.top_decreases` | array | 5 pairs each with the largest / smallest `delta`, flagged or not (ties by tickers) |
+| `pairs.n_pairs`, `.n_compared`, `.n_flagged` | int | pairs, pairs with both values, flagged pairs |
+| `history` | object | `columns` = `[date, avg_pairwise_signed, avg_pairwise_abs, equity_block_avg, pc1_share]`; `points` = last 504 sessions to `as_of.now` of the daily rolling-60 values (pandas `rolling(60, min_periods=50).corr()`, same pairwise rule); `pit_status` |
+
+**Noise rule is conservative.** The threshold treats the two windows as independent samples
+of n returns (variance of a Fisher z difference 2 / (n - 3)), but the `now` window and the
+window 21 sessions earlier share 39 of their 60 returns. Their z values are positively
+correlated, so the true sampling variance of `dz` is smaller than 2 / (n - 3): the rule
+flags fewer pairs than a test that took the overlap into account. A single correlation
+near zero on 60 returns has a standard error near 0.13.
 
 ## Point-in-time
 

@@ -366,6 +366,8 @@ REQUIRED = {
     "opportunities": ["rows", "screens", "allocation"],
     "charts": None, "definitions": None, "ai_pulse": ["file", "as_of"],
     "credit_spreads": ["series"],
+    "correlation": ["window_sessions", "as_of", "tickers", "labels", "groups", "matrix_now", "matrix_21",
+                    "matrix_63", "n_obs_now", "delta_21", "delta_63", "summary", "pairs", "history"],
 }
 CHART_KEYS = ["id", "page", "title_facts", "unit", "as_of", "source", "pit_status"]
 

@@ -4312,6 +4312,34 @@ def _build_data_health_strip(data_dir: str) -> str:
     )
 
 
+# Correlation heatmap (Analysis tab) and site.json `correlation` block: key-20 names grouped
+# by asset class (module level since feat/correlation-block; same values as before).
+HEATMAP_ORDER = [
+    # EQ bloc (8)
+    "SPY", "QQQ", "IWM", "ACWI", "EEM", "XLK", "XLV", "XLU",
+    # FI bloc (4)
+    "TLT", "HYG", "LQD", "BIL",
+    # CMD bloc (3)
+    "GLD", "BNO", "DBC",
+    # ALT bloc (5)
+    "BTC-USD", "EURUSD=X", "JPY=X", "VXX", "ITA",
+]
+HEATMAP_GROUPS_ORDERED = [
+    ("EQ",  8),   # first 8 cells
+    ("FI",  4),
+    ("CMD", 3),
+    ("ALT", 5),
+]
+HEATMAP_DISPLAY_NAMES = {
+    "SPY": "SPY", "QQQ": "QQQ", "IWM": "IWM", "ACWI": "ACWI", "EEM": "EEM",
+    "XLK": "Tech", "XLV": "Health", "XLU": "Util",
+    "TLT": "TLT", "HYG": "HYG", "LQD": "LQD", "BIL": "BIL",
+    "GLD": "Gold", "BNO": "Oil", "DBC": "CMD",
+    "BTC-USD": "BTC", "EURUSD=X": "EUR", "JPY=X": "JPY",
+    "VXX": "VIX", "ITA": "DEF",
+}
+
+
 def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.DataFrame = None, regime_data: dict = None, fg_data: dict = None, frag_trend: dict = None, ai_commentary: dict = None, backtest_data: dict = None, headlines_data: list = None, facts: dict = None) -> str:
     """`facts` (optional dict) is filled with values computed here that the page
     shows, for site_contract.py (docs/data/site.json). It never changes the HTML."""
@@ -5235,31 +5263,6 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
 
     # ══ TAB 4: ANALYSIS — Correlation Heatmap ════════════════════════════════
     # Key-20 matrix grouped by asset class for institutional readability.
-    HEATMAP_ORDER = [
-        # EQ bloc (8)
-        "SPY", "QQQ", "IWM", "ACWI", "EEM", "XLK", "XLV", "XLU",
-        # FI bloc (4)
-        "TLT", "HYG", "LQD", "BIL",
-        # CMD bloc (3)
-        "GLD", "BNO", "DBC",
-        # ALT bloc (5)
-        "BTC-USD", "EURUSD=X", "JPY=X", "VXX", "ITA",
-    ]
-    HEATMAP_GROUPS_ORDERED = [
-        ("EQ",  8),   # first 8 cells
-        ("FI",  4),
-        ("CMD", 3),
-        ("ALT", 5),
-    ]
-    HEATMAP_DISPLAY_NAMES = {
-        "SPY": "SPY", "QQQ": "QQQ", "IWM": "IWM", "ACWI": "ACWI", "EEM": "EEM",
-        "XLK": "Tech", "XLV": "Health", "XLU": "Util",
-        "TLT": "TLT", "HYG": "HYG", "LQD": "LQD", "BIL": "BIL",
-        "GLD": "Gold", "BNO": "Oil", "DBC": "CMD",
-        "BTC-USD": "BTC", "EURUSD=X": "EUR", "JPY=X": "JPY",
-        "VXX": "VIX", "ITA": "DEF",
-    }
-
     def _build_heatmap(prices_df):
         tickers = [t for t in HEATMAP_ORDER if t in prices_df.columns]
         if len(tickers) < 4:
