@@ -66,6 +66,12 @@ Last updated: 2026-12-29
   and market tone unchanged.
 
 ## Open
+- Branch `feat/correlation-block` (Tasks #11b, #11c; pushed, awaiting review; from main f803216). #11b: site.json
+  `correlation` block (change in 60-session correlation of the 20 heatmap names vs 21 and 63 sessions earlier, pair
+  table with a conservative Fisher z flag, 504-session history; PIT audit pass) and Risk chart `correlation_change`;
+  legacy heatmap unchanged. Heatmap constants now module level.
+  #11c: daily refresh of the three credit OAS CSVs (separate list; levels panel and staleness report
+  unchanged); F&G footnote now states the code's bands (<=25/<=45/<=55/<=75); F&G components chart moved to Overview.
 - Branch `feat/data-contract` (Task #11; pushed, awaiting review; from main b089908, merged with main 59b49d5 incl.
   `fix/panel-cut`). New `docs/data/site.json` (schema 1.0, ~322 KB) for the six-page site, written by `run_once()`
   via `site_contract.py` on `--html` runs; field reference `docs/data/SITE_SCHEMA.md`; workflow commits it. Parity

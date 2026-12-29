@@ -60,6 +60,7 @@ PIT_STATUS = {
     "winsorization_bounds":   "fail",
     "hmm_gmm_labels":         "pass",
     "credit_spreads":         "not_audited",   # raw FRED observations; vintages (ALFRED) not checked
+    "correlation_history":    "pass",          # tools/pit_audit.py --only correlation_history (2026-12-29)
 }
 
 _VOL_FIELDS = {"vol_21d": "vol21d", "vol_1m_ago": "vol_1m_ago", "vol_ratio": "vol_direction",
@@ -134,6 +135,10 @@ def write_atomic(text: str, path: Path) -> None:
 # ── definitions registry ─────────────────────────────────────────────────────
 # Strings are the site's own wording (index.html footnotes, legends, the About
 # disclosures) or the code's docstrings; thresholds come from the code constants.
+
+_CORR_LIM_ADJ = "Returns use adjusted closes, which Yahoo can revise after dividends and splits."
+_CORR_LIM_SE = "60 returns give a standard error near 0.13 for a single correlation near zero."
+
 
 def build_definitions(bk, df, frag_df, facts) -> dict:
     W = getattr(getattr(bk, "ifm23", None), "WEIGHTS", None) or {
@@ -322,7 +327,7 @@ def build_definitions(bk, df, frag_df, facts) -> dict:
                            {"label": "Neutral", "rule": "45 < score <= 55"}, {"label": "Greed", "rule": "55 < score <= 75"},
                            {"label": "Extreme Greed", "rule": "score > 75"}],
             "limitations": ["Volatility, Momentum, Safe Haven, Junk Bonds and Term Structure are percentile ranks of today's reading in its own history (full history; Term Structure the last 504 sessions); Breadth and Strength are raw shares of instruments.",
-                            "Bands as computed by compute_fear_greed(); the index.html footnote reads 0-24 / 25-44 / 45-55 / 56-74 / 75-100."],
+                            "Bands as computed by compute_fear_greed() (FG_BAND_EDGES); the index.html footnote states the same rule."],
         },
         "rankable": {
             "name": "Rankable instrument",
@@ -392,7 +397,42 @@ def build_definitions(bk, df, frag_df, facts) -> dict:
             "inputs": [s for s, _ in CREDIT_SERIES], "source": "FRED (tools/fragility_migration/fred_manual/<ID>.csv)",
             "unit": "bp",
             "thresholds": [{"label": "fresh", "rule": f"last observation within {CREDIT_FRESH_BDAYS} weekdays of price_as_of_date"}],
-            "limitations": ["The three series are read from the stored CSVs (manual monthly download, README 'Monthly FRED refresh'); the daily run does not refresh them."],
+            "limitations": ["The three series are read from the stored CSVs; tools/refresh_fred_manual.py (CREDIT_CODES) refreshes them before each daily run, keeping older rows (FRED serves a rolling window)."],
+        },
+        "corr_window": {
+            "name": "Rolling cross-asset correlation",
+            "formula": (f"Pearson correlation of simple session returns (pct_change, no fill) on the pairwise-complete "
+                        f"returns among the last {CORR_WINDOW}; null when fewer than {CORR_MIN_OBS} joint observations"),
+            "window": f"{CORR_WINDOW} NYSE sessions ending at the as-of session (now, {CORR_LAGS[0]} and {CORR_LAGS[1]} sessions earlier)",
+            "inputs": ["adjusted close of the 20 HEATMAP_ORDER names (NYSE session panel)"], "source": "Yahoo Finance",
+            "unit": "correlation", "limitations": [_CORR_LIM_ADJ, _CORR_LIM_SE],
+        },
+        "corr_pair_change": {
+            "name": "Change in pair correlation",
+            "formula": (f"delta = r_now - r_{CORR_LAGS[0]}; dz = atanh(r_now) - atanh(r_{CORR_LAGS[0]}) "
+                        f"(r clipped to +/-{CORR_CLIP}); top {CORR_TOP_N} increases and decreases by delta"),
+            "window": f"two {CORR_WINDOW}-return windows {CORR_LAGS[0]} sessions apart",
+            "inputs": ["corr_window"], "source": "computed", "unit": "correlation points",
+            "limitations": [_CORR_LIM_ADJ, _CORR_LIM_SE,
+                            f"The two windows share {CORR_WINDOW - CORR_LAGS[0]} of {CORR_WINDOW} returns."],
+        },
+        "pc1_share": {
+            "name": "First principal component share",
+            "formula": "largest eigenvalue of the correlation matrix / number of names; null if the matrix has a null",
+            "window": f"{CORR_WINDOW} sessions (same matrix as corr_window)", "inputs": ["corr_window"],
+            "source": "computed", "unit": "ratio",
+            "limitations": [_CORR_LIM_ADJ, _CORR_LIM_SE],
+        },
+        "corr_noise_rule": {
+            "name": "Pair change flag",
+            "formula": f"flagged when |dz| > {CORR_Z} * sqrt(2 / (n - 3)), n = the smaller n_obs of the two windows",
+            "window": f"two {CORR_WINDOW}-return windows {CORR_LAGS[0]} sessions apart", "inputs": ["corr_pair_change"],
+            "source": "computed",
+            "thresholds": [{"label": "flagged", "rule": f"|dz| > {CORR_Z} * sqrt(2 / (n - 3))"}],
+            "limitations": [_CORR_LIM_ADJ, _CORR_LIM_SE,
+                            (f"Conservative: the rule treats the two windows as independent samples, but they "
+                             f"overlap by {CORR_WINDOW - CORR_LAGS[0]} of {CORR_WINDOW} returns, so the true sampling "
+                             f"variance of dz is smaller and fewer pairs are flagged than a test on independent windows would.")],
         },
         "with_price_data": {
             "name": "Instruments with price data",
@@ -706,7 +746,163 @@ def build_credit(price_as_of: str, fred_dir: Path = FRED_DIR) -> dict:
     return {"rule": "credit_oas", "pit_status": PIT_STATUS["credit_spreads"], "series": out}
 
 
-def build_charts(bk, df, facts, overview, performance, risk, frag_trend, credit, price_as_of):
+# ── correlation (Risk page: change in cross-asset correlation) ──────────────────
+CORR_WINDOW = 60                         # returns per window
+CORR_MIN_OBS = 50                        # pairwise-complete returns needed for a value
+CORR_LAGS = (21, 63)                     # sessions before "now"
+CORR_HISTORY_SESSIONS = 504
+CORR_TOP_N = 5
+CORR_Z = 1.96
+CORR_CLIP = 0.999999
+CORR_EQUITY_BLOCK = 8                    # first 8 HEATMAP_ORDER names (EQ bloc)
+CORR_EX = "VXX"                          # excluded from avg_ex_vxx
+
+
+def corr_returns(prices_td: pd.DataFrame, order) -> pd.DataFrame:
+    """Simple session returns (no fill) of the HEATMAP_ORDER names present, in that order."""
+    tickers = [t for t in order if t in prices_td.columns]
+    return prices_td[tickers].astype(float).pct_change(fill_method=None)
+
+
+def corr_window_matrix(rets: pd.DataFrame, pos: int):
+    """(corr, n_obs) on the CORR_WINDOW returns ending at row `pos` (pairwise-complete;
+    NaN where fewer than CORR_MIN_OBS joint observations)."""
+    w = rets.iloc[max(0, pos - CORR_WINDOW + 1): pos + 1]
+    m = w.notna().astype(float)
+    n = m.T.dot(m)
+    return w.corr(min_periods=CORR_MIN_OBS), n
+
+
+def _upper(a: np.ndarray, idx=None):
+    k = a.shape[-1]
+    iu = np.triu_indices(k, 1)
+    if idx is not None:
+        sel = np.zeros((k, k), dtype=bool)
+        sel[np.ix_(idx, idx)] = True
+        keep = sel[iu]
+        iu = (iu[0][keep], iu[1][keep])
+    return a[..., iu[0], iu[1]]
+
+
+def _nanmean_last(v: np.ndarray):
+    cnt = np.sum(~np.isnan(v), axis=-1)
+    tot = np.nansum(v, axis=-1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        out = tot / cnt
+    return np.where(cnt > 0, out, np.nan)
+
+
+def corr_summary_arrays(C: np.ndarray, tickers) -> dict:
+    """Summary statistics for one matrix (k x k) or a stack (T x k x k); NaN = missing."""
+    k = len(tickers)
+    up = _upper(C)
+    ex = [i for i, t in enumerate(tickers) if t != CORR_EX]
+    eq = list(range(min(CORR_EQUITY_BLOCK, k)))
+    with np.errstate(invalid="ignore"):
+        abs_up = np.abs(up)
+    any_nan = np.isnan(C).reshape(C.shape[:-2] + (-1,)).any(axis=-1)
+    Cz = np.where(np.isnan(C), 0.0, C)
+    ev = np.linalg.eigvalsh(Cz)[..., -1] / k if k else np.nan
+    return {
+        "avg_pairwise_signed": _nanmean_last(up),
+        "avg_pairwise_abs": _nanmean_last(abs_up),
+        "avg_ex_vxx": _nanmean_last(_upper(C, ex)),
+        "equity_block_avg": _nanmean_last(_upper(C, eq)),
+        "pc1_share": np.where(any_nan, np.nan, ev),
+        "n_pairs": np.sum(~np.isnan(up), axis=-1),
+        "n_negative_pairs": np.sum(np.where(np.isnan(up), False, up < 0), axis=-1),
+    }
+
+
+def corr_history(rets: pd.DataFrame, end_pos: int, n_sessions: int = CORR_HISTORY_SESSIONS) -> list:
+    """[[date, avg_signed, avg_abs, equity_block_avg, pc1_share]] for the n_sessions rows
+    ending at end_pos; rolling CORR_WINDOW pairwise-complete correlation (pandas rolling)."""
+    tickers = list(rets.columns)
+    k = len(tickers)
+    start = max(0, end_pos - n_sessions + 1)
+    sub = rets.iloc[max(0, start - CORR_WINDOW + 1): end_pos + 1]
+    rc = sub.rolling(CORR_WINDOW, min_periods=CORR_MIN_OBS).corr()
+    dates = sub.index[sub.index >= rets.index[start]]
+    C = rc.reindex(pd.MultiIndex.from_product([dates, tickers])).to_numpy().reshape(len(dates), k, k)
+    sm = corr_summary_arrays(C, tickers)
+    out = []
+    for i, d in enumerate(dates):
+        out.append([str(pd.Timestamp(d).date()), _f(sm["avg_pairwise_signed"][i]), _f(sm["avg_pairwise_abs"][i]),
+                    _f(sm["equity_block_avg"][i]), _f(sm["pc1_share"][i])])
+    return out
+
+
+def _mat(df: pd.DataFrame):
+    return [[_f(v) for v in row] for row in df.to_numpy()]
+
+
+def _scalar_summary(C: pd.DataFrame, tickers) -> dict:
+    sm = corr_summary_arrays(C.to_numpy(dtype=float), tickers)
+    return {k: (int(v) if k.startswith("n_") else _f(v)) for k, v in sm.items()}
+
+
+def _atanh(r):
+    return math.atanh(max(-CORR_CLIP, min(CORR_CLIP, r)))
+
+
+def build_correlation(bk, prices_td: pd.DataFrame, price_as_of: str) -> dict:
+    order = list(bk.HEATMAP_ORDER)
+    names = dict(bk.HEATMAP_DISPLAY_NAMES)
+    rets = corr_returns(prices_td, order)
+    tickers = list(rets.columns)
+    pos_now = int(np.searchsorted(rets.index.values, np.datetime64(pd.Timestamp(price_as_of)), side="right")) - 1
+    poss = {"now": pos_now, "21": pos_now - CORR_LAGS[0], "63": pos_now - CORR_LAGS[1]}
+    mats, nobs = {}, {}
+    for key, p in poss.items():
+        mats[key], nobs[key] = corr_window_matrix(rets, p)
+    groups, cum = [], 0
+    for g, sz in bk.HEATMAP_GROUPS_ORDERED:
+        members = [t for t in order[cum:cum + sz] if t in tickers]
+        groups.append({"name": g, "size": len(members), "tickers": members})
+        cum += sz
+    # pair table
+    pairs = []
+    for i in range(len(tickers)):
+        for j in range(i + 1, len(tickers)):
+            a, b = tickers[i], tickers[j]
+            rn, r2 = _f(mats["now"].iat[i, j]), _f(mats["21"].iat[i, j])
+            n_min = int(min(nobs["now"].iat[i, j], nobs["21"].iat[i, j]))
+            row = {"tickers": [a, b], "labels": [names.get(a, a), names.get(b, b)],
+                   "r_now": rn, "r_21": r2, "n_obs_now": int(nobs["now"].iat[i, j]),
+                   "n_obs_21": int(nobs["21"].iat[i, j]), "n_min": n_min,
+                   "delta": None, "dz": None, "threshold": None, "flagged": None}
+            if n_min > 3:
+                row["threshold"] = CORR_Z * math.sqrt(2.0 / (n_min - 3))
+            if rn is not None and r2 is not None:
+                row["delta"] = rn - r2
+                row["dz"] = _atanh(rn) - _atanh(r2)
+                row["flagged"] = bool(row["threshold"] is not None and abs(row["dz"]) > row["threshold"])
+            pairs.append(row)
+    valid = [p for p in pairs if p["delta"] is not None]
+    inc = sorted(valid, key=lambda p: (-p["delta"], p["tickers"]))[:CORR_TOP_N]
+    dec = sorted(valid, key=lambda p: (p["delta"], p["tickers"]))[:CORR_TOP_N]
+    sums = {k: _scalar_summary(mats[k], tickers) for k in ("now", "21", "63")}
+    dates = {k: (str(pd.Timestamp(rets.index[p]).date()) if p >= 0 else None) for k, p in poss.items()}
+    return {
+        "rule": "corr_window", "window_sessions": CORR_WINDOW, "min_obs": CORR_MIN_OBS,
+        "as_of": {"now": dates["now"], "minus_21": dates["21"], "minus_63": dates["63"]},
+        "tickers": tickers, "labels": [names.get(t, t) for t in tickers], "groups": groups,
+        "matrix_now": _mat(mats["now"]), "matrix_21": _mat(mats["21"]), "matrix_63": _mat(mats["63"]),
+        "n_obs_now": [[int(v) for v in row] for row in nobs["now"].to_numpy()],
+        "delta_21": _mat(mats["now"] - mats["21"]), "delta_63": _mat(mats["now"] - mats["63"]),
+        "summary": {"now": sums["now"], "minus_21": sums["21"], "minus_63": sums["63"],
+                    "definition": "pc1_share"},
+        "pairs": {"rule": "corr_pair_change", "noise_rule": "corr_noise_rule", "rows": pairs,
+                  "n_pairs": len(pairs), "n_compared": len(valid),
+                  "n_flagged": sum(1 for p in valid if p["flagged"]),
+                  "top_increases": inc, "top_decreases": dec},
+        "history": {"columns": ["date", "avg_pairwise_signed", "avg_pairwise_abs", "equity_block_avg", "pc1_share"],
+                    "sessions": CORR_HISTORY_SESSIONS, "pit_status": PIT_STATUS["correlation_history"],
+                    "points": corr_history(rets, pos_now)},
+    }
+
+
+def build_charts(bk, df, facts, overview, performance, risk, frag_trend, credit, price_as_of, corr=None):
     charts = []
     # Overview 1: share of instruments with an AMBER or RED signal, per class
     lbl2key = {v: k for k, v in bk.SECTION_LABELS.items()}
@@ -720,7 +916,7 @@ def build_charts(bk, df, facts, overview, performance, risk, frag_trend, credit,
                         "n_stressed": sum(r["n_stressed"] for r in rag_rows)},
         "rows": rag_rows,
     })
-    # Overview 2: system fragility trend, only with a PIT pass
+    # Overview: system fragility trend, only with a PIT pass (would be a third Overview exhibit)
     if PIT_STATUS["fragility_trend_2y"] == "pass" and frag_trend and frag_trend.get("trend"):
         pts = [[p["date"], _f(p["score"])] for p in frag_trend["trend"]]
         charts.append({
@@ -761,16 +957,35 @@ def build_charts(bk, df, facts, overview, performance, risk, frag_trend, credit,
                         "n_total": sum(r["n_total"] for r in vrows)},
         "rows": vrows,
     })
-    # Risk 2: Fear & Greed components (current values)
+    # Overview 2: Fear & Greed components (current values; on Overview since Task #11c)
     fg = overview["fear_greed"]
     charts.append({
-        "id": "fear_greed_components", "page": "risk", "unit": "score 0-100", "as_of": price_as_of,
+        "id": "fear_greed_components", "page": "overview", "unit": "score 0-100", "as_of": price_as_of,
         "source": "Yahoo Finance", "pit_status": "not_applicable", "definition": "fear_greed",
         "title_facts": {"score": fg["score"], "score_displayed": fg["score_displayed"], "label": fg["label"],
                         "n_components": fg["n_components"]},
         "rows": [{"id": c["id"], "name": c["name"], "score": c["score"]} for c in fg["components"]],
     })
-    # Risk 3 (only when every credit series is fresh)
+    # Risk: change in correlation (top 5 increases and decreases over 21 sessions)
+    if corr:
+        pr = corr["pairs"]
+        _pick = lambda p: None if p is None else {k: p[k] for k in ("tickers", "labels", "r_now", "r_21", "delta", "flagged")}
+        rows = ([dict(_pick(p), side="increase") for p in pr["top_increases"]] +
+                [dict(_pick(p), side="decrease") for p in pr["top_decreases"]])
+        charts.append({
+            "id": "correlation_change", "page": "risk", "unit": "correlation points", "as_of": corr["as_of"]["now"],
+            "source": "Yahoo Finance", "pit_status": PIT_STATUS["correlation_history"], "definition": "corr_pair_change",
+            "title_facts": {"window_sessions": corr["window_sessions"], "lag_sessions": CORR_LAGS[0],
+                            "n_pairs": pr["n_pairs"], "n_compared": pr["n_compared"], "n_flagged": pr["n_flagged"],
+                            "avg_signed_now": corr["summary"]["now"]["avg_pairwise_signed"],
+                            "avg_signed_21": corr["summary"]["minus_21"]["avg_pairwise_signed"],
+                            "avg_signed_63": corr["summary"]["minus_63"]["avg_pairwise_signed"],
+                            "largest_increase": _pick(pr["top_increases"][0] if pr["top_increases"] else None),
+                            "largest_decrease": _pick(pr["top_decreases"][0] if pr["top_decreases"] else None)},
+            "rows": rows,
+        })
+    # Risk (only when every credit series is fresh and audited; with correlation_change and
+    # volatility_by_class this would be a third Risk exhibit, see SITE_SCHEMA.md)
     ser = credit.get("series") or []
     if ser and all(s.get("fresh") for s in ser) and PIT_STATUS["credit_spreads"] == "pass":
         charts.append({
@@ -831,6 +1046,7 @@ def build_site_payload(bk, *, df, frag_df, prices_td, regime_data, fg_data, frag
     overview = build_overview(bk, df, frag_df, regime_data, fg_data, facts, performance)
     risk = build_risk(bk, df, facts, regime_data)
     credit = build_credit(pa, fred_dir)
+    corr = build_correlation(bk, prices_td, pa)
     return {
         "meta": meta,
         "definitions": build_definitions(bk, df, frag_df, facts),
@@ -839,7 +1055,8 @@ def build_site_payload(bk, *, df, frag_df, prices_td, regime_data, fg_data, frag
         "risk": risk,
         "fragility": build_fragility(bk, frag_df, facts),
         "opportunities": build_opportunities(bk, df, frag_df, facts),
-        "charts": build_charts(bk, df, facts, overview, performance, risk, frag_trend, credit, pa),
+        "charts": build_charts(bk, df, facts, overview, performance, risk, frag_trend, credit, pa, corr),
+        "correlation": corr,
         "ai_pulse": build_ai_pulse_ref(docs_data),
         "credit_spreads": credit,
     }
