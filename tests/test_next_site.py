@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -29,6 +30,17 @@ FIXTURE = os.path.join(ROOT, "tests", "fixtures", "site_min.json")
 LIVE_SITE = os.path.join(ROOT, "docs", "data", "site.json")
 LIVE_HTML = os.path.join(ROOT, "docs", "index.html")
 HAVE_LIVE = os.path.exists(LIVE_SITE) and os.path.exists(LIVE_HTML)
+NOTICE = "personal research, not investment advice, not for sale"
+# compliance wording in _disclosure.html (legacy About text -> new site)
+DISCLOSURE_WORDING = [("This dashboard is a personal", "These notes are a personal"),
+                      ("Nothing on this dashboard constitutes", "Nothing on this site constitutes"),
+                      ("This dashboard is hosted publicly", "This site is hosted publicly")]
+BROWSERS = [os.environ.get("BROWSER_BIN", ""),
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]
+BROWSER = next((b for b in BROWSERS if b and os.path.isfile(b)), None)
 MINUS = "\u2212"
 JUDGEMENT = ["strong", "weak", "weakness", "concerning", "worrying", "healthy", "bullish", "bearish",
              "elevated risk of", "alarming", "robust", "solid", "poor", "dangerous", "risky", "attractive",
@@ -94,6 +106,40 @@ def visible_text(doc):
     p = Text()
     p.feed(doc)
     return " ".join(p.parts)
+
+
+def site_strings(o):
+    """Every string value in site.json (the site data)."""
+    if isinstance(o, dict):
+        for v in o.values():
+            yield from site_strings(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from site_strings(v)
+    elif isinstance(o, str):
+        yield o
+
+
+def all_text(doc):
+    """Every text node, <details> included, tags removed and entities decoded."""
+    doc = re.sub(r"<(script|style)\b.*?</\1>", " ", doc, flags=re.S)
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", doc)))
+
+
+def no_dashboard_outside_data(test, out, site):
+    data = sorted(set(site_strings(site)), key=len, reverse=True)
+    for rel_path in tree(out):
+        if not rel_path.endswith(".html"):
+            continue
+        doc = page(out, rel_path)
+        text = all_text(doc)
+        for v in data:
+            if "dashboard" in v.lower():
+                text = text.replace(re.sub(r"\s+", " ", v), " ")
+        test.assertNotIn("dashboard", text.lower(), rel_path)
+        test.assertNotIn("dashboard", re.sub(r"<[^>]+>", "", doc.split("<body>")[0]).lower(), rel_path)
+        test.assertIn(f'<p class="notice">{NOTICE.capitalize()}.</p>', doc, rel_path)
+        test.assertIn(NOTICE, text.lower(), rel_path)
 
 
 def strip_items(doc):
@@ -344,6 +390,22 @@ class FixtureBuild(unittest.TestCase):
         self.assertRegex(css, r"\.column\s*\{\s*padding:\s*0 16px")
         self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,8}\b", css))
 
+    def test_no_dashboard_word_and_notice(self):
+        no_dashboard_outside_data(self, self.out, self.site)
+        for a, b in DISCLOSURE_WORDING:
+            self.assertIn(b, all_text(self.ov))
+            self.assertNotIn(a, all_text(self.ov))
+
+    def test_narrow_chart_container_css(self):
+        css = open(os.path.join(ROOT, "site_src", "static", "site.css"), encoding="utf-8").read()
+        self.assertRegex(css, r"\.exhibit \.chart\s*\{\s*overflow-x:\s*auto;\s*\}")
+        self.assertRegex(css, r"@media \(max-width: 699px\)\s*\{\s*\.exhibit \.chart svg\s*\{\s*min-width:\s*760px;")
+        # smallest chart text drawn at 760 px for the 860-wide viewBox stays >= 8 px
+        for doc in (self.ov, self.pf):
+            sizes = [float(x) for x in re.findall(r'<text [^>]*font-size="([0-9.]+)"', doc)]
+            self.assertTrue(sizes)
+            self.assertGreaterEqual(min(sizes) * 760 / 860, 8.0)
+
     def test_font_mode_system(self):
         out = build_into(self.site, font_mode="system")
         for p in ("index.html", "performance/index.html"):
@@ -573,7 +635,57 @@ class LegacyParity(unittest.TestCase):
         mine = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", mine))).strip()
         removed = "It is not distributed, marketed, or promoted to any audience. "
         self.assertIn(removed, legacy)
-        self.assertEqual(mine, legacy.replace(removed, ""))
+        expected = legacy.replace(removed, "")
+        for a, b in DISCLOSURE_WORDING:
+            self.assertIn(a, expected)
+            expected = expected.replace(a, b)
+        self.assertEqual(mine, expected)
+
+    def test_no_dashboard_word_live(self):
+        no_dashboard_outside_data(self, self.out, self.site)
+
+
+
+@unittest.skipUnless(BROWSER, "no headless Edge / Chrome found (set BROWSER_BIN)")
+class NarrowViewport(unittest.TestCase):
+    """At a 400 px viewport (page loaded in a 400 px iframe: headless windows are at least ~500 px
+    wide): no page-level sideways scroll, and the smallest chart text renders at >= 8 px."""
+
+    def test_400px(self):
+        out = build_into(load(FIXTURE))
+        host = os.path.join(os.path.dirname(out), "host.html")
+        pages = [p for p in sorted(tree(out)) if p.endswith(".html")]
+        frames = "".join(f'<iframe src="next/{p}" style="width:400px;height:900px;border:0;display:block"></iframe>'
+                         for p in pages)
+        script = (
+            "window.onload=function(){var r=[];var fs=document.querySelectorAll('iframe');"
+            "for(var i=0;i<fs.length;i++){var d=fs[i].contentDocument,e=d.documentElement,m=1e9;"
+            "var ss=d.querySelectorAll('svg.kit-chart');for(var j=0;j<ss.length;j++){"
+            "var k=ss[j].getBoundingClientRect().width/ss[j].viewBox.baseVal.width;"
+            "var ts=ss[j].querySelectorAll('text');for(var t=0;t<ts.length;t++){"
+            "m=Math.min(m,parseFloat(ts[t].getAttribute('font-size'))*k);}}"
+            "r.push([fs[i].getAttribute('src'),e.scrollWidth,e.clientWidth,ss.length,m]);}"
+            "document.getElementById('out').textContent=JSON.stringify(r);};")
+        with open(host, "w", encoding="utf-8") as f:
+            f.write(f"<!DOCTYPE html><html><body>{frames}<pre id=\"out\"></pre><script>{script}</script></body></html>")
+        url = "file:///" + host.replace(os.sep, "/")
+        res = subprocess.run([BROWSER, "--headless=new", "--disable-gpu", "--allow-file-access-from-files",
+                              "--hide-scrollbars", "--virtual-time-budget=5000", "--window-size=600,800",
+                              "--dump-dom", url],
+                             capture_output=True, text=True, timeout=120)
+        m = re.search(r'<pre id="out">(.*?)</pre>', res.stdout, re.S)
+        self.assertIsNotNone(m, res.stdout[-500:] + res.stderr[-500:])
+        rows = json.loads(html.unescape(m.group(1)))
+        self.assertEqual(len(rows), len(pages))
+        n_charts = 0
+        for src, scroll_w, client_w, n_svg, min_px in rows:
+            self.assertEqual(client_w, 400, src)
+            self.assertEqual(scroll_w, client_w, src)
+            if n_svg:
+                n_charts += n_svg
+                self.assertGreaterEqual(min_px, 8.0, src)
+        self.assertEqual(n_charts, 3)
+        shutil.rmtree(os.path.dirname(out))
 
 
 if __name__ == "__main__":

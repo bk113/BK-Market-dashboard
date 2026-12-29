@@ -2966,6 +2966,7 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-29 | Branch `feat/correlation-block` (Task #11b), source 8277 -> 8280 lines. `HEATMAP_ORDER`, `HEATMAP_GROUPS_ORDERED`, `HEATMAP_DISPLAY_NAMES` moved from `build_web_html()` to module level (§2.2), same values; index.html identical apart from clock text. `site_contract.py` (§9.10): new `correlation` block (60-return pairwise-complete correlation of the 20 heatmap names at now / -21 / -63 sessions, deltas, summaries, 190-pair Fisher z table with the 1.96 x sqrt(2/(n-3)) flag, 504-session rolling history), chart `correlation_change` (Risk), definitions `corr_window`, `corr_pair_change`, `pc1_share`, `corr_noise_rule`; `PIT_STATUS["correlation_history"]` = pass. `tools/pit_audit.py` (§9.11): `--only correlation_history`. New `tests/test_site_correlation.py`. | Claude Code |
 | 2026-12-29 | Branch `feat/correlation-block` (Task #11c), source 8280 -> 8300 lines. (a) `tools/refresh_fred_manual.py` (§9.5): `CREDIT_CODES` (BAMLC0A0CM, BAMLH0A2HYB, BAMLH0A3HYC) refreshed after the `FRED_CODE_TO_NAME` loop by `refresh_credit()` / `refresh_list()`, same endpoint and carry-over; not in `FRED_CODE_TO_NAME`, so `panel_v22_levels.csv` and `fred_staleness_report.csv` are unchanged. (b) `FG_BAND_EDGES`, `FG_BAND_LABELS`, `fg_band_label()`, `fg_band_text()` (§3.32a): `compute_fear_greed()` labels through `fg_band_label()` (same rule); the F&G footnote on index.html now reads the code's rule (0 to 25 / above 25 to 45 / above 45 to 55 / above 55 to 75 / above 75), the only intended index.html change. (c) `site_contract.py`: chart `fear_greed_components` on page overview (was risk); the at-most-two-charts test covers every page. Tests `tests/test_refresh_fred_credit.py`, `tests/test_fg_bands.py`. | Claude Code |
 | 2026-12-29 | Branch `feat/next-site-a` (Task #12a), new files only. §15.5 `tools/build_site.py` builds `docs/next/` (generated, committed) from `docs/data/site.json`: Overview and Performance, stub Risk / Opportunities / AI Pulse / Trust. §15.6 templates and static assets, §15.7 `tests/test_next_site.py` and `tests/fixtures/site_min.json`. | Claude Code |
+| 2026-12-29 | Branch `feat/next-site-a` follow-up: merged origin/main (#35). §15.6 disclosure compliance wording ("dashboard" -> "these notes" / "this site"); charts scroll in their own container with `min-width: 760px` below 700 px. §15.7 tests for both, incl. a headless-browser 400 px check. | Claude Code |
 
 ---
 
@@ -3312,9 +3313,13 @@ says the same). Preview URL after merge: dashboard.bkiqmarkets.com/next/. Every 
 `base.html` (skip link, header, theme toggle light / dark / system on the tokens.css pattern, nav,
 banner, footer), `overview.html`, `performance.html`, `stub.html`, `_disclosure.html` (About-tab
 disclosure sections 1-6 of docs/index.html; D29: the phrase "not distributed, marketed, or promoted" is
-removed, and with it its sentence "It is ... to any audience.", which has no meaning without it).
+removed, and with it its sentence "It is ... to any audience.", which has no meaning without it; compliance
+wording replaces "dashboard": "These notes are a personal, non-commercial research project", "Nothing on
+this site constitutes investment advice", "This site is hosted publicly solely for technical convenience").
 `site.css`: layout through tokens only (16 px gutters, strip grid 3 / 2 columns, table in an
-`overflow-x: auto` wrapper, `:focus-visible`, `prefers-reduced-motion`, print rules). `site.js`: theme
+`overflow-x: auto` wrapper, `:focus-visible`, `prefers-reduced-motion`, print rules; each chart's
+`.exhibit .chart` container scrolls horizontally and below a 700 px viewport the SVG keeps `min-width:
+760px`, so the smallest chart text renders at >= 8 px; print resets both). `site.js`: theme
 toggle (localStorage `bkiq-theme`), table sort within each class, group expand, opening the definitions
 details on `#def-` links, light palette while printing.
 
@@ -3327,4 +3332,7 @@ fixture parity (197 values), titles vs independently written templates, judgemen
 two exhibits, noindex, links resolve from every depth, definitions under the strip, stubs, layout CSS,
 font mode, table structure, staleness banner, missing keys (message, output unchanged, no temp dirs),
 AA contrast (ink / muted / accent on paper, both themes). With the live files: Performance cells and
-strip equal the legacy page, live titles and words, disclosure = legacy minus the removed sentence.
+strip equal the legacy page, live titles and words, disclosure = legacy minus the removed sentence with
+the compliance wording. No page contains "dashboard" outside site.json strings, and the footer notice is
+on every page. `NarrowViewport` (skipped without a headless Edge / Chrome; `BROWSER_BIN` overrides): every
+page in a 400 px iframe has scrollWidth = clientWidth = 400 and chart text >= 8 px rendered.
