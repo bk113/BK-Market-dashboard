@@ -1,4 +1,4 @@
-/* site.js - theme toggle, table sort, group expand for docs/next/. No libraries. */
+/* site.js - theme toggle, table sort, group expand, tabs, AI Pulse frame height, print for docs/next/. No libraries. */
 (function () {
   "use strict";
   var root = document.documentElement, KEY = "bkiq-theme";
@@ -80,8 +80,52 @@
   });
   openDefinition(location.hash);
 
-  // print in the light palette whatever the screen theme
-  var before = null;
-  window.addEventListener("beforeprint", function () { before = root.getAttribute("data-theme"); root.setAttribute("data-theme", "light"); });
-  window.addEventListener("afterprint", function () { if (before) root.setAttribute("data-theme", before); else root.removeAttribute("data-theme"); });
+  // tabs: arrow keys, Home and End move between tabs (only the selected tab is in the Tab order)
+  document.addEventListener("keydown", function (ev) {
+    var t = ev.target;
+    if (!t.getAttribute || t.getAttribute("role") !== "tab") return;
+    var bs = Array.prototype.slice.call(t.parentNode.querySelectorAll("[role=tab]")), i = bs.indexOf(t), j = -1;
+    if (ev.key === "ArrowRight" || ev.key === "ArrowDown") j = (i + 1) % bs.length;
+    else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") j = (i - 1 + bs.length) % bs.length;
+    else if (ev.key === "Home") j = 0;
+    else if (ev.key === "End") j = bs.length - 1;
+    if (j < 0) return;
+    ev.preventDefault();
+    selectTab(bs[j]);
+    bs[j].focus();
+  });
+
+  // AI Pulse wrapper: the frame (same origin) follows the height of its content; when the read fails
+  // (e.g. a file:// preview) the CSS height and min-height stay
+  var frame = document.getElementById("ai-frame");
+  if (frame) {
+    var fit = function (reset) {
+      try {
+        var b = frame.contentDocument && frame.contentDocument.body;
+        if (!b) return;
+        if (reset) frame.style.height = "";
+        var h = b.scrollHeight;
+        if (h > 0) frame.style.height = h + "px";
+      } catch (e) {}
+    };
+    frame.addEventListener("load", function () {
+      fit(false);
+      try { if (window.ResizeObserver) new ResizeObserver(function () { fit(false); }).observe(frame.contentDocument.body); } catch (e) {}
+    });
+    window.addEventListener("resize", function () { fit(true); });
+    fit(false);
+  }
+
+  // print in the light palette whatever the screen theme, with every details element open
+  var before = null, closed = [];
+  window.addEventListener("beforeprint", function () {
+    before = root.getAttribute("data-theme"); root.setAttribute("data-theme", "light");
+    closed = Array.prototype.filter.call(document.querySelectorAll("details"), function (d) { return !d.open; });
+    for (var i = 0; i < closed.length; i++) closed[i].open = true;
+  });
+  window.addEventListener("afterprint", function () {
+    if (before) root.setAttribute("data-theme", before); else root.removeAttribute("data-theme");
+    for (var i = 0; i < closed.length; i++) closed[i].open = false;
+    closed = [];
+  });
 })();
