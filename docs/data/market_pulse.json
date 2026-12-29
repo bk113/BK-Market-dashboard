@@ -1,9 +1,9 @@
 {
   "metadata": {
-    "generated_at": "2026-12-29T06:53:20Z",
+    "generated_at": "2026-12-29T10:48:10Z",
     "price_as_of_date": "2026-12-28",
     "fresh": true,
-    "instrument_count": 112,
+    "instrument_count": 115,
     "source": "Yahoo Finance"
   },
   "fear_greed": {
@@ -26,11 +26,11 @@
   },
   "breadth": {
     "overall": {
-      "n_instruments": 105,
+      "n_instruments": 108,
       "above_50dma_n": 39,
-      "above_50dma_pct": 37.14,
+      "above_50dma_pct": 36.11,
       "above_200dma_n": 31,
-      "above_200dma_pct": 29.52
+      "above_200dma_pct": 28.7
     },
     "by_asset_class": {
       "CMD": {
@@ -41,11 +41,11 @@
         "above_200dma_pct": 11.11
       },
       "CRYPTO": {
-        "n_instruments": 0,
+        "n_instruments": 3,
         "above_50dma_n": 0,
-        "above_50dma_pct": null,
+        "above_50dma_pct": 0.0,
         "above_200dma_n": 0,
-        "above_200dma_pct": null
+        "above_200dma_pct": 0.0
       },
       "EQ": {
         "n_instruments": 55,
@@ -989,31 +989,31 @@
       "name": "Bitcoin",
       "ticker": "BTC-USD",
       "asset_class": "CRYPTO",
-      "close": null,
+      "close": 48965.03,
       "unit": "%",
-      "chg_1d": null,
-      "chg_5d": null,
-      "chg_mtd": null
+      "chg_1d": -0.45,
+      "chg_5d": 7.14,
+      "chg_mtd": -17.76
     },
     {
       "name": "Ethereum",
       "ticker": "ETH-USD",
       "asset_class": "CRYPTO",
-      "close": null,
+      "close": 1572.89,
       "unit": "%",
-      "chg_1d": null,
-      "chg_5d": null,
-      "chg_mtd": null
+      "chg_1d": 0.83,
+      "chg_5d": 3.84,
+      "chg_mtd": -5.42
     },
     {
       "name": "Solana",
       "ticker": "SOL-USD",
       "asset_class": "CRYPTO",
-      "close": null,
+      "close": 60.01,
       "unit": "%",
-      "chg_1d": null,
-      "chg_5d": null,
-      "chg_mtd": null
+      "chg_1d": -2.03,
+      "chg_5d": 4.02,
+      "chg_mtd": -17.19
     },
     {
       "name": "AUD/USD (USD per AUD)",
@@ -1351,11 +1351,11 @@
       "name": "Bitcoin",
       "ticker": "BTC-USD",
       "asset_class": "CRYPTO",
-      "close": null,
+      "close": 48965.03,
       "unit": "%",
-      "chg_1d": null,
-      "chg_5d": null,
-      "chg_mtd": null
+      "chg_1d": -0.45,
+      "chg_5d": 7.14,
+      "chg_mtd": -17.76
     }
   ],
   "top_movers": {
@@ -1381,6 +1381,16 @@
         "chg_mtd": -7.71
       },
       {
+        "name": "Solana",
+        "ticker": "SOL-USD",
+        "asset_class": "CRYPTO",
+        "close": 60.01,
+        "unit": "%",
+        "chg_1d": -2.03,
+        "chg_5d": 4.02,
+        "chg_mtd": -17.19
+      },
+      {
         "name": "Corn",
         "ticker": "CORN",
         "asset_class": "CMD",
@@ -1399,19 +1409,19 @@
         "chg_1d": -1.65,
         "chg_5d": -5.01,
         "chg_mtd": -6.65
-      },
-      {
-        "name": "Soybeans",
-        "ticker": "SOYB",
-        "asset_class": "CMD",
-        "close": 26.39,
-        "unit": "%",
-        "chg_1d": -1.64,
-        "chg_5d": -1.09,
-        "chg_mtd": 0.15
       }
     ],
     "gainers": [
+      {
+        "name": "Ethereum",
+        "ticker": "ETH-USD",
+        "asset_class": "CRYPTO",
+        "close": 1572.89,
+        "unit": "%",
+        "chg_1d": 0.83,
+        "chg_5d": 3.84,
+        "chg_mtd": -5.42
+      },
       {
         "name": "Brent (BNO)",
         "ticker": "BNO",
@@ -1451,16 +1461,6 @@
         "chg_1d": 0.42,
         "chg_5d": -0.87,
         "chg_mtd": -2.83
-      },
-      {
-        "name": "Energy",
-        "ticker": "XLE",
-        "asset_class": "EQ_SECT",
-        "close": 62.3,
-        "unit": "%",
-        "chg_1d": 0.35,
-        "chg_5d": 4.44,
-        "chg_mtd": 0.8
       }
     ]
   }
