@@ -8,6 +8,13 @@ not older than the existing file's. Existing rows that predate the download's
 first date are carried over, because FRED serves some series as a rolling
 window. On any failure the old file is kept and the reason is logged. This
 script always exits 0.
+
+Two lists, refreshed the same way:
+  * FRED_CODE_TO_NAME (build_canonical_panel.py): the series of the v2.3 levels
+    panel and of data/fred_staleness_report.csv;
+  * CREDIT_CODES (below): the ICE BofA OAS series that only site.json reads
+    (site_contract.CREDIT_SERIES). They are kept out of FRED_CODE_TO_NAME so the
+    levels panel and the staleness report do not change.
 """
 import io
 import os
@@ -17,6 +24,8 @@ from pathlib import Path
 
 FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={code}"
 TIMEOUT_S = 30
+# site.json credit_spreads (site_contract.CREDIT_SERIES); not in FRED_CODE_TO_NAME on purpose
+CREDIT_CODES = ("BAMLC0A0CM", "BAMLH0A2HYB", "BAMLH0A3HYC")
 
 
 def _rows(text):
@@ -87,6 +96,27 @@ def refresh_one(code, folder):
     return "updated", f"now ends {new_last.date()} ({new_n} observations in download{extra})"
 
 
+def refresh_list(codes, folder, label):
+    """Refresh each code in `codes`; one log line per code and a summary line."""
+    counts = {"updated": 0, "unchanged": 0, "kept": 0}
+    for code in codes:
+        try:
+            status, detail = refresh_one(code, folder)
+        except Exception as e:
+            status, detail = "kept", f"download failed: {e}"
+        counts[status] += 1
+        print(f"[FRED]   {code:<13} {status:<9}{detail}")
+    print(f"[FRED]   {label} done: {counts['updated']} updated, {counts['unchanged']} unchanged, "
+          f"{counts['kept']} kept after a failure")
+    return counts
+
+
+def refresh_credit(folder=None):
+    """The site.json credit series (CREDIT_CODES), same endpoint and carry-over rule."""
+    folder = Path(folder) if folder else (Path(__file__).resolve().parent / "fragility_migration" / "fred_manual")
+    return refresh_list(CREDIT_CODES, folder, "credit (site.json)")
+
+
 def main():
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent / "fragility_migration"))
@@ -110,6 +140,7 @@ def main():
         print(f"[FRED]   {code:<13} {status:<9}{detail}")
     print(f"[FRED]   done: {counts['updated']} updated, {counts['unchanged']} unchanged, "
           f"{counts['kept']} kept after a failure, {counts['skipped']} discontinued")
+    refresh_credit(FRED_MANUAL_DIR)
 
 
 if __name__ == "__main__":

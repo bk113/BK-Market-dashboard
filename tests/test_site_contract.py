@@ -366,6 +366,8 @@ REQUIRED = {
     "opportunities": ["rows", "screens", "allocation"],
     "charts": None, "definitions": None, "ai_pulse": ["file", "as_of"],
     "credit_spreads": ["series"],
+    "correlation": ["window_sessions", "as_of", "tickers", "labels", "groups", "matrix_now", "matrix_21",
+                    "matrix_63", "n_obs_now", "delta_21", "delta_63", "summary", "pairs", "history"],
 }
 CHART_KEYS = ["id", "page", "title_facts", "unit", "as_of", "source", "pit_status"]
 
@@ -413,7 +415,8 @@ def _schema_checks(text):
     per_page = {}
     for ch in site["charts"]:
         per_page[ch["page"]] = per_page.get(ch["page"], 0) + 1
-    assert per_page.get("overview", 0) <= 2 and per_page.get("performance", 0) <= 2
+    for _page, _n in per_page.items():                  # every page: at most two exhibits
+        assert _n <= 2, f"{_page}: {_n} charts"
     if site["meta"]["pit_status"].get("fragility_trend_2y") != "pass":
         assert "fragility_trend_2y" not in {c["id"] for c in site["charts"]}
     for s in site["credit_spreads"]["series"]:

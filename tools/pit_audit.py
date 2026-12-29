@@ -140,6 +140,57 @@ def _verdict(diff, tol=TOL):
     return "pass" if diff <= tol else "fail"
 
 
+def _session_panel(bk, cache_csv: Path, last_session) -> pd.DataFrame:
+    """run_once()'s prices_td on a cache file: calendar panel, cut_to_last_completed_session(),
+    load_trading_day_panel(), with the last completed session pinned."""
+    orig_cache, orig_lcs = bk.CACHE_FILE, bk._last_completed_nyse_session
+    bk.CACHE_FILE = str(cache_csv)
+    bk._last_completed_nyse_session = lambda now_utc=None: last_session
+    try:
+        with _quiet():
+            prices = bk.cut_to_last_completed_session(_calendar_panel(bk, cache_csv))
+            return bk.load_trading_day_panel(prices)
+    finally:
+        bk.CACHE_FILE, bk._last_completed_nyse_session = orig_cache, orig_lcs
+
+
+def audit_correlation_history(bk, data: Path, seed: int, n_dates: int, as_of: str | None) -> dict:
+    """site.json correlation.history: the rolling-60 values at D recomputed on the price cache
+    cut at D (session panel rebuilt, last session pinned to D) vs the published history."""
+    import site_contract as sc
+    last = pd.Timestamp(as_of).date() if as_of else bk._last_completed_nyse_session()
+    raw_all = pd.read_csv(data / "prices_cache.csv", index_col=0, parse_dates=True)
+    td = _session_panel(bk, data / "prices_cache.csv", last)
+    rets = sc.corr_returns(td, bk.HEATMAP_ORDER)
+    pub = sc.corr_history(rets, len(rets) - 1)
+    pub_ix = pd.DatetimeIndex([p[0] for p in pub])
+    rng = np.random.default_rng(seed)
+    dates = _pick(rng, pub_ix, n_dates)
+    tmp = Path(tempfile.mkdtemp(prefix="pit_corr_"))
+    per, worst = [], 0.0
+    try:
+        for d in dates:
+            cut_csv = tmp / "prices_cache.csv"
+            raw_all[raw_all.index <= d].to_csv(cut_csv)
+            td_cut = _session_panel(bk, cut_csv, d.date())
+            r_cut = sc.corr_returns(td_cut, bk.HEATMAP_ORDER)
+            pos = int(np.searchsorted(r_cut.index.values, np.datetime64(d), side="right")) - 1
+            rec = sc.corr_history(r_cut, pos, n_sessions=1)[-1]
+            pv = pub[pub_ix.get_loc(d)]
+            diffs = [abs(x - y) if (x is not None and y is not None) else (0.0 if x is y else float("inf"))
+                     for x, y in zip(pv[1:], rec[1:])]
+            worst = max(worst, max(diffs))
+            per.append({"date": str(d.date()), "recomputed_date": rec[0], "published": pv[1:],
+                        "recomputed": rec[1:], "abs_diff": diffs})
+            print(f"[PIT] correlation_history {d.date()}: published {pv[1:]} recomputed {rec[1:]} max |diff| {max(diffs):.3g}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return {"series": "correlation_history", "variant": "price cache cut at D, session panel rebuilt",
+            "method": (f"{n_dates} dates (seed {seed}) from the {len(pub)}-session history ending {last}; "
+                       "avg_pairwise_signed, avg_pairwise_abs, equity_block_avg, pc1_share at D vs published"),
+            "dates": per, "max_abs_diff": worst, "verdict": _verdict(worst)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", default=str(Path(__file__).resolve().parents[1]))
@@ -148,12 +199,18 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=20261229)
     ap.add_argument("--out", default=None)
     ap.add_argument("--skip-hmm", action="store_true")
+    ap.add_argument("--only", choices=["correlation_history"], default=None,
+                    help="run one check only (the other verdicts are left as recorded in tools/PIT_AUDIT.md)")
+    ap.add_argument("--as-of", default=None, help="last completed session for --only (default: now)")
     a = ap.parse_args(argv)
     repo = Path(a.repo).resolve()
     bk, fv, l1, mf = _setup(repo, None)
     data = repo / "data"
     t0 = time.time()
     res = []
+    if a.only == "correlation_history":
+        res.append(audit_correlation_history(bk, data, a.seed, a.n_dates, a.as_of))
+        return _report(a, repo, None, t0, res)
 
     # ── published v2.3 output on the stored panel (as _get_v23_output() runs it) ──
     print("[PIT] full v2.3 run on the stored panel (compute_v23) ...")
@@ -340,8 +397,11 @@ def main(argv=None):
                     "dates": per_h, "max_abs_diff": worst, "diff_unit": "label mismatches",
                     "verdict": "pass" if worst == 0 else "fail"})
 
-    out = {"seed": a.seed, "tolerance": TOL, "repo": str(repo),
-           "panel_end": str(stored["prices"].index.max().date()),
+    return _report(a, repo, str(stored["prices"].index.max().date()), t0, res)
+
+
+def _report(a, repo, panel_end, t0, res):
+    out = {"seed": a.seed, "tolerance": TOL, "repo": str(repo), "panel_end": panel_end,
            "runtime_s": round(time.time() - t0, 1), "results": res}
     print("\n| series | variant | max abs diff | verdict |\n|---|---|---|---|")
     for r in res:

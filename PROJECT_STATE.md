@@ -66,6 +66,12 @@ Last updated: 2026-12-29
   and market tone unchanged.
 
 ## Open
+- Branch `feat/correlation-block` (Tasks #11b, #11c; pushed, awaiting review; from main f803216). #11b: site.json
+  `correlation` block (change in 60-session correlation of the 20 heatmap names vs 21 and 63 sessions earlier, pair
+  table with a conservative Fisher z flag, 504-session history; PIT audit pass) and Risk chart `correlation_change`;
+  legacy heatmap unchanged. Heatmap constants now module level.
+  #11c: daily refresh of the three credit OAS CSVs (separate list; levels panel and staleness report
+  unchanged); F&G footnote now states the code's bands (<=25/<=45/<=55/<=75); F&G components chart moved to Overview.
 - Branch `feat/next-site-a` (Task #12a; pushed, awaiting review; from main d17e3bd). `tools/build_site.py`
   builds `docs/next/` (generated, committed; preview /next/ after merge, noindex) from site.json: Overview (strip,
   definitions, RAG-by-class and Fear and Greed exhibits) and Performance (gainers/declines exhibit, sortable table by

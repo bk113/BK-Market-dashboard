@@ -2819,6 +2819,30 @@ def compute_regime(prices: pd.DataFrame, prices_td: pd.DataFrame = None) -> dict
 #  FEAR & GREED ENGINE
 # ══════════════════════════════════════════════════════════════════════════════
 
+# Fear & Greed bands: a score up to and including each edge takes that label
+# (<= 25 Extreme Fear, <= 45 Fear, <= 55 Neutral, <= 75 Greed, above 75 Extreme Greed).
+# compute_fear_greed() labels with fg_band_label(); the page footnote is fg_band_text().
+FG_BAND_EDGES = (25, 45, 55, 75)
+FG_BAND_LABELS = ("Extreme Fear", "Fear", "Neutral", "Greed", "Extreme Greed")
+
+
+def fg_band_label(score: float) -> str:
+    """Fear & Greed label of a composite score under FG_BAND_EDGES."""
+    for edge, label in zip(FG_BAND_EDGES, FG_BAND_LABELS):
+        if score <= edge:
+            return label
+    return FG_BAND_LABELS[-1]
+
+
+def fg_band_text(sep: str = " &nbsp;&middot;&nbsp; ") -> str:
+    """Footnote text of the bands, built from FG_BAND_EDGES / FG_BAND_LABELS."""
+    e, lab = FG_BAND_EDGES, FG_BAND_LABELS
+    parts = [f"0 to {e[0]} = {lab[0]}"]
+    parts += [f"above {e[k - 1]} to {e[k]} = {lab[k]}" for k in range(1, len(e))]
+    parts.append(f"above {e[-1]} = {lab[-1]}")
+    return sep.join(parts)
+
+
 def compute_fear_greed(prices: pd.DataFrame) -> dict:
     """
     7-component Fear & Greed Index (0=Extreme Fear, 100=Extreme Greed).
@@ -2947,11 +2971,9 @@ def compute_fear_greed(prices: pd.DataFrame) -> dict:
                    [v for k, v in scores.items() if k != "Volatility"]
     composite_ras = float(np.mean(_legacy_vals)) if _legacy_vals else 50.0
 
-    if composite <= 25:   label, color = "Extreme Fear",  "#f85149"
-    elif composite <= 45: label, color = "Fear",          "#ff7b72"
-    elif composite <= 55: label, color = "Neutral",       "#e3b341"
-    elif composite <= 75: label, color = "Greed",         "#7ee787"
-    else:                 label, color = "Extreme Greed", "#3fb950"
+    label = fg_band_label(composite)
+    color = {"Extreme Fear": "#f85149", "Fear": "#ff7b72", "Neutral": "#e3b341",
+             "Greed": "#7ee787", "Extreme Greed": "#3fb950"}[label]
 
     return {
         "score":   round(composite, 1),
@@ -4312,6 +4334,34 @@ def _build_data_health_strip(data_dir: str) -> str:
     )
 
 
+# Correlation heatmap (Analysis tab) and site.json `correlation` block: key-20 names grouped
+# by asset class (module level since feat/correlation-block; same values as before).
+HEATMAP_ORDER = [
+    # EQ bloc (8)
+    "SPY", "QQQ", "IWM", "ACWI", "EEM", "XLK", "XLV", "XLU",
+    # FI bloc (4)
+    "TLT", "HYG", "LQD", "BIL",
+    # CMD bloc (3)
+    "GLD", "BNO", "DBC",
+    # ALT bloc (5)
+    "BTC-USD", "EURUSD=X", "JPY=X", "VXX", "ITA",
+]
+HEATMAP_GROUPS_ORDERED = [
+    ("EQ",  8),   # first 8 cells
+    ("FI",  4),
+    ("CMD", 3),
+    ("ALT", 5),
+]
+HEATMAP_DISPLAY_NAMES = {
+    "SPY": "SPY", "QQQ": "QQQ", "IWM": "IWM", "ACWI": "ACWI", "EEM": "EEM",
+    "XLK": "Tech", "XLV": "Health", "XLU": "Util",
+    "TLT": "TLT", "HYG": "HYG", "LQD": "LQD", "BIL": "BIL",
+    "GLD": "Gold", "BNO": "Oil", "DBC": "CMD",
+    "BTC-USD": "BTC", "EURUSD=X": "EUR", "JPY=X": "JPY",
+    "VXX": "VIX", "ITA": "DEF",
+}
+
+
 def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.DataFrame = None, regime_data: dict = None, fg_data: dict = None, frag_trend: dict = None, ai_commentary: dict = None, backtest_data: dict = None, headlines_data: list = None, facts: dict = None) -> str:
     """`facts` (optional dict) is filled with values computed here that the page
     shows, for site_contract.py (docs/data/site.json). It never changes the HTML."""
@@ -5235,31 +5285,6 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
 
     # ══ TAB 4: ANALYSIS — Correlation Heatmap ════════════════════════════════
     # Key-20 matrix grouped by asset class for institutional readability.
-    HEATMAP_ORDER = [
-        # EQ bloc (8)
-        "SPY", "QQQ", "IWM", "ACWI", "EEM", "XLK", "XLV", "XLU",
-        # FI bloc (4)
-        "TLT", "HYG", "LQD", "BIL",
-        # CMD bloc (3)
-        "GLD", "BNO", "DBC",
-        # ALT bloc (5)
-        "BTC-USD", "EURUSD=X", "JPY=X", "VXX", "ITA",
-    ]
-    HEATMAP_GROUPS_ORDERED = [
-        ("EQ",  8),   # first 8 cells
-        ("FI",  4),
-        ("CMD", 3),
-        ("ALT", 5),
-    ]
-    HEATMAP_DISPLAY_NAMES = {
-        "SPY": "SPY", "QQQ": "QQQ", "IWM": "IWM", "ACWI": "ACWI", "EEM": "EEM",
-        "XLK": "Tech", "XLV": "Health", "XLU": "Util",
-        "TLT": "TLT", "HYG": "HYG", "LQD": "LQD", "BIL": "BIL",
-        "GLD": "Gold", "BNO": "Oil", "DBC": "CMD",
-        "BTC-USD": "BTC", "EURUSD=X": "EUR", "JPY=X": "JPY",
-        "VXX": "VIX", "ITA": "DEF",
-    }
-
     def _build_heatmap(prices_df):
         tickers = [t for t in HEATMAP_ORDER if t in prices_df.columns]
         if len(tickers) < 4:
@@ -5988,9 +6013,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             f'Volatility, Momentum, Safe Haven, Junk Bonds and Term Structure are percentile ranks of today&#39;s reading '
             f'in its own history (full history; Term Structure the last 504 sessions); Breadth and Strength are raw shares of instruments. '
             f'&nbsp;&middot;&nbsp; '
-            f'0&ndash;24 = Extreme Fear &nbsp;&middot;&nbsp; 25&ndash;44 = Fear &nbsp;&middot;&nbsp; '
-            f'45&ndash;55 = Neutral &nbsp;&middot;&nbsp; 56&ndash;74 = Greed &nbsp;&middot;&nbsp; '
-            f'75&ndash;100 = Extreme Greed &nbsp;&middot;&nbsp; Updated daily'
+            f'{fg_band_text()} &nbsp;&middot;&nbsp; Updated daily'
             f'</div>'
             f'</div>'
         )
