@@ -36,7 +36,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install yfinance pandas numpy matplotlib pytz schedule python-pptx anthropic hmmlearn scikit-learn scipy requests pandas_market_calendars
+        run: pip install yfinance pandas numpy matplotlib pytz schedule python-pptx anthropic hmmlearn scikit-learn scipy requests pandas_market_calendars jinja2==3.1.6
 
       - name: Refresh FRED series
         timeout-minutes: 10
@@ -51,6 +51,11 @@ jobs:
         # Scheduled runs skip when market_pulse.json is already fresh; manual runs always rebuild.
         run: python bk_market_dashboard.py --html --lookback 2520 ${{ github.event_name == 'schedule' && '--skip-if-fresh' || '' }}
 
+      - name: Build new site (docs/next)
+        timeout-minutes: 5
+        continue-on-error: true
+        run: python tools/build_site.py
+
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
@@ -60,6 +65,7 @@ jobs:
           git add data/volumes_cache.csv || true
           git add docs/data/market_pulse.json || true
           git add docs/data/site.json || true
+          git add -A docs/next || true
           git add data/panel_v22_prices.csv || true
           git add data/panel_v22_returns.csv || true
           git add data/panel_v22_volumes.csv || true
