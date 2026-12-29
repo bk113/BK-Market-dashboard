@@ -327,7 +327,7 @@ def build_definitions(bk, df, frag_df, facts) -> dict:
                            {"label": "Neutral", "rule": "45 < score <= 55"}, {"label": "Greed", "rule": "55 < score <= 75"},
                            {"label": "Extreme Greed", "rule": "score > 75"}],
             "limitations": ["Volatility, Momentum, Safe Haven, Junk Bonds and Term Structure are percentile ranks of today's reading in its own history (full history; Term Structure the last 504 sessions); Breadth and Strength are raw shares of instruments.",
-                            "Bands as computed by compute_fear_greed(); the index.html footnote reads 0-24 / 25-44 / 45-55 / 56-74 / 75-100."],
+                            "Bands as computed by compute_fear_greed() (FG_BAND_EDGES); the index.html footnote states the same rule."],
         },
         "rankable": {
             "name": "Rankable instrument",
@@ -397,7 +397,7 @@ def build_definitions(bk, df, frag_df, facts) -> dict:
             "inputs": [s for s, _ in CREDIT_SERIES], "source": "FRED (tools/fragility_migration/fred_manual/<ID>.csv)",
             "unit": "bp",
             "thresholds": [{"label": "fresh", "rule": f"last observation within {CREDIT_FRESH_BDAYS} weekdays of price_as_of_date"}],
-            "limitations": ["The three series are read from the stored CSVs (manual monthly download, README 'Monthly FRED refresh'); the daily run does not refresh them."],
+            "limitations": ["The three series are read from the stored CSVs; tools/refresh_fred_manual.py (CREDIT_CODES) refreshes them before each daily run, keeping older rows (FRED serves a rolling window)."],
         },
         "corr_window": {
             "name": "Rolling cross-asset correlation",
@@ -916,7 +916,7 @@ def build_charts(bk, df, facts, overview, performance, risk, frag_trend, credit,
                         "n_stressed": sum(r["n_stressed"] for r in rag_rows)},
         "rows": rag_rows,
     })
-    # Overview 2: system fragility trend, only with a PIT pass
+    # Overview: system fragility trend, only with a PIT pass (would be a third Overview exhibit)
     if PIT_STATUS["fragility_trend_2y"] == "pass" and frag_trend and frag_trend.get("trend"):
         pts = [[p["date"], _f(p["score"])] for p in frag_trend["trend"]]
         charts.append({
@@ -957,10 +957,10 @@ def build_charts(bk, df, facts, overview, performance, risk, frag_trend, credit,
                         "n_total": sum(r["n_total"] for r in vrows)},
         "rows": vrows,
     })
-    # Risk 2: Fear & Greed components (current values)
+    # Overview 2: Fear & Greed components (current values; on Overview since Task #11c)
     fg = overview["fear_greed"]
     charts.append({
-        "id": "fear_greed_components", "page": "risk", "unit": "score 0-100", "as_of": price_as_of,
+        "id": "fear_greed_components", "page": "overview", "unit": "score 0-100", "as_of": price_as_of,
         "source": "Yahoo Finance", "pit_status": "not_applicable", "definition": "fear_greed",
         "title_facts": {"score": fg["score"], "score_displayed": fg["score_displayed"], "label": fg["label"],
                         "n_components": fg["n_components"]},
@@ -984,7 +984,8 @@ def build_charts(bk, df, facts, overview, performance, risk, frag_trend, credit,
                             "largest_decrease": _pick(pr["top_decreases"][0] if pr["top_decreases"] else None)},
             "rows": rows,
         })
-    # Risk 3 (only when every credit series is fresh)
+    # Risk (only when every credit series is fresh and audited; with correlation_change and
+    # volatility_by_class this would be a third Risk exhibit, see SITE_SCHEMA.md)
     ser = credit.get("series") or []
     if ser and all(s.get("fresh") for s in ser) and PIT_STATUS["credit_spreads"] == "pass":
         charts.append({

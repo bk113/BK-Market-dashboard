@@ -415,7 +415,8 @@ def _schema_checks(text):
     per_page = {}
     for ch in site["charts"]:
         per_page[ch["page"]] = per_page.get(ch["page"], 0) + 1
-    assert per_page.get("overview", 0) <= 2 and per_page.get("performance", 0) <= 2
+    for _page, _n in per_page.items():                  # every page: at most two exhibits
+        assert _n <= 2, f"{_page}: {_n} charts"
     if site["meta"]["pit_status"].get("fragility_trend_2y") != "pass":
         assert "fragility_trend_2y" not in {c["id"] for c in site["charts"]}
     for s in site["credit_spreads"]["series"]:

@@ -153,7 +153,9 @@ CMD 75/58/40, CRYPTO 80/65/50, default 70/55/40), `fragility_system`
 
 Array; each chart: `id`, `page`, `title_facts` (the numbers a title may quote),
 `unit`, `as_of`, `source`, `pit_status`, `definition`, and `points` (`[[date, value]]`),
-`rows` or `series`. At most two exhibits per page.
+`rows` or `series`. At most two exhibits per page (tested for every page): today Overview
+`rag_by_asset_class` + `fear_greed_components`, Performance `gainers_laggards_21d`, Risk
+`volatility_by_class` + `correlation_change`.
 
 | id | page | content |
 |---|---|---|
@@ -161,7 +163,7 @@ Array; each chart: `id`, `page`, `title_facts` (the numbers a title may quote),
 | `fragility_trend_2y` | overview | only when `meta.pit_status.fragility_trend_2y == "pass"` (absent in 1.0: verdict `fail`) |
 | `gainers_laggards_21d` | performance | 5 gains then 5 declines `{ticker, name, ret_21d_pct, side}`; rankable instruments (FX excluded) |
 | `volatility_by_class` | risk | per class `{vol_21d_median, n_vol_21d, vol_1m_ago_median, n_vol_1m_ago, n_total}` (pct), over the cells shown |
-| `fear_greed_components` | risk | `{id, name, score}` |
+| `fear_greed_components` | overview | `{id, name, score}` (on Overview since Task #11c; was Risk) |
 | `correlation_change` | risk | top 5 increases then top 5 decreases of pair correlation over 21 sessions: `{tickers, labels, r_now, r_21, delta, flagged, side}`; unit "correlation points"; `title_facts`: `window_sessions`, `lag_sessions`, `n_pairs`, `n_compared`, `n_flagged`, `avg_signed_now`, `avg_signed_21`, `avg_signed_63`, `largest_increase`, `largest_decrease` (`{tickers, labels, r_now, r_21, delta, flagged}`); `pit_status` = `meta.pit_status.correlation_history`; `corr_pair_change` |
 | `credit_spreads` | risk | only when every credit series is `fresh` and `meta.pit_status.credit_spreads == "pass"` (absent in 1.0) |
 
@@ -186,8 +188,8 @@ copied; `ai_pulse.json` is unchanged.
 | `series[].fresh` | bool | `weekdays_before_price_date <= 5` |
 | `series[].error` | string | only when the CSV could not be read |
 
-Read from `tools/fragility_migration/fred_manual/<ID>.csv` (manual monthly
-download; the daily run does not refresh these three).
+Read from `tools/fragility_migration/fred_manual/<ID>.csv`, refreshed before each daily
+run by `tools/refresh_fred_manual.py` (`CREDIT_CODES`, since Task #11c; older rows kept).
 
 ## correlation
 
