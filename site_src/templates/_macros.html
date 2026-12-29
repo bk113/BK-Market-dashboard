@@ -1,0 +1,18 @@
+{% macro pill(p, extra="") %}<span class="pill tone-{{ p.tone }}"><span aria-hidden="true">{{ p.shape }}</span> {{ p.word }}{{ extra }}</span>{% endmacro %}
+{% macro th(label, col, type="num") %}<th scope="col"{% if type == "text" %} class="t"{% endif %} aria-sort="none"><button type="button" class="sortbtn" data-sort-col="{{ col }}" data-sort-type="{{ type }}">{{ label }}</button></th>{% endmacro %}
+{% macro how(entries, block) %}
+<details class="how" id="how-{{ block }}">
+<summary>How this is calculated</summary>
+{% for d in entries %}
+<section class="def">
+<h4>{{ d.name }}</h4>
+<p><span class="lbl">Formula:</span> {{ d.formula }}</p>
+{% if d.window %}<p><span class="lbl">Window:</span> {{ d.window }}</p>{% endif %}
+{% if d.inputs %}<p><span class="lbl">Inputs:</span> {{ d.inputs|join(", ") }}</p>{% endif %}
+{% if d.thresholds %}<ul>{% for t in d.thresholds %}<li>{{ t.label }}: {{ t.rule }}</li>{% endfor %}</ul>{% endif %}
+{% for lim in d.limitations %}<p><span class="lbl">Limitation:</span> {{ lim }}</p>{% endfor %}
+{% if d.source %}<p><span class="lbl">Source:</span> {{ d.source }}</p>{% endif %}
+</section>
+{% endfor %}
+</details>
+{% endmacro %}
