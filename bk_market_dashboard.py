@@ -2400,24 +2400,41 @@ def _transition_risk(sm_regime: str, hmm_probs: dict) -> tuple:
         return "Low", "All models confirm crisis conditions"
 
 
-# Tickers excluded from stress ranking due to known-corrupted yfinance price data
-# (unadjusted corporate actions produce extreme vol/drawdown readings that are not real).
-# Mirrors the sanity-cap list in compute_metrics() plus additional precious-metals ETFs.
-_STRESS_RANK_EXCLUSIONS = frozenset({
-    'BNO', 'UNG', 'SLV', 'GLD', 'DBC', 'DBA', 'COPX', 'PALL', 'PPLT',
-})
+# Stress-ranking exclusions: ticker -> reason. A name is excluded only where a data
+# defect is shown in the cached prices; the reason must give the date and size of the
+# bad print, and is shown on the Regime tab. Empty since 29 Dec 2026: the nine names
+# excluded before as "known-corrupted" (BNO UNG SLV GLD DBC DBA COPX PALL PPLT) were
+# checked on the cache. Each one's largest one-day move is the same in Yahoo's raw and
+# adjusted closes and appears in a second series on the same date, so none is a defect:
+#   SLV  -28.5% 30 Jan 2026 (SIVR -28.6%, SI=F -31.4%)   GLD  -10.3% 30 Jan 2026 (IAU -10.2%, GC=F -10.8%)
+#   BNO  -21.9%  9 Mar 2020 (USO -25.3%, BZ=F -24.1%)    UNG  -24.9%  2 Feb 2026 (NG=F -25.7%)
+#   DBC   -7.9%  9 Mar 2022 (PDBC -7.9%)                 DBA   -4.9% 13 May 2024 (CC=F cocoa -17.5%)
+#   COPX -17.4% 16 Mar 2020 (FCX -17.1%)                 PALL +21.0% 25 Mar 2020 (PA=F +25.4%)
+#   PPLT -18.4% 30 Jan 2026 (PLTM -19.0%, PL=F -19.0%)
+_STRESS_RANK_EXCLUSIONS: dict = {}
 
 
-def compute_stress_contributors(prices: pd.DataFrame, top_n: int = 7) -> list:
+def rank_stress(prices: pd.DataFrame, exclusions: dict = None) -> dict:
     """
-    Rank UNIVERSE instruments by stress using the same vol20 / dd252 inputs
-    as the Tier-1 State Machine — per-instrument self-relative percentiles.
-    Returns top_n dicts sorted by combined stress rank, highest first.
-    Never uses fragility data; vol and drawdown only.
+    Rank UNIVERSE instruments by stress: per instrument, the higher of two
+    whole-sample percentiles of its own history -- 20-row annualised vol
+    (higher = more stressed) and drawdown from the 252-row peak (deeper =
+    more stressed). Rows are those of `prices` (the calendar-daily panel,
+    weekend/holiday rows forward-filled). Not an input of the regime state
+    machine, which uses ACWI alone on NYSE sessions. Never uses fragility data.
+
+    Returns {"rows": every ranked instrument, highest stress first,
+             "n_ranked": len(rows), "excluded": [{"ticker", "reason"}],
+             "hist_start": earliest first-price date of the ranked rows (YYYY-MM-DD)}.
+    Percentiles are kept to one decimal.
     """
-    rows = []
+    exclusions = _STRESS_RANK_EXCLUSIONS if exclusions is None else exclusions
+    rows, excluded = [], []
     for sec, ticker, name, _bucket in UNIVERSE:
-        if ticker not in prices.columns or ticker in DISPLAY_EXCLUSIONS or ticker in _STRESS_RANK_EXCLUSIONS:
+        if ticker not in prices.columns or ticker in DISPLAY_EXCLUSIONS:
+            continue
+        if ticker in exclusions:
+            excluded.append({"ticker": ticker, "reason": exclusions[ticker]})
             continue
         col = prices[ticker].ffill(limit=5).dropna()
         if len(col) < 252:
@@ -2440,15 +2457,54 @@ def compute_stress_contributors(prices: pd.DataFrame, top_n: int = 7) -> list:
             "ticker":  ticker,
             "name":    name,
             "section": sec,
-            "vol_pct": round(vol_pct, 0),
-            "dd_pct":  round(dd_pct, 0),
+            "vol_pct": round(vol_pct, 1),
+            "dd_pct":  round(dd_pct, 1),
             "cur_vol": round(cur_vol * 100, 1),
             "cur_dd":  round(cur_dd * 100, 1),
             "stress":  stress,
             "driver":  "VOL" if vol_pct >= dd_pct else "DD",
+            "hist_start": str(col.index[0].date()),
         })
     rows.sort(key=lambda x: x["stress"], reverse=True)
-    return rows[:top_n]
+    starts = [r["hist_start"] for r in rows]
+    return {"rows": rows, "n_ranked": len(rows), "excluded": excluded,
+            "hist_start": min(starts) if starts else None}
+
+
+def compute_stress_contributors(prices: pd.DataFrame, top_n: int = 7) -> list:
+    """Top top_n rows of rank_stress(prices), highest stress first."""
+    return rank_stress(prices)["rows"][:top_n]
+
+
+# Regime-tab "Class" column. Same section keys as the Performance tab (SECTION_LABELS);
+# commodity equities (COPX, URA, LIT, VALE) are equities, not commodities.
+_STRESS_CLASS_LABELS = {
+    "EQ_US": "US Eq", "EQ_SECT": "Sector", "EQ_DM": "Dev Mkt",
+    "EQ_IDX": "Thematic", "EQ_APAC": "Asia Pac", "EQ_EM": "EM",
+    "DEFENCE": "Defence", "FI": "Fixed Inc", "FI_INTL": "FI Intl",
+    "RATES": "Rates", "CMD": "Commodities", "CMD_EQ": "Commodity equities",
+    "CRYPTO": "Crypto", "FX": "FX", "VOL": "Vol", "ALT": "Alts",
+}
+
+
+def stress_class_label(section: str) -> str:
+    return _STRESS_CLASS_LABELS.get(section, section)
+
+
+def fmt_stress_pct(p) -> str:
+    """Stress percentile to one decimal, e.g. 98.8."""
+    return f"{float(p):.1f}"
+
+
+def stress_cut_text(ranking: dict, top_n: int = 7, span_to: int = 10) -> str:
+    """'Top 7 of N ranked; ranks 1 to 10 span a to b' (stress percentiles, one decimal)."""
+    rows = (ranking or {}).get("rows") or []
+    if not rows:
+        return ""
+    k = min(span_to, len(rows))
+    hi, lo = rows[0]["stress"], rows[k - 1]["stress"]
+    return (f"Top {min(top_n, len(rows))} of {len(rows)} ranked; "
+            f"ranks 1 to {k} span {lo:.1f} to {hi:.1f}")
 
 
 REGIME_SPLICE_OVERLAP = 20   # overlapping sessions used for the deep-history scale factor
@@ -5394,15 +5450,23 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         model_agreement = regime_data.get("model_agreement", 1)
         models_avail    = regime_data.get("models_available", 1)
         stress_contributors = regime_data.get("stress_contributors", [])
+        _stress_rank = regime_data.get("stress_ranking") or {}
+        _stress_cut  = stress_cut_text(_stress_rank, top_n=len(stress_contributors) or 7)
+        _stress_since = _stress_rank.get("hist_start")
+        try:
+            _stress_since = pd.Timestamp(_stress_since).strftime("%d %b %Y") if _stress_since else None
+        except Exception:
+            pass
+        _stress_excl = _stress_rank.get("excluded")
+        if _stress_excl is None:
+            _stress_excl_txt = ""
+        elif _stress_excl:
+            _stress_excl_txt = "Excluded: " + "; ".join(f'{e["ticker"]} ({e["reason"]})' for e in _stress_excl) + "."
+        else:
+            _stress_excl_txt = ("Excluded: none. A name is excluded only where a data defect "
+                                "(date and size of the bad print) is shown in the cached prices.")
 
         # Pre-build stress contributor rows
-        _SEC_SHORT = {
-            "EQ_US":"US Eq", "EQ_SECT":"Sector", "EQ_DM":"Dev Mkt",
-            "EQ_IDX":"Thematic", "EQ_APAC":"Asia Pac", "EQ_EM":"EM",
-            "DEFENCE":"Defence", "FI":"Fixed Inc", "FI_INTL":"FI Intl",
-            "RATES":"Rates", "CMD":"Cmd", "CMD_EQ":"Cmd Eq", "CRYPTO":"Crypto",
-            "FX":"FX", "VOL":"Vol", "ALT":"Alts",
-        }
         _stress_rows = ""
         for _sc in stress_contributors:
             _pct   = _sc["stress"]
@@ -5412,13 +5476,13 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             _stress_rows += (
                 f'<tr style="border-bottom:1px solid #21262d;">'
                 f'<td style="padding:5px 10px;font-weight:700;font-family:monospace;color:#e6edf3;">{_sc["ticker"]}</td>'
-                f'<td style="padding:5px 10px;color:#8b949e;font-size:10px;">{_SEC_SHORT.get(_sc["section"],_sc["section"])}</td>'
+                f'<td style="padding:5px 10px;color:#8b949e;font-size:10px;">{stress_class_label(_sc["section"])}</td>'
                 f'<td style="padding:5px 10px;">'
                 f'<span style="font-size:9px;font-weight:700;letter-spacing:1px;color:{_sc_c};">{_drv}</span>'
                 f'<span style="font-size:9px;color:#8b949e;margin-left:5px;">{_drv_v}</span>'
                 f'</td>'
                 f'<td style="padding:5px 10px;text-align:right;">'
-                f'<span style="color:{_sc_c};font-weight:700;font-family:monospace;">{_pct:.0f}{_ordinal_suffix(_pct)} pct</span>'
+                f'<span style="color:{_sc_c};font-weight:700;font-family:monospace;">{fmt_stress_pct(_pct)}</span>'
                 f'</td>'
                 f'<td style="padding:5px 14px;width:80px;">'
                 f'<div style="background:#21262d;border-radius:3px;height:5px;">'
@@ -5713,18 +5777,25 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
             + (f'<div class="fc" style="margin-bottom:14px;">'
                f'<div class="lbl" style="margin-bottom:8px;">TOP STRESS CONTRIBUTORS — VOL &amp; DRAWDOWN (per-instrument, self-relative)</div>'
                f'<div style="font-size:9px;color:#8b949e;margin-bottom:8px;">'
-               f'Ranked by worst percentile of vol20 or dd252 vs own history &mdash; same inputs as the Tier-1 State Machine, applied per instrument.'
+               f'Stress percentile = the higher of two whole-sample percentiles of each instrument&rsquo;s own history'
+               f'{(" since " + _stress_since) if _stress_since else ""}: 20-row annualised vol (higher = more stressed) '
+               f'and drawdown from the 252-row peak (deeper = more stressed), on the daily calendar price panel '
+               f'(weekend and holiday rows carried forward). The regime state machine uses ACWI alone, on NYSE '
+               f'sessions; this ranking is not one of its inputs.'
+               f'{("<br>" + _stress_cut + ".") if _stress_cut else ""}'
                f'</div>'
                f'<table style="width:100%;border-collapse:collapse;font-size:11px;">'
                f'<thead><tr style="border-bottom:1px solid #30363d;">'
                f'<th style="text-align:left;padding:4px 10px;font-size:8px;color:#8b949e;">Ticker</th>'
                f'<th style="text-align:left;padding:4px 10px;font-size:8px;color:#8b949e;">Class</th>'
                f'<th style="text-align:left;padding:4px 10px;font-size:8px;color:#8b949e;">Driver</th>'
-               f'<th style="text-align:right;padding:4px 10px;font-size:8px;color:#8b949e;">Stress pct</th>'
+               f'<th style="text-align:right;padding:4px 10px;font-size:8px;color:#8b949e;">Stress percentile</th>'
                f'<th style="padding:4px 14px;font-size:8px;color:#8b949e;"></th>'
                f'</tr></thead>'
                f'<tbody>{_stress_rows if _stress_rows else "<tr><td colspan=5 style=padding:8px;color:#8b949e;>Insufficient history for ranking</td></tr>"}</tbody>'
-               f'</table></div>'
+               f'</table>'
+               + (f'<div style="font-size:9px;color:#8b949e;margin-top:6px;">{_stress_excl_txt}</div>' if _stress_excl_txt else '')
+               + f'</div>'
                if stress_contributors else '')
 
             # ── 4. TIMELINE ───────────────────────────────────────────────────
@@ -7975,7 +8046,9 @@ def run_once(send_email_flag: bool = False, pptx_flag: bool = False,
         frag_df     = compute_fragility(prices, volumes)
         print("[HTML]   Computing market regime...")
         regime_data = compute_regime(prices, prices_td)
-        regime_data["stress_contributors"] = compute_stress_contributors(prices)
+        _stress_ranking = rank_stress(prices)
+        regime_data["stress_ranking"] = _stress_ranking
+        regime_data["stress_contributors"] = _stress_ranking["rows"][:7]
         print("[HTML]   Computing Fear & Greed index...")
         fg_data     = compute_fear_greed(prices_td)
         print("[HTML]   Computing fragility trend...")
