@@ -93,6 +93,16 @@ Last updated: 2026-12-29
   Risk page is ~437 KB (two 20 x 20 heatmaps). Not in 12b: AI Pulse, Trust (12c), workflow (12c).
   Follow-up #12b-fix: fragility table fits 1100 px (class under the name), scores 1 dp (EWJ 82.5, GLD 62.5), volatility
   title in title form, pair tables aligned. Legacy parity: 425 Risk cells equal, 7 pillar "+0.0" differ by rule.
+- Branch `feat/next-site-c1` (Task #12c-1; pushed, no PR; from main de6c74c). Trust page (disclosure, sources and
+  freshness, validation, point-in-time table, all 48 definitions verbatim with anchors, limitations grouped from the
+  registry; About only when `site_src/content/about.json` is filled: LinkedIn URL left empty for BK) and the AI Pulse
+  wrapper (docs/ai.html unchanged, same-origin iframe; `--root-prefix` "../" now, "" after the swap). Class labels in
+  title form in Performance / Risk group headings, chart rows and the RAG title; disclosure sentence now "They are
+  not a financial product ...". axe-core: 0 violations before and after (6 pages x light / dark); heading levels,
+  captions, tab keys and print fixed. Parity unchanged: 689 Performance cells, 10 strip values, 425 Risk cells,
+  2,087 Risk / Opportunities numbers. Not in 12c-1: workflow (#12c-2), change log, RAG v2, Fragility trend and
+  credit charts, what-changed strip (#11d). ai.html shows its own header inside the frame and overflows by 4 px at
+  400 px (release 2).
 - Branch `feat/data-contract` (Task #11; pushed, awaiting review; from main b089908, merged with main 59b49d5 incl.
   `fix/panel-cut`). New `docs/data/site.json` (schema 1.0, ~322 KB) for the six-page site, written by `run_once()`
   via `site_contract.py` on `--html` runs; field reference `docs/data/SITE_SCHEMA.md`; workflow commits it. Parity
