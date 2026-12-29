@@ -2808,7 +2808,8 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 - **Inputs:** the in-memory df (`compute_metrics()`), `frag_df` (+ attrs), `prices_td`, `regime_data` (incl. `stress_ranking`), `fg_data`, `frag_trend`, the `facts` dict of `build_web_html()` (§3.48), the v2.3 run's validation from `_V23_OUTPUT_CACHE` (`fragility_v23._t1_t2_from_run()`), `docs/data/ai_pulse.json` (`as_of` only), `tools/fragility_migration/fred_manual/{BAMLC0A0CM,BAMLH0A2HYB,BAMLH0A3HYC}.csv`.
 - **Functions:** `export_site_json(bk, out_path=None, **kw)` (build, `dumps()`, `write_atomic()`; returns False and keeps the old file on any error), `build_site_payload()`, one builder per top-level key (`build_meta`, `build_definitions`, `build_overview`, `build_performance`, `build_risk`, `build_fragility`, `build_opportunities`, `build_charts`, `build_ai_pulse_ref`, `build_credit`, `build_correlation`), `dumps()` (sorted keys, indent 1, `allow_nan=False`, NaN/inf -> null via `_clean()`), `write_atomic()` (temp file + `os.replace`).
 - **Correlation block (`feat/correlation-block`, Task #11b):** `build_correlation(bk, prices_td, price_as_of)` reads `bk.HEATMAP_ORDER` / `HEATMAP_GROUPS_ORDERED` / `HEATMAP_DISPLAY_NAMES`; `corr_returns()` (session returns, `pct_change(fill_method=None)`), `corr_window_matrix()` (`DataFrame.corr(min_periods=50)` on the 60 returns ending at a row, plus joint counts), `corr_summary_arrays()` (avg signed / abs / ex-VXX / equity block, PC1 share via `eigvalsh`, counts; works on one matrix or a stack), `corr_history()` (last 504 sessions, `rolling(60, min_periods=50).corr()`, no Python loop over dates for the correlations). Constants `CORR_WINDOW` 60, `CORR_MIN_OBS` 50, `CORR_LAGS` (21, 63), `CORR_HISTORY_SESSIONS` 504, `CORR_TOP_N` 5, `CORR_Z` 1.96, `CORR_CLIP`, `CORR_EQUITY_BLOCK` 8. Chart `correlation_change` (Risk). Test: `tests/test_site_correlation.py`.
-- **Constants:** `SCHEMA_VERSION = "1.0"`, `MAX_BYTES` (1.5 MB), `CREDIT_SERIES`, `CREDIT_HISTORY_DAYS` (730), `CREDIT_FRESH_BDAYS` (5), `PIT_STATUS` (verdicts from `tools/PIT_AUDIT.md`; a history chart is emitted only with "pass").
+- **Task #12d (schema 1.1):** `_trend_20d(spark)` copies `compute_metrics()`'s `spark` list (the legacy Performance sparkline: last 20 session closes / first - 1, x100) to `performance.rows[].trend_20d`, 2 dp, `[]` unless 20 finite points (`TREND_POINTS`); `build_regime_history(bk, regime_data)` -> top-level `regime_history` from `compute_regime()`'s `stats`, `episodes`, `first_label_date`, `last_label_date`, `world_history`, plus the Regime tab's header (`years_label`) and note (`history_note`, the legacy `_hist_note` expression); `_fmt_day()`. Definitions `trend_20d`, `regime_statistics`, `crisis_episodes`. Nothing new in `bk_market_dashboard.py`. Test: `tests/test_site_regime_trend.py`.
+- **Constants:** `SCHEMA_VERSION = "1.1"` (1.0 before #12d), `MAX_BYTES` (1.5 MB), `CREDIT_SERIES`, `CREDIT_HISTORY_DAYS` (730), `CREDIT_FRESH_BDAYS` (5), `PIT_STATUS` (verdicts from `tools/PIT_AUDIT.md`; a history chart is emitted only with "pass").
 - **No calculation of its own** beyond selections, x100 unit changes, `vol_ratio` = Vol 21D / Vol 1M Ago, the `volatility_by_class` medians (`_median_shown()`), the credit `fresh` flag and counts. Correlation block: correlations, Fisher z changes and summaries of its own (rules in `docs/data/SITE_SCHEMA.md`, `correlation`). Schema: `docs/data/SITE_SCHEMA.md`. Tests: `tests/test_site_contract.py` (parity with index.html, schema, determinism, size, write path), `tests/test_site_correlation.py`.
 
 ---
@@ -2824,7 +2825,7 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 ### 9.12 docs/data/site.json and docs/data/SITE_SCHEMA.md
 
 - **Path:** `docs/data/site.json` (written by `site_contract.export_site_json()`, §9.10); field reference in `docs/data/SITE_SCHEMA.md`.
-- **Top-level keys:** `meta`, `definitions`, `overview`, `performance`, `risk`, `fragility`, `opportunities`, `charts`, `ai_pulse`, `credit_spreads`.
+- **Top-level keys:** `meta`, `definitions`, `overview`, `performance`, `risk`, `fragility`, `opportunities`, `charts`, `ai_pulse`, `credit_spreads`, `correlation`, `regime_history` (schema 1.1, Task #12d; also `performance.rows[].trend_20d`). Size with 1.1 on the 2026-12-28 data: 559,732 bytes (1.0: 554,133).
 - **Committed by:** `.github/workflows/daily_dashboard.yml` (`git add docs/data/site.json || true`).
 
 ---
@@ -2970,6 +2971,7 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-29 | Branch `feat/next-site-b` (Task #12b). §15.5 Risk and Opportunities pages, RAG pills / legend / return colours (calculation unchanged); §15.1 `share_bars(tone=)`, heatmap one-column group names; §15.2 semantic tokens; §15.6 templates `risk.html`, `opportunities.html`, `_macros.html`, tabs; §15.4 / §15.7 tests and fixture. docs/next rebuilt from the 15ff598 site.json. | Claude Code |
 | 2026-12-29 | Branch `feat/next-site-b` follow-up #12b-fix: §15.5 fragility table without the Class column (class under the name), score 1 dp, fits 1100 px; `class_title()` for the volatility title; pair tables with identical fixed columns. §15.7 tests. | Claude Code |
 | 2026-12-29 | Branch `feat/next-site-c1` (Task #12c-1): §15.5 Trust page, AI Pulse wrapper (`--root-prefix`, `--about`), title-form class labels in group headings, chart rows and the RAG title, "Full definition" links, `check_pit_charts()`; §15.6 `trust.html`, `ai-pulse.html`, `_defentry.html`, disclosure grammar (C2), heading levels, captions, tab keys, frame height, print; `site_src/content/about.json` (empty); §15.7 tests and fixture. docs/next rebuilt. No workflow change. | Claude Code |
+| 2026-12-29 | Branch `feat/next-site-d` (Task #12d): §9.10 / §9.12 site.json schema 1.1 (`performance.rows[].trend_20d`, `regime_history`, three definitions); §15.1 `sparkline()`, `fmt_num(thousands=)`; §15.5 / §15.6 Trend 20D column, Risk class and regime tables, Expand / Collapse all, Trust labels, title-form stress class; `site_src/content/about.json` LinkedIn URL; tests `tests/test_site_regime_trend.py` and 12d classes in `tests/test_next_site.py`, `tests/test_next_charts.py`; §15.8 pin stripped on both sides. Exposure ccy column (B3) not built: currency differs from the quote currency on 26 rows. | Claude Code |
 | 2026-12-29 | Branch `feat/next-site-ci` (Task #12c-2): §9.6 daily workflow builds docs/next (jinja2 pin, non-blocking build step, `git add -A docs/next`); §15.5 `check_files()`, `write_tree()` restores the old output on a failed swap, `main()` returns 1 on any error; §15.7 `BuildFailSafe`; new §15.8 `tests/test_workflow_ci.py`. docs/next not committed in this PR. | Claude Code |
 
 ---
@@ -3209,7 +3211,12 @@ One accent colour, only for the highlighted datum(s); None/NaN/inf points are sk
 marks and labelled "n/a"; empty input gives an SVG with the single text "No data for this exhibit".
 Titles are not generated here.
 
-- `fmt_num(x, dp, signed=False)`: THE rounding rule for the new site. `Decimal(str(x))` with
+- `sparkline(values, w=96, h=24, colour_token="neutral")` (#12d): table-cell SVG (`class="spark"`, not a
+  `kit-chart`), own vertical scale, faint zero line (`var(--rule)`) when 0 is in range, end dot; tones
+  `SPARK_TONES` neutral / good / bad; `aria-label` "Trend over 20 sessions: from 0.00% to +4.12%" from fmt_num;
+  fewer than 2 values or any missing value -> `SPARK_EMPTY` (a dash plus "no trend data" for screen readers).
+- `fmt_num(x, dp, signed=False, thousands=False)`: THE rounding rule for the new site (`thousands` groups with
+  commas, #12d, for the regime session counts). `Decimal(str(x))` with
   `ROUND_HALF_UP` (13.85 -> 13.9 at 1 dp, 13.85 at 2 dp; 0.125 -> 0.13), minus sign U+2212, a value
   that rounds to zero has no sign (-0.004 -> 0.00), `signed` adds "+" to positives; None/NaN/inf ->
   "n/a". Tick values are Decimal steps (`_dec_step()`, `_linear_ticks()`) printed with it too.
@@ -3375,6 +3382,16 @@ says the same). Preview URL after merge: dashboard.bkiqmarkets.com/next/. Every 
 
 ### 15.6 site_src/templates/ and site_src/static/site.css, site.js
 
+#12d: Performance "Trend 20D" column (second column, `td.trend`, `data-tone`; tone from the last value's displayed
+sign only for `SIGN_COLOUR_CLASSES` rows without a dagger) and the note `TREND_NOTE`; Risk: "Fragility score by
+class" table (`frag-groups`, from `fragility.groups`, between the system panel and `frag-table`, rule text from
+`definitions.group_median`), "Regime statistics" and "Crisis episodes" tables (`regime-stats`, `regime-episodes`,
+newest first, from `regime_history` via `regime_history_block()`), stress Class column and fragility class line in
+title form; Trust validation rows with plain labels (`VALIDATION_LABELS`) and the raw key in `code.rawkey`.
+Expand all / Collapse all (`.grp-ctl`, `hidden` in the HTML, shown by site.js; buttons `.grp-all` with
+aria-controls = the table's group tbodies) above the Performance table and the Risk volatility table; state on
+each group toggle's aria-expanded (`setGroup()`); print shows every group and hides the buttons.
+
 `base.html` (skip link, header, theme toggle light / dark / system on the tokens.css pattern, nav,
 banner, footer with a visually hidden h2), `overview.html` (visually hidden h2 "Key numbers"), `performance.html`
 (table caption), `risk.html`, `opportunities.html`, `trust.html`, `ai-pulse.html`, `stub.html` (unused since 12c-1),
@@ -3442,6 +3459,9 @@ old output; incomplete file set refused; two successful builds identical; builds
 2049 identical). No test reads the committed docs/next: every build goes to a temp dir (`build_into()`).
 
 ### 15.8 tests/test_workflow_ci.py
+
+#12d: PyYAML installed in md_venv, so `DailyWorkflow` runs there; `test_unchanged_from_origin_main` strips the
+jinja2 pin from both sides (origin/main has it since PR #39).
 
 Task #12c-2. `DailyWorkflow` (skipped with a reason when PyYAML is missing; md_venv has no PyYAML, so run it in a
 venv with `pyyaml`): `jinja2==3.1.6` on the one pip line; the build step sits between "Run dashboard" and "Commit and

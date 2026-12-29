@@ -36,3 +36,7 @@
 3. Report: branch, commit hash, files changed, compare link
    (`https://github.com/bk113/BK-Market-dashboard/compare/main...<branch>`),
    what was verified, and what was NOT run.
+
+## docs/next (new site) is built by CI
+- Do not commit docs/next/* in a PR. The daily workflow builds and commits it from docs/data/site.json.
+- A PR that changes site_src/, tools/build_site.py or tools/next_charts.py (or the site.json contract) is published by BK clicking Run workflow once after the merge; say so in the PR report.
