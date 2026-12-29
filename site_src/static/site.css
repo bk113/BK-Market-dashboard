@@ -283,6 +283,7 @@ table.matrix { min-width: 0; font-size: 12px; }
 .ref summary, .how summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 6px 0; }
 .how { font-size: 13px; margin: 0 0 16px; }
 .how .def:first-of-type { border-top: 0; }
+.how .def h3 { font-size: 1em; margin: 1.33em 0; }   /* was h4 (12c-1: no skipped heading level) */
 
 /* ---- tabbed exhibit: both panels in the HTML; site.js shows one when scripts run --------------- */
 
@@ -306,7 +307,8 @@ table.matrix { min-width: 0; font-size: 12px; }
   .pill { border-color: currentColor; }
   .tabs { display: none !important; }
   .tabpanel[hidden] { display: block !important; }
-  table.matrix { font-size: 9px; }
+  table.matrix { font-size: 8px; }
+  .matrix th, .matrix td { padding: 2px 3px; }
 }
 .perf thead th.t { text-align: left; }
 .facts .pills { display: inline-flex; vertical-align: middle; }
@@ -325,3 +327,36 @@ table.pairs { table-layout: fixed; width: 100%; }
 .pairs col.c-chg { width: 12%; }
 .pairs col.c-n { width: 13%; }
 .pairs col.c-flag { width: 18%; }
+
+/* ---- 12c-1: Trust page, AI Pulse wrapper, "Full definition" links ------------------------------ */
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.def .full { margin: 0 0 4px; font-size: 13px; }
+.def .key code, .perf code { font-family: var(--font-mono); font-size: 12px; }
+.def ul + p, .def p.lbl { margin-top: 6px; }
+.toc { font-size: 14px; margin: 0 0 24px; }
+.toc ul { margin: 0; padding-left: 20px; }
+.toc li { padding: 2px 0; }
+.toc ul.cols { columns: 2 260px; column-gap: 32px; }
+.block > h3 a { color: inherit; }
+.block > ul { margin: 4px 0 12px; padding-left: 20px; font-size: 14px; }
+.disclosure h3 { font-size: 15px; margin: 16px 0 4px; }
+.frame-wrap { border: 1px solid var(--rule); }
+.ai-frame { display: block; width: 100%; height: 80vh; min-height: 640px; border: 0; }
+.frame-link { font-size: 14px; margin: 8px 0 0; }
+
+@media print {
+  .toc { display: none; }
+  .frame-wrap { border: 0; }
+  details > summary { list-style: none; }
+}

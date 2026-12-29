@@ -5,7 +5,8 @@
 <summary>How this is calculated</summary>
 {% for d in entries %}
 <section class="def">
-<h4>{{ d.name }}</h4>
+<h3>{{ d.name }}</h3>
+<p class="full"><a href="{{ trust_href }}#def-{{ d.id }}">Full definition<span class="vh">: {{ d.name }}</span></a></p>
 <p><span class="lbl">Formula:</span> {{ d.formula }}</p>
 {% if d.window %}<p><span class="lbl">Window:</span> {{ d.window }}</p>{% endif %}
 {% if d.inputs %}<p><span class="lbl">Inputs:</span> {{ d.inputs|join(", ") }}</p>{% endif %}

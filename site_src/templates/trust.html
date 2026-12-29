@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% from "_defentry.html" import defentry %}
+{% block content %}
+<h1 class="page-title">Trust</h1>
+<nav class="toc" aria-label="On this page">
+<ul>
+<li><a href="#status">Status</a></li>
+<li><a href="#sources">Data sources and freshness</a></li>
+<li><a href="#validation">Validation</a></li>
+<li><a href="#pit">Point-in-time audit</a></li>
+<li><a href="#definitions">Definitions</a></li>
+<li><a href="#limitations">Known limitations</a></li>
+{% if about.linkedin_url or about.about_text %}<li><a href="#about">About and contact</a></li>{% endif %}
+</ul>
+</nav>
+
+<section class="block" id="status" aria-labelledby="h-status">
+<h2 class="section-title" id="h-status">Status</h2>
+{% include "_disclosure.html" %}
+</section>
+
+<section class="block" id="sources" aria-labelledby="h-sources">
+<h2 class="section-title" id="h-sources">Data sources and freshness</h2>
+<ul class="facts" data-key="freshness">
+<li><span class="lbl">Price source:</span> <span data-key="price-source">{{ price_source }}</span></li>
+<li><span class="lbl">Price date:</span> <span data-key="price-date">{{ price_date }}</span></li>
+<li><span class="lbl">Last completed NYSE session:</span> <span data-key="session">{{ session }}</span></li>
+<li><span class="lbl">Generated:</span> <span data-key="generated">{{ generated_sgt }}</span></li>
+</ul>
+<p class="legend" data-key="stale-rule">{{ stale_rule }}</p>
+<div class="table-wrap" role="region" aria-labelledby="cap-sources" tabindex="0">
+<table class="perf small" id="sources-table">
+<caption id="cap-sources">Data and provider</caption>
+<thead><tr><th scope="col" class="t">Data</th><th scope="col" class="t">Provider</th></tr></thead>
+<tbody>
+{% for s in sources %}
+<tr data-key="{{ s.key }}"><th scope="row">{{ s.label }}</th><td class="t">{{ s.provider }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% if credit %}
+<div class="table-wrap" role="region" aria-labelledby="cap-credit" tabindex="0">
+<table class="perf small" id="credit-table">
+<caption id="cap-credit">Credit spread series, last observation</caption>
+<thead><tr><th scope="col" class="t">Series</th><th scope="col" class="t">ID</th><th scope="col" class="t">Last observation</th></tr></thead>
+<tbody>
+{% for c in credit %}
+<tr data-key="{{ c.id }}"><th scope="row">{{ c.name }}</th><td class="t">{{ c.id }}</td><td class="t">{{ c.last_obs_date }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+<div class="table-wrap" role="region" aria-labelledby="cap-engines" tabindex="0">
+<table class="perf small" id="engines-table">
+<caption id="cap-engines">Engine versions</caption>
+<thead><tr><th scope="col" class="t">Engine</th><th scope="col" class="t">Version</th></tr></thead>
+<tbody>
+{% for e in engines %}
+<tr data-key="{{ e.key }}"><th scope="row">{{ e.key }}</th><td class="t">{{ e.text }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<ul class="facts" data-key="universe">
+<li><span class="lbl">Tracked:</span> <span data-key="tracked">{{ universe.tracked }}</span></li>
+<li><span class="lbl">With price data:</span> <span data-key="with-price-data">{{ universe.with_price_data }}</span></li>
+<li><span class="lbl">Fragility scored:</span> <span data-key="scored">{{ universe.scored }}</span></li>
+</ul>
+{% for g in universe.groups %}
+<details class="ref" id="excluded-{{ g.scope }}">
+<summary>Excluded, scope {{ g.scope }} ({{ g.n }})</summary>
+<div class="table-wrap" role="region" aria-labelledby="cap-excluded-{{ g.scope }}" tabindex="0">
+<table class="perf small" id="excluded-{{ g.scope }}-table">
+<caption id="cap-excluded-{{ g.scope }}">Excluded tickers, scope {{ g.scope }}</caption>
+<thead><tr><th scope="col" class="t">Ticker</th><th scope="col" class="t">Reason</th></tr></thead>
+<tbody>
+{% for r in g.rows %}
+<tr><th scope="row">{{ r.ticker }}</th><td class="t">{{ r.reason }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</details>
+{% endfor %}
+</section>
+
+<section class="block" id="validation" aria-labelledby="h-validation">
+<h2 class="section-title" id="h-validation">Validation</h2>
+<div class="table-wrap" role="region" aria-labelledby="cap-validation" tabindex="0">
+<table class="perf small" id="validation-table">
+<caption id="cap-validation">Fragility validation</caption>
+<thead><tr><th scope="col" class="t">Field</th><th scope="col">Value</th></tr></thead>
+<tbody>
+{% for v in validation %}
+<tr data-key="{{ v.key }}"><th scope="row"><code>{{ v.key }}</code></th><td class="n">{{ v.text }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<div class="def" id="validation-rule">
+{{ defentry(validation_rule, "val") }}
+</div>
+</section>
+
+<section class="block" id="pit" aria-labelledby="h-pit">
+<h2 class="section-title" id="h-pit">Point-in-time audit</h2>
+<div class="table-wrap" role="region" aria-labelledby="cap-pit" tabindex="0">
+<table class="perf small" id="pit-table">
+<caption id="cap-pit">Point-in-time verdict by series</caption>
+<thead><tr><th scope="col" class="t">Series</th><th scope="col" class="t">Verdict</th></tr></thead>
+<tbody>
+{% for r in pit %}
+<tr data-key="{{ r.series }}"><th scope="row"><code>{{ r.series }}</code></th><td class="t">{{ r.verdict }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<p class="notes" data-key="pit-note">{{ pit_note }}</p>
+<p data-key="pit-audit">{{ pit_audit }}</p>
+</section>
+
+<section class="block" id="definitions" aria-labelledby="h-definitions">
+<h2 class="section-title" id="h-definitions">Definitions</h2>
+<nav class="toc" aria-label="Definitions">
+<ul class="cols">
+{% for d in entries %}
+<li><a href="#def-{{ d.id }}">{{ d.name }}</a></li>
+{% endfor %}
+</ul>
+</nav>
+{% for d in entries %}
+<section class="def" id="def-{{ d.id }}" aria-labelledby="h-def-{{ d.id }}">
+{{ defentry(d) }}
+</section>
+{% endfor %}
+</section>
+
+<section class="block" id="limitations" aria-labelledby="h-limitations">
+<h2 class="section-title" id="h-limitations">Known limitations</h2>
+{% for g in limits %}
+<h3 id="h-lim-{{ g.id }}"><a href="#def-{{ g.id }}">{{ g.name }}</a></h3>
+<ul data-def="{{ g.id }}">
+{% for lim in g.lims %}<li>{{ lim }}</li>{% endfor %}
+</ul>
+{% endfor %}
+</section>
+{% if about.linkedin_url or about.about_text %}
+
+<section class="block" id="about" aria-labelledby="h-about">
+<h2 class="section-title" id="h-about">About and contact</h2>
+{% if about.about_text %}<p data-key="about-text">{{ about.about_text }}</p>{% endif %}
+{% if about.linkedin_url %}<p data-key="linkedin"><a href="{{ about.linkedin_url }}" rel="noopener noreferrer">LinkedIn</a></p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}
