@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-12-29T02:50:09Z",
+    "generated_at": "2026-12-29T03:50:05Z",
     "price_as_of_date": "2026-12-28",
     "fresh": true,
     "instrument_count": 112,
@@ -1049,11 +1049,11 @@
       "name": "US Dollar Index (higher = USD stronger)",
       "ticker": "DX-Y.NYB",
       "asset_class": "FX",
-      "close": 106.41,
+      "close": 106.48,
       "unit": "%",
-      "chg_1d": 0.33,
-      "chg_5d": 0.11,
-      "chg_mtd": 1.93
+      "chg_1d": 0.39,
+      "chg_5d": 0.18,
+      "chg_mtd": 2.0
     },
     {
       "name": "USD/CHF (CHF per USD)",
@@ -1271,11 +1271,11 @@
       "name": "US Dollar Index (higher = USD stronger)",
       "ticker": "DX-Y.NYB",
       "asset_class": "FX",
-      "close": 106.41,
+      "close": 106.48,
       "unit": "%",
-      "chg_1d": 0.33,
-      "chg_5d": 0.11,
-      "chg_mtd": 1.93
+      "chg_1d": 0.39,
+      "chg_5d": 0.18,
+      "chg_mtd": 2.0
     },
     {
       "name": "USD/JPY (JPY per USD)",
