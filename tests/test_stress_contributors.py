@@ -97,6 +97,9 @@ class Subtitle(unittest.TestCase):
             src = fh.read()
         self.assertNotIn("same inputs as the Tier-1 State Machine", src)
         self.assertIn("whole-sample percentiles of each instrument&rsquo;s own history", src)
+        # Date clause (fix/ai-copy-refs): earliest first-price date, or the name's own if later.
+        self.assertIn('(" (from " + _stress_since + ", or its first price date if later)")', src)
+        self.assertNotIn('" since " + _stress_since', src)
         self.assertIn("The regime state machine uses ACWI alone, on NYSE ", src)
         self.assertIn('"stress_ranking"', src)
 

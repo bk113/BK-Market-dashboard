@@ -5785,7 +5785,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
                f'<div class="lbl" style="margin-bottom:8px;">TOP STRESS CONTRIBUTORS — VOL &amp; DRAWDOWN (per-instrument, self-relative)</div>'
                f'<div style="font-size:9px;color:#8b949e;margin-bottom:8px;">'
                f'Stress percentile = the higher of two whole-sample percentiles of each instrument&rsquo;s own history'
-               f'{(" since " + _stress_since) if _stress_since else ""}: 20-row annualised vol (higher = more stressed) '
+               f'{(" (from " + _stress_since + ", or its first price date if later)") if _stress_since else ""}: 20-row annualised vol (higher = more stressed) '
                f'and drawdown from the 252-row peak (deeper = more stressed), on the daily calendar price panel '
                f'(weekend and holiday rows carried forward). The regime state machine uses ACWI alone, on NYSE '
                f'sessions; this ranking is not one of its inputs.'

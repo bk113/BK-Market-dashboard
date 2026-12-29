@@ -126,7 +126,7 @@ class ManualExpiry(unittest.TestCase):
         m = re.search(r"(const MANUAL_MAX_AGE_DAYS.*?)// \(END manual-expiry\)", h, re.S)
         self.assertIsNotNone(m, "manual-expiry block not found in ai.html")
         js = m.group(1) + "\nconsole.log(JSON.stringify([" + ",".join(calls) + "]));\n"
-        out = subprocess.run([self.NODE, "-e", js], capture_output=True, text=True, timeout=30)
+        out = subprocess.run([self.NODE, "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(out.returncode, 0, out.stderr)
         return json.loads(out.stdout)
 
@@ -170,6 +170,70 @@ class ManualExpiry(unittest.TestCase):
         with open(MANUAL_JSON, encoding="utf-8") as fh:
             items = json.load(fh)
         self.assertTrue(all("date" in it for it in items))
+
+
+class CircularRefs(unittest.TestCase):
+    """The two sentences pointing at the circular-deals table follow its expiry
+    (fix/ai-copy-refs): applyManualExpiry() run in node against a stub DOM."""
+    NODE = shutil.which("node")
+    # (text, data-ref-style): the credit-note span sits inside brackets ("inline").
+    SPANS = [(" — see circular deals below", "inline"),
+             ("See the circular deals map above for named examples.", "")]
+    ORIG = [t for t, _ in SPANS]
+    NOTE = "(circular-deals table not shown: as-of older than 60 days)"
+    INLINE_NOTE = "; circular-deals table not shown: as-of older than 60 days"
+    CREDIT_HIDDEN = ("Oracle's ~$50bn 2026 debt raise (tied to its OpenAI cloud commitment; "
+                     "circular-deals table not shown: as-of older than 60 days) is a direct example.")
+
+    def _apply(self, now_iso):
+        if not self.NODE:
+            self.skipTest("node not installed")
+        h = _html()
+        m = re.search(r"(const MANUAL_MAX_AGE_DAYS.*?)// \(END manual-expiry\)", h, re.S)
+        self.assertIsNotNone(m)
+        stub = """
+const spans = %s.map(([t, st]) => ({textContent: t, dataset: st ? {refStyle: st} : {}}));
+const block = {dataset: {asof: '2026-09-30', asofLabel: 'Sep 2026', refKey: 'circular'}, style: {},
+               parentNode: {insertBefore: () => {}}, nextSibling: null};
+const document = {
+  querySelectorAll: sel => sel === '.manual-block' ? [block]
+    : (sel === '.manual-ref[data-ref="circular"]' ? spans : []),
+  createElement: () => ({}),
+};
+""" % json.dumps(self.SPANS)
+        js = stub + m.group(1) + (
+            "\napplyManualExpiry(new Date('%s'));\n"
+            "console.log(JSON.stringify({hidden: block.style.display === 'none', refs: spans.map(s => s.textContent)}));\n"
+            % now_iso)
+        out = subprocess.run([self.NODE, "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return json.loads(out.stdout)
+
+    def test_hidden_block_replaces_references(self):
+        r = self._apply("2026-12-29T09:00:00Z")        # 90 days after 30 Sep 2026
+        self.assertTrue(r["hidden"])
+        self.assertEqual(r["refs"], [self.INLINE_NOTE, self.NOTE])
+        # The credit sentence as read with the hidden-state text in place.
+        h = _html()
+        m = re.search(r"Oracle's ~\$50bn 2026 debt raise \(tied to its OpenAI\s+cloud commitment"
+                      r'<span class="manual-ref" data-ref="circular" data-ref-style="inline">[^<]*</span>'
+                      r"\) is a direct example\.", h)
+        self.assertIsNotNone(m)
+        sentence = re.sub(r"<span[^>]*>[^<]*</span>", r["refs"][0], re.sub(r"\s+", " ", m.group(0)))
+        self.assertEqual(sentence, self.CREDIT_HIDDEN)
+
+    def test_shown_block_keeps_original_wording(self):
+        r = self._apply("2026-11-15T09:00:00Z")        # 46 days after 30 Sep 2026
+        self.assertFalse(r["hidden"])
+        self.assertEqual(r["refs"], self.ORIG)
+
+    def test_both_references_are_wrapped(self):
+        h = _html()
+        self.assertIn('<span class="manual-ref" data-ref="circular" data-ref-style="inline"> — see circular deals below</span>', h)
+        self.assertIn('<span class="manual-ref" data-ref="circular">See the circular deals map above for named examples.</span>', h)
+        self.assertEqual(h.count('data-ref-key="circular"'), 1)
+        m = re.search(r'<div class="manual-block"[^>]*data-ref-key="circular"', h)
+        self.assertGreater(m.start(), h.index("The circular deals"))
 
 
 class TypedCountsAndJudgement(unittest.TestCase):
