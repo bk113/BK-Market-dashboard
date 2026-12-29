@@ -80,6 +80,14 @@ def _corr(loads):
 
 LOAD_NOW = [(0.88, 0.10), (0.82, 0.18), (0.80, 0.05), (0.72, -0.05), (-0.30, 0.80), (-0.18, 0.62),
             (0.10, 0.70), (0.68, 0.30), (0.05, 0.45), (0.42, -0.25), (0.58, -0.12), (-0.35, -0.30)]
+LABELS_20 = ["SPY", "QQQ", "IWM", "ACWI", "EEM", "Tech", "Health", "Util", "TLT", "HYG", "LQD", "BIL",
+             "Gold", "Oil", "CMD", "BTC", "EUR", "JPY", "VIX", "DEF"]
+GROUPS_20 = ["Equities"] * 8 + ["Rates and credit"] * 4 + ["Real assets"] * 3 + ["Crypto"] \
+    + ["FX"] * 2 + ["Other"] * 2
+LOAD_20 = [(0.90, 0.05), (0.88, 0.12), (0.80, 0.02), (0.92, 0.00), (0.70, -0.10), (0.86, 0.15),
+           (0.60, -0.05), (0.35, 0.30), (-0.25, 0.80), (0.62, 0.35), (0.15, 0.78), (0.00, 0.10),
+           (0.05, 0.50), (0.40, -0.30), (0.45, -0.20), (0.50, -0.05), (0.20, 0.25), (-0.20, 0.40),
+           (-0.82, -0.05), (0.55, 0.05)]
 LOAD_BEFORE = [(0.80, 0.12), (0.76, 0.20), (0.70, 0.10), (0.60, 0.00), (-0.10, 0.82), (0.00, 0.60),
                (0.20, 0.66), (0.55, 0.34), (0.10, 0.40), (0.30, -0.10), (0.45, -0.05), (-0.20, -0.25)]
 
@@ -89,6 +97,7 @@ def exhibits():
     change = [[(corr_now[i][j] - corr_before[i][j]) if i != j else 0.0 for j in range(12)]
               for i in range(12)]
     dates, vals = _trend()
+    corr_20 = _corr(LOAD_20)
     last = next(v for v in reversed(vals) if v is not None)
     out = [
         nc.exhibit_html("Exhibit 1 . Returns", "S&P Aerospace & Defence rose 3.95% over one month",
@@ -122,6 +131,11 @@ def exhibits():
                         nc.heatmap(CORR_LABELS, change, "Correlation change matrix", groups=CORR_GROUPS,
                                    vmin=-0.5, vmax=0.5),
                         "Source: fixture data", "ex-7"),
+        nc.exhibit_html("Exhibit 8 . Correlation, full universe", "SPY and ACWI correlation at "
+                        f"{nc.fmt_num(corr_20[0][3], 2)}", "Pairwise correlation of daily returns, 60 sessions, "
+                        "20 instruments", nc.heatmap(LABELS_20, corr_20, "Correlation matrix, 20 instruments",
+                                                    groups=GROUPS_20),
+                        "Source: fixture data", "ex-8"),
     ]
     return out
 
@@ -199,7 +213,7 @@ def main(argv):
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write(page)
     os.replace(tmp, out)
-    print(f"[kit gallery] 7 exhibits -> {out}")
+    print(f"[kit gallery] {page.count('<figure ')} exhibits -> {out}")
     return 0
 
 

@@ -39,6 +39,8 @@ GROUP_H = 24
 AXIS_H = 26
 GAP = 6                 # space between a mark and its value label
 MAX_LABEL_W = 300       # row-label column cap (longer labels are cut with an ellipsis)
+ROT_LABEL_MAX_W = 130   # rotated heatmap column labels are cut beyond this width
+_SIN45 = math.sqrt(0.5)
 MINUS = "\u2212"
 NA = "n/a"
 EMPTY_TEXT = "No data for this exhibit"
@@ -575,7 +577,9 @@ def trend_line(dates, values, thresholds, aria_label, dp=1, highlight_last=True)
     ylw = max([_tw(t, FS_SMALL) for t in tick_txt] + [0.0])
     x0 = PAD + ylw + 8
     last_txt = fmt_num(vals[last], dp)
-    x1 = W - PAD - (_tw(last_txt, FS) + 14)
+    thr_txt = [f"{name} {fmt_num(v, dp)}" for v, name in thr]
+    # right margin (outside the plot) holds the last-point label and the threshold names
+    x1 = W - PAD - (max([_tw(last_txt, FS)] + [_tw(t, FS_SMALL) for t in thr_txt]) + 14)
     top, ph = 18.0, 220.0
     bot = top + ph
 
@@ -607,11 +611,24 @@ def trend_line(dates, values, thresholds, aria_label, dp=1, highlight_last=True)
         body.append(_line(x, bot, x, bot + 4, MUTED, 1))
         body.append(_text(x, bot + 17, f"{MONTHS[ds[i].month - 1]} {ds[i].year}", size=FS_SMALL,
                           cls="t-muted", fill=MUTED, anchor="middle"))
-    for v, name in thr:
+    # threshold lines end at the plot edge; names sit in the right margin, moved vertically so
+    # they keep 16 px from the last-point label and 14 px from each other
+    y_last = sy(vals[last])
+    placed = []
+    for (v, _), t in sorted(zip(thr, thr_txt), key=lambda p: sy(p[0][0])):
         y = sy(v)
         body.append(_line(x0, y, x1, y, MUTED, 1, 'stroke-dasharray="4 3"'))
-        body.append(_text(x0 + 4, y - 4, f"{name} {fmt_num(v, dp)}", size=FS_SMALL, cls="t-muted",
-                          fill=MUTED, extra=HALO))
+        ly = y
+        if abs(ly - y_last) < 16:
+            ly = y_last - 16 if ly <= y_last else y_last + 16
+        for py in placed:
+            if abs(ly - py) < 14:
+                ly = py + 14
+                if abs(ly - y_last) < 16:
+                    ly = y_last + 16
+        placed.append(ly)
+        body.append(_text(x1 + 8, ly + 4, t, size=FS_SMALL, cls="t-muted", fill=MUTED,
+                          role="threshold"))
     # line segments (gaps break the line)
     segs, cur = [], []
     for i in range(n):
@@ -690,6 +707,16 @@ def heatmap(labels, matrix, aria_label, groups=None, vmin=-1.0, vmax=1.0, dp=2):
     cell = min((W - PAD - x0) / n, 72.0)
     group_h = 18.0 if groups else 0.0
     head_h = 18.0
+    # column labels: horizontal when every label fits its cell, else all rotated -45 degrees
+    # (cut only beyond ROT_LABEL_MAX_W); the cell shrinks so the last rotated label stays inside
+    rotate = any(_tw(lab, FS_SMALL) > cell - 4 for lab in labels)
+    if rotate:
+        cols = [_fit(lab, ROT_LABEL_MAX_W, FS_SMALL) for lab in labels]
+        diag = max(_tw(c, FS_SMALL) for c in cols) * _SIN45
+        cell = min(cell, (W - PAD - x0 - diag - 4) / (n - 0.5))
+        head_h = diag + FS_SMALL * _SIN45 + 10
+    else:
+        cols = [_fit(lab, cell - 4, FS_SMALL) for lab in labels]
     y0 = 6.0 + group_h + head_h
     vals = [[_num(v) for v in row] for row in matrix]
     txt = [[NA if v is None else fmt_num(v, dp) for v in row] for row in vals]
@@ -711,8 +738,14 @@ def heatmap(labels, matrix, aria_label, groups=None, vmin=-1.0, vmax=1.0, dp=2):
                               extra='font-weight="600"'))
     for j in range(n):
         cx = x0 + j * cell + cell / 2
-        body.append(_text(cx, y0 - 6, _fit(labels[j], cell - 4, FS_SMALL), size=FS_SMALL,
-                          cls="t-muted", fill=MUTED, anchor="middle"))
+        if rotate:
+            ax, ay = cx - 3, y0 - 6
+            body.append(f'<text x="{_c(ax)}" y="{_c(ay)}" font-size="{FS_SMALL}" fill="{MUTED}" '
+                        f'class="t-muted" data-role="col-label" '
+                        f'transform="rotate(-45 {_c(ax)} {_c(ay)})">{_e(cols[j])}</text>')
+        else:
+            body.append(_text(cx, y0 - 6, cols[j], size=FS_SMALL, cls="t-muted", fill=MUTED,
+                              anchor="middle", role="col-label"))
     for i in range(n):
         cy = y0 + i * cell
         body.append(_text(PAD + lab_w, cy + cell / 2 + 4, cut[i], size=FS_SMALL, anchor="end",
@@ -739,7 +772,7 @@ def heatmap(labels, matrix, aria_label, groups=None, vmin=-1.0, vmax=1.0, dp=2):
     if groups:
         for a, b, _ in runs[1:]:
             x = x0 + a * cell
-            body.append(_line(x, y0 - head_h, x, y_end, INK, 2))
+            body.append(_line(x, y0 if rotate else y0 - head_h, x, y_end, INK, 2))
             y = y0 + a * cell
             body.append(_line(PAD, y, x0 + n * cell, y, INK, 2))
     # scale bar

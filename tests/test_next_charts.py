@@ -77,13 +77,22 @@ def texts(root):
 
 
 def box(t):
-    """Estimated text box (left, top, right, bottom): 0.6 x font size per character."""
+    """Estimated text box (left, top, right, bottom): 0.6 x font size per character; a
+    rotate(a cx cy) transform is applied to the box corners."""
     size = float(t.get("font-size"))
     w = 0.6 * size * len(t.text or "")
     x, y = float(t.get("x")), float(t.get("y"))
     anchor = t.get("text-anchor", "start")
     left = x if anchor == "start" else (x - w if anchor == "end" else x - w / 2)
-    return left, y - size, left + w, y + 0.25 * size
+    corners = [(left, y - size), (left + w, y - size), (left, y + 0.25 * size), (left + w, y + 0.25 * size)]
+    m = re.fullmatch(r"rotate\((\S+) (\S+) (\S+)\)", t.get("transform", "") or "")
+    if m:
+        a, cx, cy = (float(v) for v in m.groups())
+        c, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
+        corners = [(cx + (px - cx) * c - (py - cy) * s_, cy + (px - cx) * s_ + (py - cy) * c)
+                   for px, py in corners]
+    xs, ys = [p[0] for p in corners], [p[1] for p in corners]
+    return min(xs), min(ys), max(xs), max(ys)
 
 
 def overlap(a, b):
@@ -253,6 +262,24 @@ class ValueLabels(unittest.TestCase):
         no_hl = nc.trend_line(TREND_DATES, TREND_VALS, [], "x", highlight_last=False)
         self.assertNotIn("var(--accent)", no_hl)
 
+    def test_threshold_labels_in_right_margin(self):
+        vals = [60 + (i % 7) for i in range(60)]
+        vals[-1] = 70.2   # last point right on the Critical threshold
+        for v in (TREND_VALS, vals):
+            dates = TREND_DATES[:len(v)]
+            root = parse(nc.trend_line(dates, v, [(55, "Elevated"), (70, "Critical")], "x"))
+            dashed = [el for el in root.iter(SVG_NS + "line") if el.get("stroke-dasharray")]
+            plot_right = max(float(el.get("x2")) for el in dashed)
+            thr = [t for t in texts(root) if t.get("data-role") == "threshold"]
+            self.assertEqual(sorted(t.text for t in thr), ["Critical 70.0", "Elevated 55.0"])
+            last = next(t for t in texts(root) if t.text == nc.fmt_num(v[-1], 1)
+                        and t.get("data-role") == "value" and float(t.get("x")) > plot_right)
+            for t in thr:
+                self.assertGreater(float(t.get("x")), plot_right)
+                self.assertGreater(box(t)[0], plot_right)
+                self.assertFalse(overlap(box(t), box(last)), (t.text, last.text))
+            self.assertFalse(overlap(box(thr[0]), box(thr[1])))
+
     def test_dashed_thresholds(self):
         root = parse(all_charts()[4][1])
         dashed = [el for el in root.iter(SVG_NS + "line") if el.get("stroke-dasharray")]
@@ -396,6 +423,31 @@ class Heatmap(unittest.TestCase):
         self.assertIn(MINUS + "0.50", txt)
         self.assertIn("0.50", txt)
 
+    def test_twenty_labels_not_cut(self):
+        labels = "SPY QQQ IWM ACWI EEM Tech Health Util TLT HYG LQD BIL Gold Oil CMD BTC EUR JPY VIX DEF".split()
+        mat = [[1.0 if i == j else ((i * 7 + j * 3) % 19 - 9) / 10.0 for j in range(20)] for i in range(20)]
+        root = parse(nc.heatmap(labels, mat, "x", groups=["a"] * 8 + ["b"] * 12))
+        cols = [t for t in texts(root) if t.get("data-role") == "col-label"]
+        self.assertEqual([t.text for t in cols], labels)
+        self.assertFalse(any(t.text.endswith("\u2026") for t in texts(root)))
+        rects, txts = self.cells(root)
+        self.assertEqual((len(rects), len(txts)), (400, 380))
+        _, _, w, h = viewbox(root)
+        boxes = [box(t) for t in cols]
+        for b in boxes:
+            self.assertTrue(0 <= b[0] and b[2] <= w and 0 <= b[1] and b[3] <= h, b)
+        top_cells = min(float(r.get("y")) for r in rects.values())
+        self.assertLessEqual(max(b[3] for b in boxes), top_cells)
+        groups = [t for t in texts(root) if t.text in ("a", "b")]
+        for g in groups:   # group names sit above the rotated column labels
+            self.assertLessEqual(box(g)[3], min(b[1] for b in boxes) + 1)
+        for i in range(len(boxes) - 1):   # neighbouring rotated labels do not collide
+            self.assertLess(float(cols[i].get("x")), float(cols[i + 1].get("x")))
+        # 8-character labels at n = 20 are not cut either
+        eight = [f"ABCDEF{i:02d}" for i in range(20)]
+        root = parse(nc.heatmap(eight, mat, "x"))
+        self.assertEqual([t.text for t in texts(root) if t.get("data-role") == "col-label"], eight)
+
     def test_twelve_by_twelve(self):
         labels = [f"N{i}" for i in range(12)]
         mat = [[1.0 if i == j else ((i * 7 + j * 3) % 19 - 9) / 10.0 for j in range(12)] for i in range(12)]
@@ -502,8 +554,9 @@ class Gallery(unittest.TestCase):
         with open(out, encoding="utf-8") as f:
             page = f.read()
         self.assertIn(gallery.BANNER, page)
-        self.assertEqual(page.count('<figure class="exhibit"'), 7)
-        self.assertEqual(page.count("<svg "), 7)
+        self.assertEqual(page.count('<figure class="exhibit"'), 8)
+        self.assertEqual(page.count("<svg "), 8)
+        self.assertIn('aria-label="Correlation matrix, 20 instruments"', page)
         self.assertIn('data-mode="system"', page)
         self.assertIn("--accent-soft", page)
         self.assertEqual(gallery.build_page(), page)

@@ -2941,6 +2941,7 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-29 | Branch `fix/panel-cut` (Task #7d), source 8216 -> 8234 lines. New `cut_to_last_completed_session(frame, now_utc=None)` (§3.12c); `run_once()` (§3.89) applies it to `prices` and `volumes` right after `download()`, so every consumer of the calendar panel (legacy Fragility, `compute_regime()` HMM/GMM inputs, `rank_stress()`, RAS vol percentile, Opportunity momentum, heatmap, PPTX) stops at the last completed NYSE session; in memory only (caches, `panel_v22_*`, winsorization files unchanged). §8 two-panel paragraph and §11 footer item updated (suffix now dead on the `run_once()` path). Same cache, now pinned 2026-12-29 04:00Z: RAS 40.2 Neutral -> 38.6 Defensive; HMM p_stressed 0.99938 -> 0.99932 (labels unchanged); Fragility, backtest, F&G, metrics, signals, market_pulse.json identical. Tests: `tests/test_panel_cut.py`. | Claude Code |
 | 2026-12-29 | Branch `feat/data-contract` (Task #11), source 8234 -> 8277 lines (merged with `fix/panel-cut`). New `site_contract.py` (§9.10) writes `docs/data/site.json` (schema 1.0, `docs/data/SITE_SCHEMA.md`, §9.12) on `--html` runs from the in-memory objects of the run: `run_once()` (§3.89) calls `export_site_json()` after index.html in its own try/except (error -> previous file kept). `build_web_html(..., facts=None)` (§3.48) fills a dict with values it already computes; `_median_shown()` (§3.8a) factored out of `_med_txt()`. New `tests/test_site_contract.py` (2,164 displayed values compared with index.html on the 29 Dec cache, 0 mismatches), `tools/pit_audit.py` + `tools/PIT_AUDIT.md` (§9.11). Workflow commits `docs/data/site.json` (§9.6). Same cache vs main 59b49d5: index.html and market_pulse.json differ only in timestamps; 16 computed outputs identical. | Claude Code |
 | 2026-12-29 | Branch `feat/next-kit` (Task #12-kit), new files only, no existing code touched. New §15: `tools/next_charts.py` (inline-SVG chart kit and `fmt_num()` rounding rule for the new site), `site_src/static/tokens.css` (three-state theme tokens, exhibit classes), `tools/build_kit_gallery.py` (fixture-data gallery page, output outside docs/ and data/, not committed), `tests/test_next_charts.py`. | Claude Code |
+| 2026-12-29 | Branch `feat/next-kit` follow-up: merged origin/main (#11). §15.1 `trend_line()` threshold names moved to the right margin (outside the plot); `heatmap()` column labels rotate -45 degrees when they do not fit (no cut for 8-character names at n = 20); §15.3 gallery adds a 20 x 20 correlation exhibit (8 exhibits). | Claude Code |
 
 ---
 
@@ -3196,7 +3197,9 @@ Titles are not generated here.
 - `component_bars(rows, zones, aria_label, dp=1, *, highlight=())`: rows `(label, value 0..100)`;
   zones `(lo, hi, name)` as alternating tint/tint2 bands with names above the plot.
 - `trend_line(dates, values, thresholds, aria_label, dp=1, highlight_last=True)`: x by observation
-  index; None breaks the line; thresholds `(value, name)` dashed and labelled "name value"; month ticks
+  index; None breaks the line; thresholds `(value, name)` dashed to the plot's right edge, named "name
+  value" in the right margin (outside the plot, `data-role="threshold"`), moved vertically to keep 16 px
+  from the last-point label and 14 px from each other; month ticks
   at year-month boundaries in the data (thinned to <= 8, >= 60 px apart); min and max marked and
   labelled; last point and its label in accent when `highlight_last`. Length mismatch -> ValueError.
 - `heatmap(labels, matrix, aria_label, groups=None, vmin=-1.0, vmax=1.0, dp=2)`: n x n (else
@@ -3204,6 +3207,9 @@ Titles are not generated here.
   accent, negative warn, `fill-opacity = 0.6 x min(1, |v| / max(|vmin|, |vmax|))`. Diagonal tint2 with
   no number; None -> tint and "n/a"; `groups` parallel to labels -> 2-wide ink rules at boundaries and
   names above the columns; stepped scale bar with end values (and 0) below. Cells carry `data-cell="i,j"`.
+  Column labels (`data-role="col-label"`) are horizontal when all fit their cell, else all rotated -45
+  degrees at 11 px (cut only beyond `ROT_LABEL_MAX_W`, 130 px) with the cell shrunk so the last label
+  stays inside: 8-character names are uncut at n = 20.
 - `exhibit_html(label, title, measure, svg, source, title_id)`: `<figure class="exhibit">` with
   `p.label`, `h2.title`, `p.measure`, `div.chart` (svg as is), `figcaption.source`; text arguments
   html-escaped.
@@ -3224,8 +3230,9 @@ Components (`body` with background `var(--paper)`, `.column` 880 px, `.exhibit`,
 
 `python tools/build_kit_gallery.py <out.html>`: one self-contained page (inlined tokens.css,
 light/dark/system toggle in vanilla JS stored in localStorage, optional Google Fonts link, banner
-"Fixture data for layout review, not market data") with 7 exhibits on synthetic fixture data: the five
-bar/line charts, a 12 x 12 correlation matrix and its change matrix (-0.5..0.5). `check_output_path()`
+"Fixture data for layout review, not market data") with 8 exhibits on synthetic fixture data: the five
+bar/line charts, a 12 x 12 correlation matrix and its change matrix (-0.5..0.5), and a 20 x 20
+correlation matrix (the real universe size). `check_output_path()`
 refuses paths inside `docs/` or `data/`; atomic write. Do not commit the output.
 
 ### 15.4 tests/test_next_charts.py

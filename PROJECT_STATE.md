@@ -78,7 +78,10 @@ Last updated: 2026-12-29
   Decimal ROUND_HALF_UP, U+2212), `site_src/static/tokens.css` (light/dark/system tokens, exhibit classes),
   `tools/build_kit_gallery.py` (fixture-data gallery, output outside docs/ and data/, not committed),
   `tests/test_next_charts.py`. No existing code touched; no dashboard run. Not wired into any build yet
-  (`tools/build_site.py` comes later). Built in parallel with #11 `feat/data-contract`.
+  (`tools/build_site.py` comes later). Built in parallel with #11 `feat/data-contract`. Follow-up: merged
+  origin/main (#11); trend_line threshold names in the right margin; heatmap column labels rotated -45 degrees
+  when they do not fit (uncut at n = 20); gallery adds a 20 x 20 correlation exhibit. Known: a one-column
+  heatmap group name is still cut ("Cryp..." in the 20 x 20 gallery).
 - Branch `fix/ai-copy-refs` (Task #8b; pushed, awaiting review; from main 1165cae). ai.html: the two sentences that
   point at the circular-deals table read, while that block is hidden (today): "...(tied to its OpenAI cloud
   commitment; circular-deals table not shown: as-of older than 60 days) is a direct example." (credit note, 2nd
