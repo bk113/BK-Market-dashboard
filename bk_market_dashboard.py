@@ -3099,29 +3099,36 @@ def _load_ticker_mapping() -> tuple:
 _V23_SESSION_PREFIXES = ("EQ |", "FI |", "CMD |")   # exchange-listed columns (not crypto/FX)
 
 
-def _v23_session_index(panel_prices: pd.DataFrame) -> pd.DatetimeIndex:
-    """US exchange sessions among the v2.3 panel's weekday rows. NYSE calendar
-    (pandas_market_calendars) when installed; otherwise a row is a session when
-    at least half the exchange-listed (EQ/FI/CMD) columns have a price (holiday
-    rows have none). Passed to compute_v23() so non-session rows are dropped
-    before scoring (score and trend)."""
+def _v23_session_index(panel_prices: pd.DataFrame, now_utc=None) -> pd.DatetimeIndex:
+    """US exchange sessions among the v2.3 panel's weekday rows, up to and
+    including the last completed NYSE session at now_utc (market_freshness
+    last_completed_nyse_session(); None = now), so a session still open (e.g.
+    a row carrying only crypto/FX prices before the US close) is never scored.
+    NYSE calendar (pandas_market_calendars) when installed; otherwise a row is a
+    session when at least half the exchange-listed (EQ/FI/CMD) columns have a
+    price (holiday rows have none); the same cut applies to both paths. Passed to
+    compute_v23() so non-session rows are dropped before scoring (score and trend)."""
     idx = panel_prices.index
     if len(idx) == 0:
         return idx
+    if now_utc is not None and getattr(now_utc, "tzinfo", None) is not None:
+        now_utc = pd.Timestamp(now_utc).tz_convert("UTC").tz_localize(None).to_pydatetime()
+    cut = pd.Timestamp(_last_completed_nyse_session(now_utc))
     try:
         import pandas_market_calendars as _mcal
         _sched = _mcal.get_calendar("NYSE").schedule(
             start_date=str(idx[0].date()), end_date=str(idx[-1].date()))
         sess = idx[idx.isin(pd.DatetimeIndex(_sched.index))]
         if len(sess):
-            return sess
+            return sess[sess <= cut]
     except Exception:
         pass
     cols = [c for c in panel_prices.columns if str(c).startswith(_V23_SESSION_PREFIXES)]
     if not cols:
-        return idx
+        return idx[idx <= cut]
     sub = panel_prices[cols]
-    return idx[(sub.notna().sum(axis=1) >= len(cols) * 0.5).to_numpy()]
+    sess = idx[(sub.notna().sum(axis=1) >= len(cols) * 0.5).to_numpy()]
+    return sess[sess <= cut]
 
 
 def _get_v23_output(panel_dir: str = None) -> dict:

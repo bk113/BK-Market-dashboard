@@ -66,6 +66,21 @@ Last updated: 2026-12-29
   and market tone unchanged.
 
 ## Open
+- Branch `fix/session-cut` (Task #7c; pushed, awaiting review; from main d63d5bd). `_v23_session_index()` drops
+  sessions after `last_completed_nyse_session(now_utc)` on both paths. Same cache (29 Dec bot commit), offline
+  run_once(html) with now pinned to 2026-12-29 02:50Z (last completed session 28 Dec), main -> branch: system
+  68.3 ELEVATED as of 29 Dec -> 66.6 ELEVATED as of 28 Dec (the page's price date); bands CRITICAL/ELEVATED/WATCH/LOW
+  23/14/5/2 -> 25/13/4/2 (CPER, EMB ELEVATED -> CRITICAL; BNO WATCH -> ELEVATED); per name mean |chg| 1.78, max UNG
+  -7.1; trend last 3 (24, 28, 29 Dec) 67.4/66.6/68.3 -> (23, 24, 28 Dec) 68.4/67.4/66.6, current 68.3 -> 66.6, 2Y peak
+  89.2, trough 30.1, avg 57.3 unchanged; RAS 39.7 Defensive -> 40.2 Neutral (weights EQ Growth 15 -> 25, EQ Defensive
+  25 -> 20, Fixed Income 30 -> 25); Opportunity mean |chg| 0.43 (max UNG +1.8), picks unchanged; INCREASE passing 3 ->
+  2 (EMB out), REDUCE 15 both (top EWT, was SPY); tone MIXED both; AI prompt fragility 68.3 -> 66.6. Regime, backtest,
+  F&G, metrics, signals 16/44/55, stress ranking, market_pulse.json identical; Performance, Risk, Analysis, Regime,
+  About and Future tabs byte-identical.
+- Session-cut follow-ups (not fixed): the calendar panel `prices` (download()) still carries the unfinished
+  session as a forward-filled row (29 Dec: 118 columns, ETFs = 28 Dec close, crypto/FX live), read by the HMM/GMM
+  inputs (ACWI return 0 that day), `rank_stress()`, the RAS vol percentile, Opportunity momentum and the legacy
+  Fragility fallback; the page footer still says "(plus intraday ...)".
 - Branch `fix/ai-pulse-and-stress` (Tasks #8, #9; pushed, awaiting review; from main 9621c49). Two commits.
   #9 Stress contributors (Regime tab): the nine names excluded as "known-corrupted" were checked on the cache;
   each largest one-day move is identical in Yahoo raw and adjusted closes and appears in a second series on
