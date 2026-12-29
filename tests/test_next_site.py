@@ -34,7 +34,8 @@ NOTICE = "personal research, not investment advice, not for sale"
 # compliance wording in _disclosure.html (legacy About text -> new site)
 DISCLOSURE_WORDING = [("This dashboard is a personal", "These notes are a personal"),
                       ("Nothing on this dashboard constitutes", "Nothing on this site constitutes"),
-                      ("This dashboard is hosted publicly", "This site is hosted publicly")]
+                      ("This dashboard is hosted publicly", "This site is hosted publicly"),
+                      ("project . It is built and maintained", "project . They are built and maintained")]
 BROWSERS = [os.environ.get("BROWSER_BIN", ""),
             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",

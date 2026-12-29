@@ -224,3 +224,14 @@ table.perf { border-collapse: collapse; width: 100%; min-width: 640px; font-size
   border-top: 1px solid var(--rule);
 }
 .section-measure { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+
+/* charts: scroll inside their own container on narrow screens so chart text stays readable
+   (the 860-wide viewBox is drawn at least 760 px wide below a 700 px viewport) */
+.exhibit .chart { overflow-x: auto; }
+@media (max-width: 699px) {
+  .exhibit .chart svg { min-width: 760px; }
+}
+@media print {
+  .exhibit .chart { overflow: visible; }
+  .exhibit .chart svg { min-width: 0; }
+}
