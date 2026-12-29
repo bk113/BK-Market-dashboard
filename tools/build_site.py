@@ -493,6 +493,13 @@ def class_labels(site):
     return out
 
 
+def class_title(label):
+    """Title form of a class label for exhibit titles only ('FIXED INCOME & CREDIT' -> 'Fixed Income &
+    Credit'); words of one or two letters (US, FX) stay upper case. The data is not changed."""
+    return " ".join(w if len(w) <= 2 or not w.isalpha() else w[0].upper() + w[1:].lower()
+                    for w in str(label).split(" "))
+
+
 def title_volatility(c):
     """'Across {n_classes} classes the median {vol} runs from {lo}% ({label}) to {hi}% ({label});
     {n_shown} of {n_total} instruments have a value'; ties go to the first class in order."""
@@ -507,8 +514,8 @@ def title_volatility(c):
         if r["vol_21d_median"] > hi["vol_21d_median"]:
             hi = r
     return (f"Across {fmt_num(req(facts, 'n_classes'), 0)} classes the median 21-session volatility runs from "
-            f"{fmt_num(lo['vol_21d_median'], 1)}% ({lo['label']}) to {fmt_num(hi['vol_21d_median'], 1)}% "
-            f"({hi['label']}); {fmt_num(req(facts, 'n_shown'), 0)} of {fmt_num(req(facts, 'n_total'), 0)} "
+            f"{fmt_num(lo['vol_21d_median'], 1)}% ({class_title(lo['label'])}) to "
+            f"{fmt_num(hi['vol_21d_median'], 1)}% ({class_title(hi['label'])}); {fmt_num(req(facts, 'n_shown'), 0)} of {fmt_num(req(facts, 'n_total'), 0)} "
             f"instruments have a value"), lo, hi
 
 
@@ -668,7 +675,7 @@ def fragility_block(site, labels_by_class):
         ck = req(r, "class_key", at)
         rows.append({"ticker": req(r, "ticker", at), "name": req(r, "name", at),
                      "class_label": labels_by_class.get(ck, ck),
-                     "score": num(req(r, "score", at), 0), "score_sort": sort_key(r["score"]),
+                     "score": num(req(r, "score", at), 1), "score_sort": sort_key(r["score"]),
                      "band": band_pill(req(r, "band", at)), "driver": req(r, "top_driver", at),
                      "pillars": [{"col": k, "text": num(req(r, f"pillars.{k}", at), 1, signed=True),
                                   "sort": sort_key(r["pillars"][k])} for k in PILLAR_ORDER]})

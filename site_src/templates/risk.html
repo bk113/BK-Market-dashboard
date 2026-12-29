@@ -23,8 +23,9 @@
 </div>
 {% for side, rows, cap in (("inc", corr.increases, "Five largest increases in pair correlation over 21 sessions"), ("dec", corr.decreases, "Five largest decreases in pair correlation over 21 sessions")) %}
 <div class="table-wrap" role="region" aria-labelledby="cap-corr-{{ side }}" tabindex="0">
-<table class="perf small" id="corr-{{ side }}">
+<table class="perf small pairs" id="corr-{{ side }}">
 <caption id="cap-corr-{{ side }}">{{ cap }}</caption>
+<colgroup><col class="c-pair"><col class="c-r"><col class="c-r21"><col class="c-chg"><col class="c-n"><col class="c-flag"></colgroup>
 <thead><tr>{{ th("Pair", 0, "text") }}{{ th("Now", 1) }}{{ th("21 sessions earlier", 2) }}{{ th("Change", 3) }}{{ th("n (smaller)", 4) }}{{ th("Noise flag", 5, "text") }}</tr></thead>
 <tbody class="grows">
 {% for r in rows %}
@@ -59,12 +60,12 @@
 <li><span class="lbl">Bands:</span> <span class="pills">{% for b in frag.band_counts %}{{ pill(b, " " ~ b.count) }}{% endfor %}</span> of {{ frag.band_total }}</li>
 </ul>
 <div class="table-wrap" role="region" aria-labelledby="cap-frag" tabindex="0">
-<table class="perf" id="frag-table">
+<table class="perf frag" id="frag-table">
 <caption id="cap-frag">Fragility score by instrument, highest first</caption>
-<thead><tr>{{ th("Name", 0, "text") }}{{ th("Class", 1, "text") }}{{ th("Score", 2) }}{{ th("Band", 3) }}{{ th("Top driver", 4, "text") }}{% for k, label in frag.pillars %}{{ th(label, loop.index + 4) }}{% endfor %}</tr></thead>
+<thead><tr>{{ th("Name", 0, "text") }}{{ th("Score", 1) }}{{ th("Band", 2) }}{{ th("Top driver", 3, "text") }}{% for k, label in frag.pillars %}{{ th(label, loop.index + 3) }}{% endfor %}</tr></thead>
 <tbody class="grows">
 {% for r in frag.rows %}
-<tr data-ticker="{{ r.ticker }}"><th scope="row" data-v="{{ r.name }}">{{ r.name }}<span class="tk">{{ r.ticker }}</span></th><td class="t" data-v="{{ r.class_label }}">{{ r.class_label }}</td><td class="n" data-col="score" data-v="{{ r.score_sort }}">{{ r.score }}</td><td class="sig" data-col="band" data-v="{{ r.band.rank }}">{{ pill(r.band) }}</td><td class="t" data-col="driver" data-v="{{ r.driver }}">{{ r.driver }}</td>{% for c in r.pillars %}<td class="n" data-col="{{ c.col }}" data-v="{{ c.sort }}">{{ c.text }}</td>{% endfor %}</tr>
+<tr data-ticker="{{ r.ticker }}"><th scope="row" data-v="{{ r.name }}">{{ r.name }}<span class="tk">{{ r.ticker }}</span><span class="cl" data-col="class">{{ r.class_label }}</span></th><td class="n" data-col="score" data-v="{{ r.score_sort }}">{{ r.score }}</td><td class="sig" data-col="band" data-v="{{ r.band.rank }}">{{ pill(r.band) }}</td><td class="t" data-col="driver" data-v="{{ r.driver }}">{{ r.driver }}</td>{% for c in r.pillars %}<td class="n" data-col="{{ c.col }}" data-v="{{ c.sort }}">{{ c.text }}</td>{% endfor %}</tr>
 {% endfor %}
 </tbody>
 </table>
