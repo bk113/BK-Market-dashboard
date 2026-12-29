@@ -2968,6 +2968,7 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-29 | Branch `feat/next-site-a` (Task #12a), new files only. §15.5 `tools/build_site.py` builds `docs/next/` (generated, committed) from `docs/data/site.json`: Overview and Performance, stub Risk / Opportunities / AI Pulse / Trust. §15.6 templates and static assets, §15.7 `tests/test_next_site.py` and `tests/fixtures/site_min.json`. | Claude Code |
 | 2026-12-29 | Branch `feat/next-site-a` follow-up: merged origin/main (#35). §15.6 disclosure compliance wording ("dashboard" -> "these notes" / "this site"); charts scroll in their own container with `min-width: 760px` below 700 px. §15.7 tests for both, incl. a headless-browser 400 px check. Merged origin/main again (15ff598, site.json with the `correlation` block, 06:53 UTC run); "They are built and maintained"; docs/next rebuilt from that site.json. | Claude Code |
 | 2026-12-29 | Branch `feat/next-site-b` (Task #12b). §15.5 Risk and Opportunities pages, RAG pills / legend / return colours (calculation unchanged); §15.1 `share_bars(tone=)`, heatmap one-column group names; §15.2 semantic tokens; §15.6 templates `risk.html`, `opportunities.html`, `_macros.html`, tabs; §15.4 / §15.7 tests and fixture. docs/next rebuilt from the 15ff598 site.json. | Claude Code |
+| 2026-12-29 | Branch `feat/next-site-b` follow-up #12b-fix: §15.5 fragility table without the Class column (class under the name), score 1 dp, fits 1100 px; `class_title()` for the volatility title; pair tables with identical fixed columns. §15.7 tests. | Claude Code |
 
 ---
 
@@ -3321,14 +3322,16 @@ says the same). Preview URL after merge: dashboard.bkiqmarkets.com/next/. Every 
   neutral. `RAG_LEGEND`: the exact legend text of work order 12b A5 under the Performance and Risk
   tables; its numbers are fixed here because `definitions.rag_signal` states them only as prose, and a
   test pins that definition.
-- Risk (`risk_context()`): exhibits `volatility_by_class` (dumbbell_log, `title_volatility()`) and
+- Risk (`risk_context()`): exhibits `volatility_by_class` (dumbbell_log, `title_volatility()`; class names
+  in the title through `class_title()`, title form for titles only, data unchanged) and
   `correlation_change` (heatmaps of `correlation.delta_21` / `delta_63`, scale +/-`CORR_CHANGE_SCALE`, two
   panels in one figure via `tabbed_exhibit_html()`; titles `title_corr_21()` from the chart's title_facts,
   `title_corr_63()` from `correlation.summary`); blocks `correlation_block()` (summary now / -21 / -63,
   top 5 increases and decreases with the noise flag, note = the formula of `definitions[pairs.noise_rule]`,
-  `matrix_now` in a closed details), `fragility_block()` (system, band counts, one sortable table of the
-  `shown_in_table` rows with class column and the six pillars in `PILLAR_ORDER`, hidden rows counted in a
-  note), `regime_block()` (labels mapped through `regime_vocab()`: vocabulary and the internal 'Calm' alias
+  `matrix_now` in a closed details; the two pair tables share a fixed `<colgroup>`, class `pairs`),
+  `fragility_block()` (system score 0 dp, band counts, one sortable table `.frag` of the `shown_in_table`
+  rows: name with ticker and class label as muted lines under it, score 1 dp, band, top driver, the six
+  pillars in `PILLAR_ORDER`; fits the 880 px column at an 1100 px viewport; hidden rows counted in a note), `regime_block()` (labels mapped through `regime_vocab()`: vocabulary and the internal 'Calm' alias
   from `definitions.regime_labels`; unknown label -> BuildError), `stress_block()` (rows with rank <=
   `shown_top_n`, cut_text / hist_start / excluded verbatim), `vol_table_block()` (risk.rows by risk.groups,
   `shown_na` -> n/a, DD next to the signal pill, rf text verbatim), `fear_greed_block()` (bands = the
@@ -3381,5 +3384,7 @@ table number on Risk and Opportunities = site.json via fmt_num, 467 fixture / 2,
 tabs, fragility note, regime vocabulary, `RAG_DEF_PIN` + legend, colour classes, pills, notes,
 "How this is calculated" verbatim, F&G bands, screens and no allocation, captions / scope / sort /
 region on every table, missing keys, unknown keys. Live: fragility table (score, band, driver, six
-pillars), regime label and stress top 7 equal docs/index.html (exact-half scores and "+0.0" pillars
-allowed by rule). Contrast covers the semantic tokens.
+pillars), regime label and stress top 7 equal docs/index.html (scores: page 1 dp within 0.5 of the legacy
+0 dp; "+0.0" pillars allowed by rule). Contrast covers the semantic tokens. `NarrowViewport.
+test_fragility_table_fits_1100px`: no sideways scroll of the fragility table at 1100 px and equal column
+widths of the two pair tables.

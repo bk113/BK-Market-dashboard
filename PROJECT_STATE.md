@@ -91,6 +91,8 @@ Last updated: 2026-12-29
   calculation unchanged (RAG v2 is a separate PR). Live parity vs docs/index.html: 423 Risk cells equal, 7 pillar
   "+0.0" -> "0.0" and 2 exact-half scores (EWJ 82.5, GLD 62.5: legacy 82 / 62, new 83 / 63) differ by rule.
   Risk page is ~437 KB (two 20 x 20 heatmaps). Not in 12b: AI Pulse, Trust (12c), workflow (12c).
+  Follow-up #12b-fix: fragility table fits 1100 px (class under the name), scores 1 dp (EWJ 82.5, GLD 62.5), volatility
+  title in title form, pair tables aligned. Legacy parity: 425 Risk cells equal, 7 pillar "+0.0" differ by rule.
 - Branch `feat/data-contract` (Task #11; pushed, awaiting review; from main b089908, merged with main 59b49d5 incl.
   `fix/panel-cut`). New `docs/data/site.json` (schema 1.0, ~322 KB) for the six-page site, written by `run_once()`
   via `site_contract.py` on `--html` runs; field reference `docs/data/SITE_SCHEMA.md`; workflow commits it. Parity

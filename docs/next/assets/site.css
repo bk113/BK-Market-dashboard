@@ -310,3 +310,18 @@ table.matrix { min-width: 0; font-size: 12px; }
 }
 .perf thead th.t { text-align: left; }
 .facts .pills { display: inline-flex; vertical-align: middle; }
+
+/* 12b-fix: fragility table fits the 880 px column (no Class column; class under the name) */
+.perf .cl { display: block; font-size: 12px; color: var(--muted); }
+table.frag { min-width: 640px; font-size: 13px; }
+.frag th, .frag td { padding: 6px 5px; }
+.frag thead th { white-space: normal; vertical-align: bottom; }
+.frag .pill { padding: 1px 6px; font-size: 11px; }
+/* the two correlation pair tables share fixed column widths so their columns line up */
+table.pairs { table-layout: fixed; width: 100%; }
+.pairs col.c-pair { width: 28%; }
+.pairs col.c-r { width: 12%; }
+.pairs col.c-r21 { width: 17%; }
+.pairs col.c-chg { width: 12%; }
+.pairs col.c-n { width: 13%; }
+.pairs col.c-flag { width: 18%; }
