@@ -330,8 +330,9 @@ Hard rules, no exceptions:
 - Never recommend a trade, position, or action of any kind. No "consider", "watch for an entry", "may be a good time to", etc.
 - Never state or imply causation you were not given. If several layers moved together, you may note the co-movement; do not assert why beyond what's in the data provided.
 - Only reference numbers and layer names given to you in the input. Do not invent figures, news, or events.
-- If the data is mixed or inconclusive, say so plainly rather than forcing a narrative.
-- Plain, direct, analyst-notebook tone. No hype, no superlatives ("massive", "surging", "crashing") unless the actual magnitude in the data warrants a neutral factual descriptor.
+- No judgement words: no evaluative adjectives or verbs such as strong, weak, narrow, broad, tight, healthy, led, lagged, diverged, mixed. State numbers, ranks (highest, lowest) and counts, naming the rule or field each comes from.
+- Use the input field names' meaning exactly: "pooled daily-return std" is not the basket's volatility; "equal-weight vol" is.
+- Plain, direct, analyst-notebook tone. No hype, no superlatives.
 - Output ONLY the paragraph. No preamble, no title, no quotes around it."""
 
 
@@ -439,6 +440,55 @@ def _mean(vals):
     return round(float(np.mean(vals)), 2) if vals else None
 
 
+def _median(vals):
+    vals = [v for v in vals if v is not None]
+    return round(float(np.median(vals)), 2) if vals else None
+
+
+VOL_WINDOW = 21   # daily returns per vol figure (per name and basket)
+
+
+def basket_vol_measures(closes_by, name_vols, non_us=frozenset(), window=VOL_WINDOW):
+    """The four basket volatility figures, all annualised % over `window` daily returns.
+
+    closes_by: {ticker: Close series} for the equity names (credit ETFs excluded).
+    name_vols: the per-name 21D vols as published (vol_21d_ann, 2 dp).
+      pooled_std        std (ddof 0) of every name's last `window` returns pooled into
+                        one sample, x sqrt(252) -- the existing basket_avg_ann_vol_21d_pct.
+      mean_name_vol     mean of the per-name 21D vols.
+      median_name_vol   median of the per-name 21D vols.
+      ew_basket_vol     std (ddof 1) of the equal-weight daily basket return x sqrt(252):
+                        closes on US session dates (dates with a US-listed name's close;
+                        names in `non_us` carried forward to them), daily return per name,
+                        basket return = mean over names with a return that day, last
+                        `window` basket returns.
+    """
+    tails = [c.pct_change().dropna().tail(window) for c in closes_by.values()]
+    tails = [t for t in tails if len(t)]
+    pooled = (round(float(np.std(np.concatenate([t.values for t in tails])) * np.sqrt(252) * 100), 2)
+              if tails else None)
+    ew = None
+    if closes_by:
+        px = pd.DataFrame(closes_by).sort_index()
+        us_cols = [t for t in px.columns if t not in non_us]
+        non_cols = [t for t in px.columns if t in non_us]
+        us_dates = px[us_cols].dropna(how="all").index if us_cols else px.index
+        aligned = px.reindex(us_dates)
+        if non_cols:            # non-US closes carried forward to US session dates
+            aligned[non_cols] = px[non_cols].ffill().reindex(us_dates)
+        basket = aligned.pct_change(fill_method=None).mean(axis=1, skipna=True).dropna().tail(window)
+        if len(basket) >= 2:
+            ew = round(float(basket.std(ddof=1) * np.sqrt(252) * 100), 2)
+    return {
+        "pooled_std": pooled,
+        "mean_name_vol": _mean(name_vols),
+        "median_name_vol": _median(name_vols),
+        "ew_basket_vol": ew,
+        "n_names": len(closes_by),
+        "window": window,
+    }
+
+
 def _layer_group(layer_name):
     for group, members in LAYER_GROUPS.items():
         if layer_name in members:
@@ -491,19 +541,21 @@ def _template_layer_blurb(layer, members, breadth):
     return f"{len(members)} name{'s' if len(members) != 1 else ''} ({names}), {direction} {avg1m_txt} over 1M{breadth_txt}."
 
 
-def _template_synthesis(basket_breadth, basket_vol, layers, movers):
+def _template_synthesis(basket_breadth, basket_vol, layers, movers, ew_vol=None):
     """Deterministic, template-based synthesis used whenever the LLM path
     isn't configured or fails. Every sentence is computed directly from
     numbers already on the page -- no invented facts, no forecasts, no
-    recommendations -- so the fallback still says something rather than
-    just apologising for the LLM being off."""
+    recommendations, no judgement adjectives: numbers, ranks and counts with
+    the rule named. basket_vol is the pooled daily-return std (x sqrt(252));
+    ew_vol the equal-weight basket vol."""
     parts = []
 
     if basket_breadth is not None and basket_vol is not None:
+        ew_txt = (f"; equal-weight basket vol {ew_vol}%" if ew_vol is not None else "")
         parts.append(
             f"{basket_breadth}% of the AI-equity basket trades above its "
-            f"50-day average, with basket volatility running at "
-            f"{basket_vol}% annualised."
+            f"50-day average. Pooled daily-return std x sqrt(252), last 21 "
+            f"returns: {basket_vol}%{ew_txt}."
         )
 
     if movers:
@@ -529,9 +581,9 @@ def _template_synthesis(basket_breadth, basket_vol, layers, movers):
         worst = min(layers_with_1m, key=lambda l: l["avg_chg_1m"])
         if best["name"] != worst["name"]:
             parts.append(
-                f"Layer performance diverged over the trailing month: "
-                f"{_tag(best)} led at {best['avg_chg_1m']:+.1f}%, while "
-                f"{_tag(worst)} lagged at {worst['avg_chg_1m']:+.1f}%."
+                f"Layer 1M average change: highest {_tag(best)} "
+                f"{best['avg_chg_1m']:+.1f}%, lowest {_tag(worst)} "
+                f"{worst['avg_chg_1m']:+.1f}%."
             )
 
     layers_with_breadth = [l for l in layers if l.get("breadth_above_50dma_pct") is not None]
@@ -540,10 +592,9 @@ def _template_synthesis(basket_breadth, basket_vol, layers, movers):
         b_lo = min(layers_with_breadth, key=lambda l: l["breadth_above_50dma_pct"])
         if b_hi["name"] != b_lo["name"]:
             parts.append(
-                f"Breadth was strongest in {_tag(b_hi)} "
-                f"({b_hi['breadth_above_50dma_pct']}% of names above their "
-                f"50-day average) and weakest in {_tag(b_lo)} "
-                f"({b_lo['breadth_above_50dma_pct']}%)."
+                f"Layer share of names above their 50-day average: highest "
+                f"{_tag(b_hi)} {b_hi['breadth_above_50dma_pct']}%, lowest "
+                f"{_tag(b_lo)} {b_lo['breadth_above_50dma_pct']}%."
             )
 
     if not parts:
@@ -575,26 +626,28 @@ def build_history(prior_json_path, today_entry, max_entries=60):
     return hist[-max_entries:]
 
 
-def build_synthesis(basket_breadth, basket_vol, layers, rows):
-    """Returns (text, generated_by) -- generated_by is 'llm' or 'fallback'."""
+def build_synthesis(basket_breadth, basket_vol, layers, rows, ew_vol=None):
+    """Returns (text, generated_by) -- generated_by is 'llm' or 'fallback'.
+    basket_vol = pooled daily-return std x sqrt(252); ew_vol = equal-weight basket vol."""
     movers = sorted(
         [r for r in rows if r["chg_1d"] is not None],
         key=lambda r: abs(r["chg_1d"]), reverse=True,
     )[:3]
 
     if not ANTHROPIC_API_KEY or not ANTHROPIC_MODEL:
-        return _template_synthesis(basket_breadth, basket_vol, layers, movers), "fallback"
+        return _template_synthesis(basket_breadth, basket_vol, layers, movers, ew_vol), "fallback"
 
     payload = {
         "basket_breadth_above_50dma_pct": basket_breadth,
-        "basket_avg_ann_vol_21d_pct": basket_vol,
+        "basket_pooled_daily_return_std_ann_21d_pct": basket_vol,
+        "basket_equal_weight_vol_ann_21d_pct": ew_vol,
         "layers": [
             {
                 "name": l["name"],
                 "avg_chg_1d": l["avg_chg_1d"],
                 "avg_chg_1m": l["avg_chg_1m"],
                 "avg_chg_3m": l["avg_chg_3m"],
-                "avg_vol_21d_ann": l["avg_vol_21d_ann"],
+                "mean_name_vol_21d_ann": l["avg_vol_21d_ann"],
                 "breadth_above_50dma_pct": l["breadth_above_50dma_pct"],
             }
             for l in layers
@@ -631,7 +684,7 @@ def build_synthesis(basket_breadth, basket_vol, layers, rows):
     except Exception as e:
         print(f"WARNING: LLM synthesis call failed, using fallback: {e}")
 
-    return _template_synthesis(basket_breadth, basket_vol, layers, movers), "fallback"
+    return _template_synthesis(basket_breadth, basket_vol, layers, movers, ew_vol), "fallback"
 
 
 def _closes_with_retry(raw, ticker, attempts=2):
@@ -872,11 +925,15 @@ def main():
     equity_rows = [r for r in rows if r["ticker"] not in CREDIT_TICKERS]
     breadth = round(100 * uptrend_count / len(equity_rows), 1) if equity_rows else None
 
-    if all_daily_returns:
-        combined = np.concatenate([r.values for r in all_daily_returns])
-        ann_vol = round(float(np.std(combined) * np.sqrt(252) * 100), 2)
-    else:
-        ann_vol = None
+    # Four basket vol figures (labelled on ai.html): pooled std (headline, key
+    # basket_avg_ann_vol_21d_pct), mean and median of per-name vols, and the
+    # equal-weight basket vol. Same 21-return window for all four.
+    vol_measures = basket_vol_measures(
+        {r["ticker"]: closes_by[r["ticker"]] for r in equity_rows},
+        [r["vol_21d_ann"] for r in equity_rows],
+        non_us=NON_US_SESSION_TICKERS,
+    )
+    ann_vol = vol_measures["pooled_std"] if all_daily_returns else None
 
     # Concentration: top-3-by-market-cap share of the basket. USD-only --
     # mixing KRW market caps (Samsung, SK Hynix) with USD ones without an
@@ -936,7 +993,8 @@ def main():
     }
 
     layers = build_layers(rows)
-    synthesis_text, generated_by = build_synthesis(breadth, ann_vol, layers, rows)
+    synthesis_text, generated_by = build_synthesis(breadth, ann_vol, layers, rows,
+                                                   vol_measures["ew_basket_vol"])
 
     # price_as_of_date and fresh derive from trimmed closes and latest_nyse so
     # they are consistent with each other and with is_already_captured.
@@ -969,6 +1027,11 @@ def main():
         "basket_missing_tickers": missing_tickers,
         "basket_breadth_above_50dma_pct": breadth,
         "basket_avg_ann_vol_21d_pct": ann_vol,
+        "basket_ew_ann_vol_21d_pct": vol_measures["ew_basket_vol"],
+        "basket_mean_name_vol_21d_pct": vol_measures["mean_name_vol"],
+        "basket_median_name_vol_21d_pct": vol_measures["median_name_vol"],
+        "basket_vol_window_returns": vol_measures["window"],
+        "basket_vol_n_names": vol_measures["n_names"],
         "basket_median_pe_ttm": median_pe_ttm,
         "basket_median_beta": median_beta,
         "basket_concentration_top3_pct": concentration_top3_pct,
@@ -996,8 +1059,15 @@ def main():
         "methodology": (
             "1M/3M returns are trailing 21/63 trading-day price changes. "
             "Vol (per name) = annualised stdev of that name's own trailing "
-            "21-day daily returns. Basket vol = same calculation pooled "
-            "across the equity subset. Breadth = % of equity subset trading "
+            "21-day daily returns. Four basket vol figures, all over the "
+            "last 21 daily returns of the equity subset, annualised x sqrt(252): "
+            "basket_avg_ann_vol_21d_pct = pooled daily-return std (every "
+            "name's returns pooled into one sample); "
+            "basket_mean_name_vol_21d_pct = mean of per-name 21D vol (also "
+            "the benchmark table's basket vol); basket_median_name_vol_21d_pct "
+            "= median of per-name 21D vol; basket_ew_ann_vol_21d_pct = std of "
+            "the equal-weight daily basket return (US session dates, KRW "
+            "names' closes carried forward to them). Breadth = % of equity subset trading "
             "above its own 50-day moving average. Drawdown = max "
             "peak-to-trough over trailing 90 sessions per name. Layer "
             "aggregates are simple, equal-weighted means across that "
@@ -1045,10 +1115,10 @@ def main():
             "21 days alone is noisy) -- a rising number here means names "
             "are moving together regardless of layer, independent of the "
             "fragility engine's own correlation pillar. The benchmark "
-            "block compares the basket's own equal-weighted average "
-            "against SOXX/IGV/QQQ using the identical calculation, so any "
-            "gap reflects the basket's different membership, not a "
-            "different formula."
+            "block's basket row holds equal-weighted means of the names' "
+            "1D/1M/3M changes and the mean of per-name 21D vol; an ETF row's "
+            "vol is the std of the ETF's own daily returns, so the "
+            "comparable basket figure is basket_ew_ann_vol_21d_pct."
         ),
     }
 

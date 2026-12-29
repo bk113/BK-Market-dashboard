@@ -157,6 +157,8 @@
   .stat { min-width: 130px; }
   .stat-value { font-family: var(--font-mono); font-size: 22px; color: var(--ink); }
   .stat-label { font-size: 11px; color: var(--ink-faint); margin-top: 3px; }
+  .stat-sub { font-size: 10px; color: var(--ink-faint); margin-top: 2px; }
+  .not-shown { font-size: 13px; color: var(--ink-faint); font-style: italic; margin: 6px 0 0; }
 
   /* ---- sparklines ---- */
   .trend-row { display: flex; gap: 36px; flex-wrap: wrap; margin-bottom: 24px; }
@@ -326,14 +328,13 @@
   <section id="pulse">
     <h2>AI Pulse — equities &amp; credit<span class="badge badge-live">Live · daily</span></h2>
     <p class="section-note">
-      <span id="pulseNameCount">29</span> instruments across <span id="pulseLayerCount">14</span> layers: AI compute, custom silicon, foundry,
-      memory (Micron plus Korea's two HBM co-leaders, Samsung and SK Hynix),
-      hyperscalers, networking, AI applications, power and grid infrastructure,
-      cloud compute, one public AI-cloud pure-play (debt-funded), two
-      data-centre REITs (Equinix and Digital Realty), China's low-cost-model
-      layer, and two broad credit ETFs standing in for the debt side of the
-      buildout. Rule-based: breadth is a moving-average count over the equity
-      subset only, credit ETFs excluded from that stat.
+      <span id="pulseNameCount">—</span> instruments across <span id="pulseLayerCount">—</span> layers<span id="pulseLayerList"></span>.
+      Memory includes Micron plus Korea's HBM co-leaders Samsung and SK Hynix;
+      AI Cloud Infra (public) is CoreWeave (debt-funded); Data Centre REIT is
+      Equinix and Digital Realty; the credit layers are broad ETFs (LQD, HYG)
+      standing in for the debt side of the buildout. Rule-based: breadth is a
+      moving-average count over the equity subset only, credit ETFs excluded
+      from that stat.
     </p>
     <p class="section-note">
       Why a custom basket rather than just SOXX or IGV: a single ETF hides
@@ -375,7 +376,13 @@
       </div>
       <div class="stat">
         <div class="stat-value" id="volVal">—</div>
-        <div class="stat-label">Basket vol, 21D annualised</div>
+        <div class="stat-label">Pooled daily-return std, all names x sqrt(252)<sup>1</sup></div>
+        <div class="stat-sub" id="volSub"></div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="ewVolVal">—</div>
+        <div class="stat-label">Equal-weight basket vol, 21D annualised<sup>1</sup></div>
+        <div class="stat-sub" id="ewVolSub"></div>
       </div>
       <div class="stat">
         <div class="stat-value" id="peVal">—</div>
@@ -402,7 +409,7 @@
         <div class="trend-range" id="rangeBreadth"></div>
       </div>
       <div class="trend-block">
-        <div class="trend-label">Basket vol, trailing <span id="trendDaysV">—</span> sessions</div>
+        <div class="trend-label">Pooled daily-return std x sqrt(252), trailing <span id="trendDaysV">—</span> sessions</div>
         <div id="sparkVol"></div>
         <div class="trend-range" id="rangeVol"></div>
       </div>
@@ -415,10 +422,22 @@
       </table>
     </div>
     <p class="section-note" style="margin-top:-6px;">
-      Same calculation applied to the basket's equal-weighted average and to
-      SOXX/IGV/QQQ — any gap is the basket's different membership, not a
-      different formula. Answers "does a custom basket actually diverge
-      from just buying the sector ETF."
+      Basket row: 1D, 1M and 3M are equal-weighted means of the names'
+      changes; its Vol is the mean of per-name 21D vol<sup>1</sup>. An ETF
+      row's Vol is the std of the ETF's own daily returns, so the comparable
+      basket figure is the equal-weight basket vol above. Answers "does a
+      custom basket actually diverge from just buying the sector ETF."
+    </p>
+    <p class="section-note vol-footnote" id="volFootnote">
+      <sup>1</sup> Basket volatility, four measures, each over the last 21
+      daily returns of the equity names (LQD and HYG excluded), annualised
+      x sqrt(252). Pooled daily-return std, all names x sqrt(252): every
+      name's returns pooled into one sample. Mean of per-name 21D vol: the
+      average of the names' own 21D vols (benchmark-table basket row; the
+      layer lines' "mean name vol"). Median of per-name 21D vol: their
+      median. Equal-weight basket vol: std of the equal-weight daily basket
+      return (mean of the names' returns each US session; Korea-listed
+      names' closes carried forward to US session dates).<span id="volFootnoteValues"></span>
     </p>
 
     <div class="synthesis-card">
@@ -462,13 +481,12 @@
   </section>
 
   <section id="manual-indicators">
-    <h2>Manual indicators <span class="badge badge-static">Manual · pending</span></h2>
+    <h2>Manual indicators <span class="badge badge-static">Manual</span></h2>
     <p class="section-note">
-      Supplementary data points that require manual retrieval — GPU rental
-      pricing, issuer-specific credit metrics, and CDS spreads that have no
-      live API. All values below are pending BK input; source notes indicate
-      exactly where to find each figure. Thresholds are illustrative until
-      BK calibrates them from real data.
+      Supplementary data points that require manual retrieval. Each value
+      carries an as-of date and is shown for 60 days after it; a value with
+      no data or an older as-of date is not shown. Thresholds are
+      illustrative until BK calibrates them from real data.
     </p>
     <div id="manualIndicatorsGrid" class="manual-grid">
       <div class="empty-state">Loading…</div>
@@ -477,6 +495,9 @@
 
   <section id="privates">
     <h2>Privates <span class="badge badge-static">Manual · as of Sep 2026</span></h2>
+    <!-- Manual block: as-of = data-asof (month-only "Sep 2026" -> last day of the month).
+         Shown for 60 days after it; expiry is computed at page load (applyManualExpiry). -->
+    <div class="manual-block" data-asof="2026-09-30" data-asof-label="Sep 2026">
     <p class="section-note">
       No live pricing exists for these — valuations are last-round
       post-money marks, not tradable quotes, and move in discrete jumps
@@ -520,10 +541,13 @@
       the live equities section above — worth revisiting this table on that
       news rather than treating it as fixed.
     </p>
+    </div>
   </section>
 
   <section id="circular">
     <h2>The circular deals <span class="badge badge-static">Manual · as of Sep 2026</span></h2>
+    <!-- Manual block: as-of = data-asof (month-only "Sep 2026" -> last day of the month). -->
+    <div class="manual-block" data-asof="2026-09-30" data-asof-label="Sep 2026">
     <p class="section-note">
       A recurring 2026 pattern: a chip or cloud vendor invests in an AI lab,
       the lab commits to buying compute from cloud providers, and those
@@ -581,6 +605,7 @@
       the distinction is whether compute gets used by paying end-customers
       or mainly sustains the loop itself.
     </p>
+    </div>
   </section>
 
   <section id="watch">
@@ -820,7 +845,7 @@ function renderLayers(data) {
       const miniStats = [
         layer.breadth_above_50dma_pct != null ? layer.breadth_above_50dma_pct + '% > 50dma' : null,
         layer.avg_chg_1m != null ? '1M avg ' + fmt(layer.avg_chg_1m) : null,
-        layer.avg_vol_21d_ann != null ? 'vol ' + fmtPln(layer.avg_vol_21d_ann) : null,
+        layer.avg_vol_21d_ann != null ? 'mean name vol ' + fmtPln(layer.avg_vol_21d_ann) : null,
       ].filter(Boolean).join(' · ');
 
       const fundingBadge = (groupName === 'Builders')
@@ -886,6 +911,8 @@ async function loadPulse() {
       document.getElementById('pulseLayerCount').textContent = data.layers.length;
       document.getElementById('pulseNameCount').textContent =
         data.layers.reduce((n, l) => n + (l.n_names || 0), 0);
+      document.getElementById('pulseLayerList').textContent = ': ' +
+        data.layers.map(l => `${l.name} (${l.n_names})`).join(', ');
     }
 
     // Basket stat tiles
@@ -893,6 +920,21 @@ async function loadPulse() {
       data.basket_breadth_above_50dma_pct != null ? data.basket_breadth_above_50dma_pct + '%' : '—';
     document.getElementById('volVal').textContent =
       data.basket_avg_ann_vol_21d_pct != null ? data.basket_avg_ann_vol_21d_pct + '%' : '—';
+    document.getElementById('ewVolVal').textContent =
+      data.basket_ew_ann_vol_21d_pct != null ? data.basket_ew_ann_vol_21d_pct + '%' : '—';
+    const volN = data.basket_vol_n_names != null ? data.basket_vol_n_names : data.basket_n_equity_names;
+    const volW = data.basket_vol_window_returns;
+    const volSub = (volW != null ? `last ${volW} returns` : '21D') + (volN != null ? `, ${volN} equity names` : '');
+    document.getElementById('volSub').textContent = volSub;
+    document.getElementById('ewVolSub').textContent = volSub;
+    const fnVals = [
+      ['Pooled daily-return std', data.basket_avg_ann_vol_21d_pct],
+      ['mean of per-name 21D vol', data.basket_mean_name_vol_21d_pct],
+      ['median of per-name 21D vol', data.basket_median_name_vol_21d_pct],
+      ['equal-weight basket vol', data.basket_ew_ann_vol_21d_pct],
+    ].filter(([, v]) => v != null).map(([k, v]) => `${k} ${v.toFixed(2)}%`);
+    if (fnVals.length) document.getElementById('volFootnoteValues').textContent =
+      ` This run (to ${data.price_as_of_date || '—'}${volN != null ? ', ' + volN + ' names' : ''}): ${fnVals.join('; ')}.`;
     document.getElementById('peVal').textContent =
       data.basket_median_pe_ttm != null ? data.basket_median_pe_ttm.toFixed(1) + '×' : '—';
     document.getElementById('betaVal').textContent =
@@ -942,7 +984,7 @@ async function loadPulse() {
           <td class="${cls(r.chg_1d)}">${fmt(r.chg_1d)}</td>
           <td class="${cls(r.chg_1m)}">${fmt(r.chg_1m)}</td>
           <td class="${cls(r.chg_3m)}">${fmt(r.chg_3m)}</td>
-          <td>${fmtPln(r.vol_21d_ann)}</td>
+          <td>${fmtPln(r.vol_21d_ann)}${r.isBasket ? '<sup title="Mean of per-name 21D vol">1</sup>' : ''}</td>
         </tr>`).join('')
       : '<tr><td colspan="5" class="empty-state">Benchmark data unavailable this run.</td></tr>';
     document.querySelector('#benchTable tbody').innerHTML = benchTbody;
@@ -968,15 +1010,64 @@ async function loadPulse() {
 }
 
 // ---------------------------------------------------------------------------
+// Manual content expiry (BEGIN manual-expiry; tests/test_ai_pulse_labels.py runs this block in node)
+// Every manual block carries an as-of date (YYYY-MM-DD) and is shown for
+// MANUAL_MAX_AGE_DAYS after it. "now" is the page-load time; no date is hard-coded.
+// ---------------------------------------------------------------------------
+const MANUAL_MAX_AGE_DAYS = 60;
+
+function fmtAsOf(iso) {
+  const d = new Date(iso + 'T00:00:00Z');
+  if (!iso || isNaN(d)) return iso || '';
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+// {show, ageDays, line}: show only when there is data and the as-of date is at
+// most MANUAL_MAX_AGE_DAYS old; otherwise `line` is the one-line replacement.
+function manualAsOfStatus(asOf, now, hasData = true, asOfLabel = null) {
+  const d = asOf ? new Date(asOf + 'T00:00:00Z') : null;
+  const valid = d && !isNaN(d);
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const ageDays = valid ? Math.round((today - d.getTime()) / 86400000) : null;
+  if (hasData && valid && ageDays <= MANUAL_MAX_AGE_DAYS) return { show: true, ageDays, line: '' };
+  const when = valid ? (asOfLabel || fmtAsOf(asOf)) : 'date';
+  return { show: false, ageDays,
+           line: `Not shown: no data, or as-of ${when} older than ${MANUAL_MAX_AGE_DAYS} days` };
+}
+// (END manual-expiry)
+
+function applyManualExpiry(now) {
+  document.querySelectorAll('.manual-block').forEach(block => {
+    const st = manualAsOfStatus(block.dataset.asof, now, true, block.dataset.asofLabel);
+    if (st.show) return;
+    block.style.display = 'none';          // content stays in the file
+    const p = document.createElement('p');
+    p.className = 'not-shown';
+    p.textContent = st.line;
+    block.parentNode.insertBefore(p, block.nextSibling);
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Manual indicators
 // ---------------------------------------------------------------------------
-function renderManualIndicators(items) {
+function renderManualIndicators(items, now = new Date()) {
   const grid = document.getElementById('manualIndicatorsGrid');
   if (!items || items.length === 0) {
     grid.innerHTML = '<div class="empty-state">No manual indicator data found.</div>';
     return;
   }
-  grid.innerHTML = items.map(item => {
+  // Cards only for items with a value and an as-of date (`date`) within 60 days.
+  const status = items.map(item => manualAsOfStatus(item.date, now, item.value != null));
+  const shown = items.filter((_, i) => status[i].show);
+  const hidden = items.length - shown.length;
+  let notShown = '';
+  if (hidden) {
+    const lines = [...new Set(status.filter(s => !s.show).map(s => s.line))];
+    notShown = `<p class="not-shown">${lines.join('; ')} (${hidden} of ${items.length} indicators).</p>`;
+  }
+  grid.innerHTML = notShown + shown.map(item => {
     const isPending = item.value == null;
 
     // Status dot: only computed when value is present
@@ -1034,6 +1125,7 @@ async function loadManualIndicators() {
 
 loadPulse();
 loadManualIndicators();
+applyManualExpiry(new Date());
 </script>
 
 </body>
