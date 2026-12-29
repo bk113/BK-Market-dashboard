@@ -71,7 +71,16 @@ Last updated: 2026-12-29
   docs/next; after such a PR merges, BK clicks Run workflow once to publish it.
 
 ## Open
-- Branch `feat/next-site-d` (Task #12d; pushed, no PR; from main 290354a). site.json schema 1.1:
+- Branch `feat/what-changed` (Task #11d; pushed, no PR; from main 8a5ed82). site.json `previous` (summary of the
+  file published for the previous price date; carried forward on a same-date re-run) and `what_changed` (14 rows,
+  events); Overview strip "What changed since the previous session". `generate_ai_commentary()` retired (output
+  shown nowhere); workflow env line kept (`ANTHROPIC_API_KEY` still used by `select_top_headlines()` and
+  `scripts/fetch_ai_pulse.py`). Contrarian gate on the raw F&G score; F&G colour chains from `FG_BAND_EDGES`;
+  check_code_map checks signature-like anchors as defs; "pages" wording in `universe.excluded`. Replay main vs branch
+  (same cache, clock pinned): index.html, ai.html, market_pulse.json, ai_pulse.json byte-identical. A run on the
+  same price date as the committed file (e.g. the Run workflow click) gives previous = null (nothing to carry);
+  the strip first appears on the first run with a newer price date.
+- Merged as PR #40 (0f58d68): branch `feat/next-site-d` (Task #12d; from main 290354a). site.json schema 1.1:
   `performance.rows[].trend_20d` (legacy spark, 2 dp) and `regime_history` (compute_regime stats, episodes, header and
   note), 559,732 bytes on 2026-12-28 data. Performance Trend 20D sparklines; Risk fragility-by-class, regime
   statistics and crisis episode tables; Expand / Collapse all on Performance and the Risk volatility table; Trust
