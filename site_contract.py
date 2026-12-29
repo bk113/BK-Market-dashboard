@@ -33,7 +33,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"   # 1.1 (#12d): performance.rows[].trend_20d, regime_history
 SITE_JSON_NAME = "site.json"
 MAX_BYTES = 1_500_000                    # tests/test_site_contract.py checks the size
 REPO_DIR = Path(__file__).resolve().parent
@@ -440,6 +440,27 @@ def build_definitions(bk, df, frag_df, facts) -> dict:
             "window": "last 6 sessions", "inputs": ["adjusted close"], "source": "Yahoo Finance", "limitations": [],
         },
     }
+    d["trend_20d"] = {
+        "name": "Trend 20D",
+        "formula": "(close / first of the last 20 session closes - 1) x 100, one value per session (2 dp)",
+        "window": "last 20 NYSE sessions", "inputs": ["adjusted close"], "source": "Yahoo Finance", "unit": "pct",
+        "limitations": ["each line is drawn on its own vertical scale",
+                        "fewer than 20 valid closes in the window: no line"],
+    }
+    d["regime_statistics"] = {
+        "name": "Regime statistics",
+        "formula": "per regime over the labelled history: sessions, percent of sessions (1 dp), spells (runs of consecutive sessions with the same label), mean and median spell length",
+        "window": "full labelled history (regime_history.first_label_date to last_label_date)",
+        "inputs": ["regime_labels"], "source": "computed",
+        "limitations": ["Lengths in NYSE sessions."],
+    }
+    d["crisis_episodes"] = {
+        "name": "Crisis episodes",
+        "formula": "Drawdown from the 252-session high: first close below \u221215% to the first close at or above \u221210%, both counted; at least 5 sessions (MIN_EPISODE_DAYS = 5). Peak DD = the deepest drawdown in the episode.",
+        "window": "full ACWI session history (deep history spliced in front)",
+        "inputs": ["ACWI"], "source": "Yahoo Finance (data/deep_history/ACWI.csv spliced in front)",
+        "limitations": ["The first episode is measured from ACWI\u2019s first close, not from a full 252-session high."],
+    }
     for k, txt in fg_defs.items():
         d[f"fg_{_slug(k)}"] = {"name": f"F&G {k}", "formula": txt, "window": "see formula",
                                "inputs": [], "source": "Yahoo Finance", "unit": "score 0-100",
@@ -472,6 +493,70 @@ def _perf_cell(bk, row, col):
     return {"value": _f(v) if is_bp else _x100(v), "unit": "bp" if is_bp else "pct"}
 
 
+TREND_POINTS = 20
+
+
+def _trend_20d(spark):
+    """The legacy sparkline series (compute_metrics() 'spark': (close / first - 1) * 100 over the last
+    20 session rows) rounded to 2 dp; [] unless all 20 points are present and finite."""
+    if spark is None or isinstance(spark, float):
+        return []
+    vals = [_f(v) for v in list(spark)]
+    if len(vals) != TREND_POINTS or any(v is None for v in vals):
+        return []
+    return [round(v, 2) for v in vals]
+
+
+def _fmt_day(x):
+    """'2009-04-24' -> '24 Apr 2009' (the Regime tab's _fmt_d)."""
+    try:
+        return pd.Timestamp(x).strftime("%d %b %Y").lstrip("0")
+    except Exception:
+        return ""
+
+
+def build_regime_history(bk, regime_data):
+    """Regime statistics and crisis episodes: the same compute_regime() objects the Regime tab prints
+    (stats, episodes, first / last label date, world_history), and its header / note text."""
+    if not regime_data or not regime_data.get("stats"):
+        return None
+    disp = {"Calm": "Moderate"}
+    stats = []
+    for key in ("Calm", "Stressed", "Crisis"):
+        rs = regime_data["stats"].get(key, {})
+        stats.append({"key": key, "label": disp.get(key, key), "sessions": rs.get("days", 0),
+                      "pct_time": rs.get("pct", 0), "spells": rs.get("spells", 0),
+                      "mean_length": rs.get("avg_duration", 0), "median_length": rs.get("median_duration", 0)})
+    episodes = [{"start": ep.get("start"), "end": ep.get("end"),
+                 "range": _plain(ep.get("range") or f"{ep.get('start')} &rarr; {ep.get('end')}"),
+                 "sessions": ep.get("sessions", 0), "peak_dd_pct": ep.get("depth")}
+                for ep in regime_data.get("episodes") or []]
+    first, last = regime_data.get("first_label_date"), regime_data.get("last_label_date")
+    wh = regime_data.get("world_history", {}) or {}
+    span = None
+    if first and last:
+        span = (pd.Timestamp(last) - pd.Timestamp(first)).days / 365.25
+        years_label = f"{_fmt_day(first).upper()} TO {_fmt_day(last).upper()} ({span:.1f} YEARS)"
+    else:
+        years_label = "HISTORY"
+    if wh.get("factor"):
+        note = (f"First labelled session {_fmt_day(first)}. ACWI closes from {_fmt_day(wh.get('first_close'))}: "
+                f"deep history to {_fmt_day(wh.get('cache_start'))} scaled by {wh['factor']:.4f} "
+                f"(median price ratio over the first {wh.get('n_overlap', 0)} overlapping sessions), cache after.")
+    else:
+        note = (f"First labelled session {_fmt_day(first)}. ACWI closes from {_fmt_day(wh.get('first_close'))} (cache only)."
+                if first else "")
+    return {
+        "as_of": last, "first_label_date": first, "last_label_date": last, "span_years": span,
+        "years_label": years_label, "history_note": note,
+        "world_history": {"first_close": wh.get("first_close"), "cache_start": wh.get("cache_start"),
+                          "factor": wh.get("factor"), "n_overlap": wh.get("n_overlap")},
+        "stats": stats, "episodes": episodes, "episodes_order": "chronological (the Regime tab lists newest first)",
+        "pit_status": PIT_STATUS.get("regime_history"),
+        "rules": {"stats": "regime_statistics", "episodes": "crisis_episodes"},
+    }
+
+
 def build_performance(bk, df, facts):
     cols = (("1D", "ret_1d"), ("1W", "ret_1w"), ("1M", "ret_1m"), ("3M", "ret_3m"), ("YTD", "ret_ytd"))
     rows = []
@@ -483,6 +568,7 @@ def build_performance(bk, df, facts):
             "returns": {lbl: _perf_cell(bk, r, c) for lbl, c in cols},
             "rag": str(r["rag_label"]).strip(),
             "quote_direction": _quote_direction(bk, r["ticker"], r["name"]),
+            "trend_20d": _trend_20d(r.get("spark")),
         })
     bw = facts.get("perf_best_worst") or {}
     by_tk = df.set_index("ticker")
@@ -503,7 +589,8 @@ def build_performance(bk, df, facts):
         groups.append(g)
     return {
         "one_day_column_shown": bool(facts.get("market_open", True)),
-        "fields": {"returns": "price_return", "returns[unit=bp]": "yield_change_bp", "rag": "rag_signal"},
+        "fields": {"returns": "price_return", "returns[unit=bp]": "yield_change_bp", "rag": "rag_signal",
+                   "trend_20d": "trend_20d"},
         "rows": rows, "groups": groups,
     }
 
@@ -1057,6 +1144,7 @@ def build_site_payload(bk, *, df, frag_df, prices_td, regime_data, fg_data, frag
         "opportunities": build_opportunities(bk, df, frag_df, facts),
         "charts": build_charts(bk, df, facts, overview, performance, risk, frag_trend, credit, pa, corr),
         "correlation": corr,
+        "regime_history": build_regime_history(bk, regime_data),
         "ai_pulse": build_ai_pulse_ref(docs_data),
         "credit_spreads": credit,
     }
