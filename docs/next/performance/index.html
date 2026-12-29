@@ -46,28 +46,31 @@
 
 <h2 class="section-title" id="perf-table-title">Returns by class</h2>
 <p class="section-measure">Return 1D / 1W / 1M / 3M / YTD, %; yields in bp. Windows: 1D = 1, 1W = 5, 1M = 21, 3M = 63 NYSE sessions; YTD from the prior year-end close.</p>
+<div class="grp-ctl" data-table="perf-table" hidden><button type="button" class="grp-all" data-grp="expand" aria-controls="g-EQ_US g-EQ_SECT g-EQ_DM g-EQ_IDX g-EQ_APAC g-EQ_EM g-DEFENCE g-FI g-FI_INTL g-RATES g-CMD g-CMD_EQ g-CRYPTO g-FX g-VOL g-ALT">Expand all<span class="vh"> classes</span></button> <button type="button" class="grp-all" data-grp="collapse" aria-controls="g-EQ_US g-EQ_SECT g-EQ_DM g-EQ_IDX g-EQ_APAC g-EQ_EM g-DEFENCE g-FI g-FI_INTL g-RATES g-CMD g-CMD_EQ g-CRYPTO g-FX g-VOL g-ALT">Collapse all<span class="vh"> classes</span></button></div>
 <div class="table-wrap" role="region" aria-labelledby="perf-table-title" tabindex="0">
 <table class="perf" id="perf-table">
 <caption id="cap-perf">115 instruments by class</caption>
 <thead>
 <tr>
 <th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="0" data-sort-type="text">Instrument</button></th>
-<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="1" data-sort-type="num">1D</button></th>
-<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="2" data-sort-type="num">1W</button></th>
-<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="3" data-sort-type="num">1M</button></th>
-<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="4" data-sort-type="num">3M</button></th>
-<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="5" data-sort-type="num">YTD</button></th>
-<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="6" data-sort-type="text">Signal</button></th>
+<th scope="col" class="t trend-h">Trend 20D</th>
+<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="2" data-sort-type="num">1D</button></th>
+<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="3" data-sort-type="num">1W</button></th>
+<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="4" data-sort-type="num">1M</button></th>
+<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="5" data-sort-type="num">3M</button></th>
+<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="6" data-sort-type="num">YTD</button></th>
+<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="7" data-sort-type="text">Signal</button></th>
 </tr>
 </thead>
 <tbody class="ghead">
 <tr class="gh" data-class="EQ_US">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-EQ_US">Equities — US Broad</button> <span class="gmeta">n = 4 | Best 1M: Nasdaq 100 +7.2% | Worst 1M: Russell 2000 −0.2%</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-EQ_US">Equities — US Broad</button> <span class="gmeta">n = 4 | Best 1M: Nasdaq 100 +7.2% | Worst 1M: Russell 2000 −0.2%</span></th>
 </tr>
 </tbody>
 <tbody id="g-EQ_US" class="grows">
 <tr data-ticker="QQQ">
 <th scope="row" data-v="Nasdaq 100">Nasdaq 100<span class="tk">QQQ</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +3.30%" class="spark" focusable="false"><line x1="0" y1="10.75" x2="96" y2="10.75" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,10.75 7.74,6.91 12.47,8.12 17.21,6.2 21.95,11.97 26.68,15.3 31.42,13.48 36.16,12.2 40.89,19.04 45.63,16.45 50.37,19.29 55.11,21 59.84,16.99 64.58,7.76 69.32,4.35 74.05,3.94 78.79,6.8 83.53,4.17 88.26,3 93,3.7" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="3.7" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.3187303712643197">−0.32%</td>
 <td class="n up" data-col="1W" data-v="0.2882921235117575">+0.29%</td>
 <td class="n up" data-col="1M" data-v="7.244390668982081">+7.24%</td>
@@ -77,6 +80,7 @@
 </tr>
 <tr data-ticker="IWM">
 <th scope="row" data-v="Russell 2000">Russell 2000<span class="tk">IWM</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.94%" class="spark" focusable="false"><line x1="0" y1="6.13" x2="96" y2="6.13" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,6.13 7.74,4.35 12.47,3 17.21,3.23 21.95,4.09 26.68,8.14 31.42,9.03 36.16,7.2 40.89,14.94 45.63,15.76 50.37,17.92 55.11,21 59.84,19.17 64.58,13.21 69.32,11.45 74.05,10.71 78.79,12.6 83.53,11.48 88.26,10.26 93,11.07" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="11.07" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.3208176392894502">−0.32%</td>
 <td class="n up" data-col="1W" data-v="0.14991713209566715">+0.15%</td>
 <td class="n down" data-col="1M" data-v="-0.21430829533221063">−0.21%</td>
@@ -86,6 +90,7 @@
 </tr>
 <tr data-ticker="SPY">
 <th scope="row" data-v="S&amp;P 500">S&amp;P 500<span class="tk">SPY</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +1.10%" class="spark" focusable="false"><line x1="0" y1="6.24" x2="96" y2="6.24" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,6.24 7.74,4.2 12.47,4.27 17.21,4.17 21.95,7.85 26.68,10.17 31.42,9.1 36.16,8.95 40.89,16.02 45.63,15.44 50.37,18.05 55.11,21 59.84,18.49 64.58,10.83 69.32,7.29 74.05,5.93 78.79,6.85 83.53,4.95 88.26,3 93,3.56" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="3.56" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.22289875071818122">−0.22%</td>
 <td class="n up" data-col="1W" data-v="1.5383772413777974">+1.54%</td>
 <td class="n up" data-col="1M" data-v="3.3888618616786603">+3.39%</td>
@@ -95,6 +100,7 @@
 </tr>
 <tr data-ticker="ACWI">
 <th scope="row" data-v="World (ACWI)">World (ACWI)<span class="tk">ACWI</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.51%" class="spark" focusable="false"><line x1="0" y1="6.29" x2="96" y2="6.29" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,6.29 7.74,3.77 12.47,3.47 17.21,3 21.95,6.59 26.68,9.17 31.42,7.87 36.16,7.34 40.89,15.61 45.63,15.17 50.37,18.26 55.11,21 59.84,18.9 64.58,11.76 69.32,9.06 74.05,6.98 78.79,8.03 83.53,5.85 88.26,3.66 93,4.88" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="4.88" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.44093332175157984">−0.44%</td>
 <td class="n up" data-col="1W" data-v="1.5233906154910937">+1.52%</td>
 <td class="n up" data-col="1M" data-v="2.9160933123285604">+2.92%</td>
@@ -105,12 +111,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="EQ_SECT">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-EQ_SECT">Equities — US Sectors</button> <span class="gmeta">n = 11 | Best 1M: Communications +11.4% | Worst 1M: Consumer Staples −2.3%</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-EQ_SECT">Equities — US Sectors</button> <span class="gmeta">n = 11 | Best 1M: Communications +11.4% | Worst 1M: Consumer Staples −2.3%</span></th>
 </tr>
 </tbody>
 <tbody id="g-EQ_SECT" class="grows">
 <tr data-ticker="XLC">
 <th scope="row" data-v="Communications">Communications<span class="tk">XLC</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +7.43%" class="spark" focusable="false"><line x1="0" y1="18.84" x2="96" y2="18.84" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,18.84 7.74,16.03 12.47,16.58 17.21,19.94 21.95,20.98 26.68,17.73 31.42,14.5 36.16,15.25 40.89,18.37 45.63,15.88 50.37,19.56 55.11,21 59.84,19.64 64.58,15.63 69.32,10.66 74.05,7.86 78.79,6.14 83.53,5.46 88.26,3 93,4.8" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="4.8" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.872658468143217">−0.87%</td>
 <td class="n up" data-col="1W" data-v="2.973926997365317">+2.97%</td>
 <td class="n up" data-col="1M" data-v="11.387335025463674">+11.39%</td>
@@ -120,6 +127,7 @@
 </tr>
 <tr data-ticker="XLY">
 <th scope="row" data-v="Consumer Discretionary">Consumer Discretionary<span class="tk">XLY</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.25%" class="spark" focusable="false"><line x1="0" y1="5.49" x2="96" y2="5.49" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,5.49 7.74,3 12.47,3.11 17.21,4.42 21.95,6.24 26.68,12.08 31.42,12.4 36.16,13.47 40.89,18.7 45.63,16.66 50.37,16.31 55.11,20.25 59.84,21 64.58,16.47 69.32,11.33 74.05,11.01 78.79,9.8 83.53,9.11 88.26,7.71 93,8.84" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="8.84" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.4201327544113953">−0.42%</td>
 <td class="n up" data-col="1W" data-v="0.9472047963843044">+0.95%</td>
 <td class="n up" data-col="1M" data-v="1.1018642738256812">+1.10%</td>
@@ -129,6 +137,7 @@
 </tr>
 <tr data-ticker="XLP">
 <th scope="row" data-v="Consumer Staples">Consumer Staples<span class="tk">XLP</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.12%" class="spark" focusable="false"><line x1="0" y1="8.19" x2="96" y2="8.19" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,8.19 7.74,10.73 12.47,6.51 17.21,6.38 21.95,3 26.68,3.64 31.42,5.38 36.16,7.52 40.89,12.97 45.63,15.28 50.37,16.12 55.11,20.33 59.84,21 64.58,19.9 69.32,15.78 74.05,19.43 78.79,16.85 83.53,15.35 88.26,12.97 93,11.93" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="11.93" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.3145700175002153">+0.31%</td>
 <td class="n up" data-col="1W" data-v="1.1796171738275962">+1.18%</td>
 <td class="n down" data-col="1M" data-v="-2.284391085228954">−2.28%</td>
@@ -138,6 +147,7 @@
 </tr>
 <tr data-ticker="XLE">
 <th scope="row" data-v="Energy">Energy<span class="tk">XLE</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.80%" class="spark" focusable="false"><line x1="0" y1="6.82" x2="96" y2="6.82" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,6.82 7.74,4.48 12.47,3 17.21,5.18 21.95,4.96 26.68,6.1 31.42,5.63 36.16,5.21 40.89,7.98 45.63,15.98 50.37,17.44 55.11,21 59.84,20.38 64.58,16.34 69.32,12.68 74.05,10.23 78.79,7.8 83.53,7.55 88.26,6.09 93,5.48" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="5.48" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.3543772543766366">+0.35%</td>
 <td class="n up" data-col="1W" data-v="4.439077970308891">+4.44%</td>
 <td class="n up" data-col="1M" data-v="2.9813869432414597">+2.98%</td>
@@ -147,6 +157,7 @@
 </tr>
 <tr data-ticker="XLF">
 <th scope="row" data-v="Financials">Financials<span class="tk">XLF</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.18%" class="spark" focusable="false"><line x1="0" y1="4.4" x2="96" y2="4.4" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,4.4 7.74,4.51 12.47,3 17.21,5.49 21.95,6.12 26.68,6.93 31.42,6.44 36.16,7.14 40.89,13.4 45.63,14.86 50.37,17.51 55.11,21 59.84,19.53 64.58,15.12 69.32,12.42 74.05,11.37 78.79,10.14 83.53,9.02 88.26,6.65 93,7.14" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="7.14" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.21390184518476074">−0.21%</td>
 <td class="n up" data-col="1W" data-v="2.345651459812026">+2.35%</td>
 <td class="n down" data-col="1M" data-v="-0.5521169849365237">−0.55%</td>
@@ -156,6 +167,7 @@
 </tr>
 <tr data-ticker="XLV">
 <th scope="row" data-v="Healthcare">Healthcare<span class="tk">XLV</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.67%" class="spark" focusable="false"><line x1="0" y1="6.93" x2="96" y2="6.93" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,6.93 7.74,11.7 12.47,5.92 17.21,8.43 21.95,3 26.68,3.07 31.42,3.52 36.16,5.96 40.89,13.9 45.63,14.21 50.37,16.23 55.11,21 59.84,20.16 64.58,17.38 69.32,16.93 74.05,15.53 78.79,14.59 83.53,12.3 88.26,8.99 93,9.27" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="9.27" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.07162752208711431">−0.07%</td>
 <td class="n up" data-col="1W" data-v="2.2692766931159403">+2.27%</td>
 <td class="n down" data-col="1M" data-v="-0.8709626863847908">−0.87%</td>
@@ -165,6 +177,7 @@
 </tr>
 <tr data-ticker="XLI">
 <th scope="row" data-v="Industrials">Industrials<span class="tk">XLI</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +1.96%" class="spark" focusable="false"><line x1="0" y1="10.34" x2="96" y2="10.34" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,10.34 7.74,6.12 12.47,4.95 17.21,3 21.95,5.25 26.68,10.38 31.42,10.59 36.16,8.09 40.89,16.51 45.63,15.04 50.37,16.94 55.11,21 59.84,19.72 64.58,14.88 69.32,11.67 74.05,9.86 78.79,10.29 83.53,7.36 88.26,5.84 93,5.84" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="5.84" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.0">0.00%</td>
 <td class="n up" data-col="1W" data-v="2.55387684943702">+2.55%</td>
 <td class="n up" data-col="1M" data-v="4.460830892370993">+4.46%</td>
@@ -174,6 +187,7 @@
 </tr>
 <tr data-ticker="XLB">
 <th scope="row" data-v="Materials">Materials<span class="tk">XLB</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −3.01%" class="spark" focusable="false"><line x1="0" y1="5.91" x2="96" y2="5.91" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,5.91 7.74,6.45 12.47,6.99 17.21,4.53 21.95,3 26.68,6.37 31.42,8.66 36.16,6.15 40.89,14 45.63,13.58 50.37,16.53 55.11,20.78 59.84,21 64.58,18.95 69.32,17.07 74.05,15.92 78.79,15.76 83.53,14.12 88.26,12.49 93,11.95" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="11.95" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.28151898438997236">+0.28%</td>
 <td class="n up" data-col="1W" data-v="2.6998022145652723">+2.70%</td>
 <td class="n down" data-col="1M" data-v="-1.8124902549441768">−1.81%</td>
@@ -183,6 +197,7 @@
 </tr>
 <tr data-ticker="VNQ">
 <th scope="row" data-v="Real Estate (REITs)">Real Estate (REITs)<span class="tk">VNQ</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +3.94%" class="spark" focusable="false"><line x1="0" y1="18.09" x2="96" y2="18.09" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,18.09 7.74,18.78 12.47,17.02 17.21,15.79 21.95,12.08 26.68,13.65 31.42,14.95 36.16,13.53 40.89,21 45.63,19.24 50.37,19.43 55.11,20.23 59.84,19.35 64.58,15.03 69.32,14.83 74.05,13.72 78.79,11.2 83.53,7.67 88.26,3.15 93,3" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="3" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.04080060705202726">+0.04%</td>
 <td class="n up" data-col="1W" data-v="3.0631018625374873">+3.06%</td>
 <td class="n up" data-col="1M" data-v="3.3863118594822605">+3.39%</td>
@@ -192,6 +207,7 @@
 </tr>
 <tr data-ticker="XLK">
 <th scope="row" data-v="Technology">Technology<span class="tk">XLK</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +3.55%" class="spark" focusable="false"><line x1="0" y1="10.47" x2="96" y2="10.47" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,10.47 7.74,6.53 12.47,8.1 17.21,4.87 21.95,11.58 26.68,15.4 31.42,12.93 36.16,11.52 40.89,18.65 45.63,16.64 50.37,19.72 55.11,21 59.84,16.14 64.58,6.6 69.32,3.61 74.05,3 78.79,7.12 83.53,4.9 88.26,4.09 93,4.33" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="4.33" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.13129698251886923">−0.13%</td>
 <td class="n down" data-col="1W" data-v="-0.40116371261159633">−0.40%</td>
 <td class="n up" data-col="1M" data-v="7.577494133988338">+7.58%</td>
@@ -201,6 +217,7 @@
 </tr>
 <tr data-ticker="XLU">
 <th scope="row" data-v="Utilities">Utilities<span class="tk">XLU</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.98%" class="spark" focusable="false"><line x1="0" y1="9.9" x2="96" y2="9.9" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,9.9 7.74,7.8 12.47,3.94 17.21,3 21.95,4.52 26.68,6.09 31.42,8.88 36.16,8.88 40.89,14.21 45.63,21 50.37,18.85 55.11,20.48 59.84,20.03 64.58,15.23 69.32,13.63 74.05,12.25 78.79,10.65 83.53,8.96 88.26,6.81 93,7.2" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="7.2" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.1373256133660572">−0.14%</td>
 <td class="n up" data-col="1W" data-v="2.3697753553387546">+2.37%</td>
 <td class="n up" data-col="1M" data-v="0.867449929151487">+0.87%</td>
@@ -211,12 +228,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="EQ_DM">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-EQ_DM">Equities — Developed Markets</button> <span class="gmeta">n = 8 | Best 1M: Japan +3.0% | Worst 1M: Singapore −2.0%</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-EQ_DM">Equities — Developed Markets</button> <span class="gmeta">n = 8 | Best 1M: Japan +3.0% | Worst 1M: Singapore −2.0%</span></th>
 </tr>
 </tbody>
 <tbody id="g-EQ_DM" class="grows">
 <tr data-ticker="EWA">
 <th scope="row" data-v="Australia">Australia<span class="tk">EWA</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.91%" class="spark" focusable="false"><line x1="0" y1="8.52" x2="96" y2="8.52" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,8.52 7.74,6.31 12.47,3 17.21,3.47 21.95,3.54 26.68,3.68 31.42,5.09 36.16,5.03 40.89,11 45.63,12.23 50.37,16.32 55.11,18.59 59.84,21 64.58,18.05 69.32,17.09 74.05,14.97 78.79,13.73 83.53,11.47 88.26,9.97 93,10.23" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="10.23" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.1470011375396818">−0.15%</td>
 <td class="n up" data-col="1W" data-v="3.8211692666590746">+3.82%</td>
 <td class="n up" data-col="1M" data-v="1.116333182846807">+1.12%</td>
@@ -226,6 +244,7 @@
 </tr>
 <tr data-ticker="EFA">
 <th scope="row" data-v="Developed ex-US (EAFE)">Developed ex-US (EAFE)<span class="tk">EFA</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.40%" class="spark" focusable="false"><line x1="0" y1="7.94" x2="96" y2="7.94" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,7.94 7.74,6.15 12.47,3.47 17.21,3 21.95,4.38 26.68,4.51 31.42,4.42 36.16,3.66 40.89,13.98 45.63,14.17 50.37,17.03 55.11,20.53 59.84,21 64.58,15.74 69.32,14.74 74.05,11.65 78.79,10.17 83.53,8.13 88.26,5.39 93,6.68" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="6.68" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.40747729170907965">−0.41%</td>
 <td class="n up" data-col="1W" data-v="2.6110949485379065">+2.61%</td>
 <td class="n up" data-col="1M" data-v="1.6649955641089509">+1.66%</td>
@@ -235,6 +254,7 @@
 </tr>
 <tr data-ticker="EZU">
 <th scope="row" data-v="Eurozone">Eurozone<span class="tk">EZU</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +1.20%" class="spark" focusable="false"><line x1="0" y1="9.07" x2="96" y2="9.07" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,9.07 7.74,7.77 12.47,4.78 17.21,4.65 21.95,6.39 26.68,3.75 31.42,4.03 36.16,3.1 40.89,15.48 45.63,14.38 50.37,17.61 55.11,20.49 59.84,21 64.58,15.93 69.32,15.1 74.05,10.82 78.79,9.51 83.53,7.11 88.26,3 93,4.95" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="4.95" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.5552020377685651">−0.56%</td>
 <td class="n up" data-col="1W" data-v="3.0196568137690782">+3.02%</td>
 <td class="n up" data-col="1M" data-v="1.9698595217136239">+1.97%</td>
@@ -244,6 +264,7 @@
 </tr>
 <tr data-ticker="EWG">
 <th scope="row" data-v="Germany">Germany<span class="tk">EWG</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +1.74%" class="spark" focusable="false"><line x1="0" y1="10.23" x2="96" y2="10.23" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,10.23 7.74,8.81 12.47,7.96 17.21,7.9 21.95,7.96 26.68,5.85 31.42,5.62 36.16,4.57 40.89,14.85 45.63,15.96 50.37,17.61 55.11,20 59.84,21 64.58,17.18 69.32,16.33 74.05,12.09 78.79,9.66 83.53,6.9 88.26,3 93,5.28" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="5.28" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.7759541622147204">−0.78%</td>
 <td class="n up" data-col="1W" data-v="3.963408369926391">+3.96%</td>
 <td class="n up" data-col="1M" data-v="2.0957991504875206">+2.10%</td>
@@ -253,6 +274,7 @@
 </tr>
 <tr data-ticker="EWJ">
 <th scope="row" data-v="Japan">Japan<span class="tk">EWJ</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.07%" class="spark" focusable="false"><line x1="0" y1="8.36" x2="96" y2="8.36" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,8.36 7.74,5.7 12.47,4.81 17.21,3 21.95,6.07 26.68,9.52 31.42,9.12 36.16,7.83 40.89,16.14 45.63,15.79 50.37,18.2 55.11,21 59.84,19.83 64.58,11.68 69.32,10.96 74.05,8.7 78.79,8.65 83.53,7.59 88.26,7.51 93,8.53" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="8.53" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.41170884085246495">−0.41%</td>
 <td class="n up" data-col="1W" data-v="0.9816120653760807">+0.98%</td>
 <td class="n up" data-col="1M" data-v="2.9950173914119915">+3.00%</td>
@@ -262,6 +284,7 @@
 </tr>
 <tr data-ticker="EWS">
 <th scope="row" data-v="Singapore">Singapore<span class="tk">EWS</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −3.01%" class="spark" focusable="false"><line x1="0" y1="4.23" x2="96" y2="4.23" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,4.23 7.74,3.13 12.47,3.57 17.21,3 21.95,4.66 26.68,8.75 31.42,8.21 36.16,6.2 40.89,12.74 45.63,15.85 50.37,15.97 55.11,21 59.84,20.09 64.58,18.96 69.32,19.52 74.05,16.38 78.79,16.73 83.53,14.56 88.26,12.9 93,13.68" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="13.68" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.2582061720702855">−0.26%</td>
 <td class="n up" data-col="1W" data-v="1.9607860059875692">+1.96%</td>
 <td class="n down" data-col="1M" data-v="-2.04037691458947">−2.04%</td>
@@ -271,6 +294,7 @@
 </tr>
 <tr data-ticker="EWU">
 <th scope="row" data-v="UK">UK<span class="tk">EWU</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.84%" class="spark" focusable="false"><line x1="0" y1="10.67" x2="96" y2="10.67" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,10.67 7.74,10.01 12.47,6.02 17.21,6.55 21.95,5.12 26.68,4.59 31.42,4.2 36.16,3 40.89,10.44 45.63,12.43 50.37,14.51 55.11,18.34 59.84,21 64.58,18.01 69.32,17.32 74.05,14.99 78.79,13.05 83.53,10.62 88.26,8.29 93,8.52" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="8.52" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.08595981491380522">−0.09%</td>
 <td class="n up" data-col="1W" data-v="3.5412028921011585">+3.54%</td>
 <td class="n up" data-col="1M" data-v="1.9810152634189393">+1.98%</td>
@@ -280,6 +304,7 @@
 </tr>
 <tr data-ticker="FLGB">
 <th scope="row" data-v="UK (FTSE UK)">UK (FTSE UK)<span class="tk">FLGB</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.85%" class="spark" focusable="false"><line x1="0" y1="10.09" x2="96" y2="10.09" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,10.09 7.74,9.78 12.47,6.03 17.21,5.95 21.95,5.17 26.68,4.45 31.42,3.59 36.16,3 40.89,10.06 45.63,11.64 50.37,14.3 55.11,18.26 59.84,20.07 64.58,18.1 69.32,21 74.05,18.62 78.79,17.17 83.53,15.23 88.26,12.44 93,12.28" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="12.28" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.0561495181454541">+0.06%</td>
 <td class="n up" data-col="1W" data-v="3.5143743065571886">+3.51%</td>
 <td class="n up" data-col="1M" data-v="0.14048675708395741">+0.14%</td>
@@ -290,12 +315,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="EQ_IDX">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-EQ_IDX">Equities — Specialist &amp; Thematic</button> <span class="gmeta">n = 6 | Best 1M: Cloud Computing +13.9% | Worst 1M: Clean Energy +5.5%</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-EQ_IDX">Equities — Specialist &amp; Thematic</button> <span class="gmeta">n = 6 | Best 1M: Cloud Computing +13.9% | Worst 1M: Clean Energy +5.5%</span></th>
 </tr>
 </tbody>
 <tbody id="g-EQ_IDX" class="grows">
 <tr data-ticker="ARKK">
 <th scope="row" data-v="ARK Innovation">ARK Innovation<span class="tk">ARKK</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +6.35%" class="spark" focusable="false"><line x1="0" y1="15.52" x2="96" y2="15.52" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,15.52 7.74,10.67 12.47,8.62 17.21,9.01 21.95,14.44 26.68,18.17 31.42,16.55 36.16,14.29 40.89,21 45.63,20.05 50.37,20.41 55.11,19.74 59.84,16.41 64.58,8.25 69.32,4.66 74.05,3 78.79,6.72 83.53,4.59 88.26,3.62 93,6.1" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="6.1" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-1.541444117944124">−1.54%</td>
 <td class="n down" data-col="1W" data-v="-0.8996021375037744">−0.90%</td>
 <td class="n up" data-col="1M" data-v="12.841451080019173">+12.84%</td>
@@ -305,6 +331,7 @@
 </tr>
 <tr data-ticker="ICLN">
 <th scope="row" data-v="Clean Energy">Clean Energy<span class="tk">ICLN</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.61%" class="spark" focusable="false"><line x1="0" y1="11.59" x2="96" y2="11.59" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,11.59 7.74,3.48 12.47,4.13 17.21,3 21.95,7.05 26.68,12.89 31.42,14.17 36.16,13.86 40.89,21 45.63,19.53 50.37,19.05 55.11,19.87 59.84,16.78 64.58,10.12 69.32,10.6 74.05,9.95 78.79,11.73 83.53,10.77 88.26,9.61 93,10.12" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="10.12" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.2006671127353421">−0.20%</td>
 <td class="n up" data-col="1W" data-v="0.20147570369026813">+0.20%</td>
 <td class="n up" data-col="1M" data-v="5.501790793773709">+5.50%</td>
@@ -314,6 +341,7 @@
 </tr>
 <tr data-ticker="SKYY">
 <th scope="row" data-v="Cloud Computing">Cloud Computing<span class="tk">SKYY</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +9.31%" class="spark" focusable="false"><line x1="0" y1="18.34" x2="96" y2="18.34" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,18.34 7.74,16.1 12.47,15.78 17.21,11.57 21.95,12.66 26.68,15.78 31.42,9.61 36.16,12.24 40.89,18.04 45.63,20.64 50.37,21 55.11,19.84 59.84,16.04 64.58,11.28 69.32,6.24 74.05,4.85 78.79,5.42 83.53,4.88 88.26,3 93,4.45" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="4.45" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.8816521308165792">−0.88%</td>
 <td class="n up" data-col="1W" data-v="1.1117349150655098">+1.11%</td>
 <td class="n up" data-col="1M" data-v="13.85469907165955">+13.85%</td>
@@ -323,6 +351,7 @@
 </tr>
 <tr data-ticker="GURU">
 <th scope="row" data-v="Global X Guru ETF">Global X Guru ETF<span class="tk">GURU</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +2.48%" class="spark" focusable="false"><line x1="0" y1="11.74" x2="96" y2="11.74" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,11.74 7.74,7.43 12.47,4.13 17.21,4.41 21.95,9.2 26.68,12.99 31.42,12.96 36.16,8.38 40.89,18.71 45.63,16.32 50.37,17.46 55.11,21 59.84,15.99 64.58,8.93 69.32,7.06 74.05,4.59 78.79,7.86 83.53,4.96 88.26,3 93,4.16" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="4.16" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.37185778300904415">−0.37%</td>
 <td class="n up" data-col="1W" data-v="0.9343019000595421">+0.93%</td>
 <td class="n up" data-col="1M" data-v="6.317465645926346">+6.32%</td>
@@ -332,6 +361,7 @@
 </tr>
 <tr data-ticker="SOXX">
 <th scope="row" data-v="Semiconductors">Semiconductors<span class="tk">SOXX</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +3.57%" class="spark" focusable="false"><line x1="0" y1="12.79" x2="96" y2="12.79" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,12.79 7.74,6.66 12.47,9.92 17.21,4.51 21.95,13.06 26.68,18.13 31.42,18.93 36.16,14.87 40.89,20.88 45.63,16.46 50.37,20.33 55.11,21 59.84,13.54 64.58,3 69.32,3.04 74.05,4.12 78.79,10.22 83.53,8 88.26,9.2 93,8.45" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="8.45" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.5996092949020593">+0.60%</td>
 <td class="n down" data-col="1W" data-v="-4.121288595148154">−4.12%</td>
 <td class="n up" data-col="1M" data-v="11.602288386355664">+11.60%</td>
@@ -341,6 +371,7 @@
 </tr>
 <tr data-ticker="GRID">
 <th scope="row" data-v="Smart Grid Infra">Smart Grid Infra<span class="tk">GRID</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +3.15%" class="spark" focusable="false"><line x1="0" y1="13.23" x2="96" y2="13.23" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,13.23 7.74,7.27 12.47,6.58 17.21,3 21.95,8 26.68,12.73 31.42,12.9 36.16,11.06 40.89,18.29 45.63,17.87 50.37,19.13 55.11,21 59.84,17.67 64.58,10.94 69.32,9.6 74.05,8.31 78.79,9.98 83.53,7.79 88.26,6.56 93,7.17" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="7.17" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.30346534307280626">−0.30%</td>
 <td class="n up" data-col="1W" data-v="1.2389166019488362">+1.24%</td>
 <td class="n up" data-col="1M" data-v="7.513316383911328">+7.51%</td>
@@ -351,12 +382,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="EQ_APAC">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-EQ_APAC">Equities — Asia Pacific</button> <span class="gmeta">n = 7 | Best 1M: Thailand +2.9% | Worst 1M: ASEAN −2.2%</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-EQ_APAC">Equities — Asia Pacific</button> <span class="gmeta">n = 7 | Best 1M: Thailand +2.9% | Worst 1M: ASEAN −2.2%</span></th>
 </tr>
 </tbody>
 <tbody id="g-EQ_APAC" class="grows">
 <tr data-ticker="ASEA">
 <th scope="row" data-v="ASEAN">ASEAN<span class="tk">ASEA</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −3.74%" class="spark" focusable="false"><line x1="0" y1="4.39" x2="96" y2="4.39" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,4.39 7.74,3.3 12.47,3 17.21,3.15 21.95,4.39 26.68,7.81 31.42,7.96 36.16,7.81 40.89,13.56 45.63,15.1 50.37,16.96 55.11,21 59.84,20.38 64.58,19.61 69.32,20.09 74.05,18.37 78.79,19.61 83.53,16.66 88.26,15.42 93,15.42" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="15.42" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.0">0.00%</td>
 <td class="n up" data-col="1W" data-v="1.6675994898611046">+1.67%</td>
 <td class="n down" data-col="1M" data-v="-2.1925124635538307">−2.19%</td>
@@ -366,6 +398,7 @@
 </tr>
 <tr data-ticker="VPL">
 <th scope="row" data-v="Asia Pacific">Asia Pacific<span class="tk">VPL</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −3.47%" class="spark" focusable="false"><line x1="0" y1="10.3" x2="96" y2="10.3" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,10.3 7.74,7.21 12.47,5.88 17.21,3 21.95,7.02 26.68,9.89 31.42,9.34 36.16,7.25 40.89,15.11 45.63,15.2 50.37,17.93 55.11,21 59.84,19.15 64.58,13.05 69.32,20.16 74.05,18.01 78.79,18.66 83.53,16.9 88.26,16.62 93,17.76" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="17.76" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.5443882302372027">−0.54%</td>
 <td class="n up" data-col="1W" data-v="1.178134958315269">+1.18%</td>
 <td class="n up" data-col="1M" data-v="0.741934538814415">+0.74%</td>
@@ -375,6 +408,7 @@
 </tr>
 <tr data-ticker="AAXJ">
 <th scope="row" data-v="Asia ex-Japan">Asia ex-Japan<span class="tk">AAXJ</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −3.89%" class="spark" focusable="false"><line x1="0" y1="6.21" x2="96" y2="6.21" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,6.21 7.74,3.74 12.47,5.41 17.21,3 21.95,8.29 26.68,12.54 31.42,10.97 36.16,8.95 40.89,15.75 45.63,15.1 50.37,17.96 55.11,21 59.84,16.79 64.58,10.91 69.32,12.87 74.05,11.05 78.79,14.24 83.53,13.5 88.26,13.11 93,14.16" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="14.16" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.5290971199889194">−0.53%</td>
 <td class="n down" data-col="1W" data-v="-0.6605035074591425">−0.66%</td>
 <td class="n up" data-col="1M" data-v="2.0583960512184474">+2.06%</td>
@@ -384,6 +418,7 @@
 </tr>
 <tr data-ticker="CNYA">
 <th scope="row" data-v="China A-Shares">China A-Shares<span class="tk">CNYA</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −3.86%" class="spark" focusable="false"><line x1="0" y1="3.59" x2="96" y2="3.59" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3.59 7.74,4.04 12.47,3 17.21,6.61 21.95,12.34 26.68,16.89 31.42,12.02 36.16,10.76 40.89,14.91 45.63,12.38 50.37,15.9 55.11,18.65 59.84,13.87 64.58,12.83 69.32,12.79 74.05,13.87 78.79,15.59 83.53,19.51 88.26,17.93 93,21" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="21" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.6979095737998153">−0.70%</td>
 <td class="n down" data-col="1W" data-v="-1.8558073237677553">−1.86%</td>
 <td class="n up" data-col="1M" data-v="1.695658487702012">+1.70%</td>
@@ -393,6 +428,7 @@
 </tr>
 <tr data-ticker="EWH">
 <th scope="row" data-v="Hong Kong (MSCI)">Hong Kong (MSCI)<span class="tk">EWH</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.89%" class="spark" focusable="false"><line x1="0" y1="7.52" x2="96" y2="7.52" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,7.52 7.74,5.84 12.47,3.82 17.21,5.37 21.95,4.68 26.68,5.15 31.42,3.82 36.16,3 40.89,11.69 45.63,11.32 50.37,15.84 55.11,20.76 59.84,21 64.58,18.61 69.32,17.78 74.05,16.93 78.79,12.28 83.53,10.84 88.26,9.06 93,9.89" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="9.89" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.31616845868995824">−0.32%</td>
 <td class="n up" data-col="1W" data-v="3.082670958037803">+3.08%</td>
 <td class="n up" data-col="1M" data-v="0.04528870381446115">+0.05%</td>
@@ -402,6 +438,7 @@
 </tr>
 <tr data-ticker="EPHE">
 <th scope="row" data-v="Philippines">Philippines<span class="tk">EPHE</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +1.06%" class="spark" focusable="false"><line x1="0" y1="10.34" x2="96" y2="10.34" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,10.34 7.74,10.68 12.47,17.68 17.21,11.93 21.95,18.92 26.68,15.12 31.42,14.77 36.16,8.4 40.89,14.49 45.63,13.18 50.37,19.27 55.11,14.84 59.84,20.65 64.58,16.15 69.32,12.62 74.05,21 78.79,14.84 83.53,6.53 88.26,4.87 93,3" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="3" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.27624942535851016">+0.28%</td>
 <td class="n up" data-col="1W" data-v="1.396653402246506">+1.40%</td>
 <td class="n up" data-col="1M" data-v="1.9553219523183785">+1.96%</td>
@@ -411,6 +448,7 @@
 </tr>
 <tr data-ticker="THD">
 <th scope="row" data-v="Thailand">Thailand<span class="tk">THD</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.10%" class="spark" focusable="false"><line x1="0" y1="6.35" x2="96" y2="6.35" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,6.35 7.74,5.96 12.47,11.19 17.21,3 21.95,10.94 26.68,11.53 31.42,7.04 36.16,9.56 40.89,18.29 45.63,17.25 50.37,19.03 55.11,21 59.84,18.83 64.58,11.78 69.32,16.27 74.05,13.26 78.79,10.35 83.53,9.85 88.26,4.82 93,6.85" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="6.85" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.41095381371037965">−0.41%</td>
 <td class="n up" data-col="1W" data-v="1.947647232870442">+1.95%</td>
 <td class="n up" data-col="1M" data-v="2.8853097011769524">+2.89%</td>
@@ -421,12 +459,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="EQ_EM">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-EQ_EM">Equities — Emerging Markets</button> <span class="gmeta">n = 12 | Best 1M: Korea +9.3% | Worst 1M: Vietnam −8.8%</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-EQ_EM">Equities — Emerging Markets</button> <span class="gmeta">n = 12 | Best 1M: Korea +9.3% | Worst 1M: Vietnam −8.8%</span></th>
 </tr>
 </tbody>
 <tbody id="g-EQ_EM" class="grows">
 <tr data-ticker="EWZ">
 <th scope="row" data-v="Brazil">Brazil<span class="tk">EWZ</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −6.43%" class="spark" focusable="false"><line x1="0" y1="3" x2="96" y2="3" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3 7.74,6.3 12.47,8.31 17.21,12.56 21.95,13.61 26.68,14.31 31.42,15.95 36.16,13.46 40.89,18.57 45.63,18.17 50.37,20.22 55.11,21 59.84,20.63 64.58,16.39 69.32,15.99 74.05,13.66 78.79,14.64 83.53,13.14 88.26,12.67 93,13.71" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="13.71" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.6596268390627991">−0.66%</td>
 <td class="n up" data-col="1W" data-v="1.4824815685088977">+1.48%</td>
 <td class="n up" data-col="1M" data-v="3.2203944983914212">+3.22%</td>
@@ -436,6 +475,7 @@
 </tr>
 <tr data-ticker="FXI">
 <th scope="row" data-v="China">China<span class="tk">FXI</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.74%" class="spark" focusable="false"><line x1="0" y1="9.79" x2="96" y2="9.79" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,9.79 7.74,10.12 12.47,10.01 17.21,16.11 21.95,18.08 26.68,15.09 31.42,14.5 36.16,15.3 40.89,19.9 45.63,13.48 50.37,18.08 55.11,20.67 59.84,21 64.58,18.66 69.32,16.69 74.05,13.3 78.79,9.65 83.53,5.92 88.26,3 93,7.09" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="7.09" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-1.1016694253279335">−1.10%</td>
 <td class="n up" data-col="1W" data-v="2.6797375313785343">+2.68%</td>
 <td class="n up" data-col="1M" data-v="2.2868599576996607">+2.29%</td>
@@ -445,6 +485,7 @@
 </tr>
 <tr data-ticker="EEM">
 <th scope="row" data-v="EM Broad">EM Broad<span class="tk">EEM</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −3.67%" class="spark" focusable="false"><line x1="0" y1="5.85" x2="96" y2="5.85" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,5.85 7.74,3.47 12.47,5.13 17.21,3 21.95,8.11 26.68,12.08 31.42,10.67 36.16,8.58 40.89,15.8 45.63,14.73 50.37,17.74 55.11,21 59.84,17.12 64.58,10.98 69.32,12.72 74.05,10.93 78.79,14.04 83.53,13.13 88.26,12.51 93,13.76" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="13.76" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.5953425826548897">−0.60%</td>
 <td class="n down" data-col="1W" data-v="-0.49079541286827233">−0.49%</td>
 <td class="n up" data-col="1M" data-v="2.0697465038580276">+2.07%</td>
@@ -454,6 +495,7 @@
 </tr>
 <tr data-ticker="INDA">
 <th scope="row" data-v="India">India<span class="tk">INDA</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −3.16%" class="spark" focusable="false"><line x1="0" y1="3" x2="96" y2="3" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3 7.74,7.9 12.47,9.72 17.21,12.68 21.95,11.94 26.68,7.78 31.42,5.11 36.16,6.65 40.89,13.42 45.63,4.25 50.37,4.37 55.11,5.11 59.84,9.72 64.58,7.5 69.32,8.41 74.05,11.43 78.79,15.13 83.53,15.47 88.26,18.89 93,21" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="21" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.3850538188873598">−0.39%</td>
 <td class="n down" data-col="1W" data-v="-2.229774246611682">−2.23%</td>
 <td class="n down" data-col="1M" data-v="-2.7443591419828106">−2.74%</td>
@@ -463,6 +505,7 @@
 </tr>
 <tr data-ticker="SMIN">
 <th scope="row" data-v="India Small Cap">India Small Cap<span class="tk">SMIN</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.60%" class="spark" focusable="false"><line x1="0" y1="9.66" x2="96" y2="9.66" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,9.66 7.74,14.48 12.47,14.62 17.21,17.1 21.95,19.37 26.68,12.57 31.42,8.46 36.16,7.89 40.89,14.34 45.63,5.27 50.37,3.28 55.11,6.76 59.84,10.02 64.58,3.92 69.32,3 74.05,4.77 78.79,13.49 83.53,12 88.26,12.78 93,21" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="21" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-1.1603548793781338">−1.16%</td>
 <td class="n down" data-col="1W" data-v="-2.5096522050076953">−2.51%</td>
 <td class="n down" data-col="1M" data-v="-0.21714327062603012">−0.22%</td>
@@ -472,6 +515,7 @@
 </tr>
 <tr data-ticker="EIDO">
 <th scope="row" data-v="Indonesia">Indonesia<span class="tk">EIDO</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −4.62%" class="spark" focusable="false"><line x1="0" y1="6.1" x2="96" y2="6.1" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,6.1 7.74,3 12.47,4.28 17.21,9.02 21.95,7.56 26.68,9.38 31.42,9.02 36.16,11.74 40.89,12.47 45.63,13.93 50.37,18.47 55.11,20.43 59.84,21 64.58,20.43 69.32,15.22 74.05,15.59 78.79,15.59 83.53,13.91 88.26,13.74 93,15.22" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="15.22" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.7850826987280901">−0.79%</td>
 <td class="n" data-col="1W" data-v="0.0">0.00%</td>
 <td class="n down" data-col="1M" data-v="-1.533685490259673">−1.53%</td>
@@ -481,6 +525,7 @@
 </tr>
 <tr data-ticker="EWY">
 <th scope="row" data-v="Korea">Korea<span class="tk">EWY</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −2.42%" class="spark" focusable="false"><line x1="0" y1="12.25" x2="96" y2="12.25" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,12.25 7.74,8.45 12.47,9.11 17.21,3 21.95,9.3 26.68,12.78 31.42,10.67 36.16,6.84 40.89,13.87 45.63,14.34 50.37,16.93 55.11,21 59.84,16.79 64.58,11.53 69.32,14.93 74.05,12.9 78.79,15.7 83.53,12.97 88.26,13.62 93,15.35" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="15.35" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-1.3655405506316165">−1.37%</td>
 <td class="n down" data-col="1W" data-v="-0.33498020270044115">−0.33%</td>
 <td class="n up" data-col="1M" data-v="9.332672303311584">+9.33%</td>
@@ -490,6 +535,7 @@
 </tr>
 <tr data-ticker="EWW">
 <th scope="row" data-v="Mexico">Mexico<span class="tk">EWW</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.29%" class="spark" focusable="false"><line x1="0" y1="5.15" x2="96" y2="5.15" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,5.15 7.74,5.91 12.47,3 17.21,6.55 21.95,7.73 26.68,9.42 31.42,9.64 36.16,7.4 40.89,15.48 45.63,14.87 50.37,16.77 55.11,18.39 59.84,21 64.58,17.58 69.32,15.46 74.05,13.31 78.79,10.09 83.53,8.89 88.26,8.36 93,7.97" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="7.97" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.18252913674505766">+0.18%</td>
 <td class="n up" data-col="1W" data-v="3.585948488957813">+3.59%</td>
 <td class="n down" data-col="1M" data-v="-1.077465908330033">−1.08%</td>
@@ -499,6 +545,7 @@
 </tr>
 <tr data-ticker="KSA">
 <th scope="row" data-v="Saudi Arabia">Saudi Arabia<span class="tk">KSA</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −3.93%" class="spark" focusable="false"><line x1="0" y1="6.47" x2="96" y2="6.47" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,6.47 7.74,5.57 12.47,3.72 17.21,3 21.95,4.12 26.68,5.24 31.42,5.64 36.16,7.3 40.89,9.61 45.63,9.22 50.37,14.2 55.11,20.06 59.84,21 64.58,16.45 69.32,14.24 74.05,15.9 78.79,15.29 83.53,17.78 88.26,17.67 93,20.67" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="20.67" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.8579908937079717">−0.86%</td>
 <td class="n down" data-col="1W" data-v="-1.816591641308929">−1.82%</td>
 <td class="n down" data-col="1M" data-v="-2.4999547708837278">−2.50%</td>
@@ -508,6 +555,7 @@
 </tr>
 <tr data-ticker="EZA">
 <th scope="row" data-v="South Africa">South Africa<span class="tk">EZA</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.03%" class="spark" focusable="false"><line x1="0" y1="12.23" x2="96" y2="12.23" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,12.23 7.74,12.92 12.47,10 17.21,9.43 21.95,8.43 26.68,8.3 31.42,7.44 36.16,3 40.89,15.55 45.63,12.11 50.37,18.84 55.11,19.33 59.84,21 64.58,17.41 69.32,16.78 74.05,14.3 78.79,14.91 83.53,10.69 88.26,9.16 93,12.16" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="12.16" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-1.2065900152836706">−1.21%</td>
 <td class="n up" data-col="1W" data-v="1.9175767451951042">+1.92%</td>
 <td class="n up" data-col="1M" data-v="2.642726419703312">+2.64%</td>
@@ -517,6 +565,7 @@
 </tr>
 <tr data-ticker="EWT">
 <th scope="row" data-v="Taiwan">Taiwan<span class="tk">EWT</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −8.03%" class="spark" focusable="false"><line x1="0" y1="6.56" x2="96" y2="6.56" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,6.56 7.74,3 12.47,6.21 17.21,3.3 21.95,7.77 26.68,13.39 31.42,12.07 36.16,9.99 40.89,15.28 45.63,16.2 50.37,18.25 55.11,21 59.84,15.48 64.58,9.31 69.32,11.44 74.05,10.75 78.79,14.78 83.53,15.9 88.26,15.35 93,14.82" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="14.82" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.5699142777576993">+0.57%</td>
 <td class="n down" data-col="1W" data-v="-3.4359945466044484">−3.44%</td>
 <td class="n up" data-col="1M" data-v="0.15991155568697568">+0.16%</td>
@@ -526,6 +575,7 @@
 </tr>
 <tr data-ticker="VNM">
 <th scope="row" data-v="Vietnam">Vietnam<span class="tk">VNM</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −6.65%" class="spark" focusable="false"><line x1="0" y1="5.69" x2="96" y2="5.69" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,5.69 7.74,3 12.47,6.98 17.21,12.23 21.95,10.39 26.68,8.39 31.42,10.53 36.16,5.97 40.89,8.96 45.63,10.09 50.37,9.54 55.11,9.54 59.84,5.97 64.58,7.67 69.32,9.68 74.05,15.25 78.79,14.07 83.53,14.07 88.26,17.39 93,21" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="21" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-1.6490765337486168">−1.65%</td>
 <td class="n down" data-col="1W" data-v="-5.007646832335178">−5.01%</td>
 <td class="n down" data-col="1M" data-v="-8.7890090364658">−8.79%</td>
@@ -536,12 +586,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="DEFENCE">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-DEFENCE">Defence &amp; Geopolitical</button> <span class="gmeta">n = 2 | Best 1M: S&amp;P Aerospace &amp; Defence +11.7% | Worst 1M: US Aerospace &amp; Defence +10.0%</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-DEFENCE">Defence &amp; Geopolitical</button> <span class="gmeta">n = 2 | Best 1M: S&amp;P Aerospace &amp; Defence +11.7% | Worst 1M: US Aerospace &amp; Defence +10.0%</span></th>
 </tr>
 </tbody>
 <tbody id="g-DEFENCE" class="grows">
 <tr data-ticker="XAR">
 <th scope="row" data-v="S&amp;P Aerospace &amp; Defence">S&amp;P Aerospace &amp; Defence<span class="tk">XAR</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +6.77%" class="spark" focusable="false"><line x1="0" y1="21" x2="96" y2="21" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,21 7.74,17.21 12.47,14.9 17.21,9.44 21.95,13.38 26.68,19.03 31.42,15.92 36.16,9.3 40.89,14.83 45.63,12.61 50.37,13.61 55.11,17.87 59.84,20.57 64.58,15.11 69.32,9.01 74.05,3 78.79,6.56 83.53,4.45 88.26,3.45 93,5.65" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="5.65" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.9043049190430308">−0.90%</td>
 <td class="n up" data-col="1W" data-v="1.4076231632213831">+1.41%</td>
 <td class="n up" data-col="1M" data-v="11.741796208604537">+11.74%</td>
@@ -551,6 +602,7 @@
 </tr>
 <tr data-ticker="ITA">
 <th scope="row" data-v="US Aerospace &amp; Defence">US Aerospace &amp; Defence<span class="tk">ITA</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +6.23%" class="spark" focusable="false"><line x1="0" y1="17.94" x2="96" y2="17.94" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,17.94 7.74,14.99 12.47,13.16 17.21,9.95 21.95,11.73 26.68,15.6 31.42,13.83 36.16,9.12 40.89,14.08 45.63,11.2 50.37,13.05 55.11,17.56 59.84,21 64.58,16.65 69.32,11.15 74.05,6.71 78.79,7.76 83.53,4.7 88.26,3 93,4.03" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="4.03" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.43507163835643237">−0.44%</td>
 <td class="n up" data-col="1W" data-v="3.098971526370531">+3.10%</td>
 <td class="n up" data-col="1M" data-v="9.96799686978791">+9.97%</td>
@@ -561,12 +613,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="FI">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-FI">Fixed Income &amp; Credit</button> <span class="gmeta">n = 16 | Best 1M: Convertible Bonds +4.4% | Worst 1M: Municipal HY −3.0%</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-FI">Fixed Income &amp; Credit</button> <span class="gmeta">n = 16 | Best 1M: Convertible Bonds +4.4% | Worst 1M: Municipal HY −3.0%</span></th>
 </tr>
 </tbody>
 <tbody id="g-FI" class="grows">
 <tr data-ticker="BIL">
 <th scope="row" data-v="Cash (T-Bills)">Cash (T-Bills)<span class="tk">BIL</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.31%" class="spark" focusable="false"><line x1="0" y1="21" x2="96" y2="21" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,21 7.74,19.84 12.47,19.84 17.21,18.68 21.95,16.94 26.68,16.35 31.42,15.19 36.16,14.61 40.89,14.03 45.63,12.29 50.37,11.71 55.11,11.13 59.84,10.55 64.58,10.55 69.32,8.23 74.05,7.65 78.79,6.48 83.53,6.48 88.26,4.16 93,3" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="3" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.02189733150814721">+0.02%</td>
 <td class="n up" data-col="1W" data-v="0.0974879218651914">+0.10%</td>
 <td class="n up" data-col="1M" data-v="0.34613717633298346">+0.35%</td>
@@ -576,6 +629,7 @@
 </tr>
 <tr data-ticker="CWB">
 <th scope="row" data-v="Convertible Bonds">Convertible Bonds<span class="tk">CWB</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +2.01%" class="spark" focusable="false"><line x1="0" y1="11.43" x2="96" y2="11.43" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,11.43 7.74,7.29 12.47,6.62 17.21,3.96 21.95,9.21 26.68,11.69 31.42,11.28 36.16,10.61 40.89,17.05 45.63,18.04 50.37,20.56 55.11,21 59.84,16.79 64.58,8.62 69.32,5.55 74.05,3.74 78.79,5.81 83.53,4.22 88.26,3 93,4" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="4" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.2601884966692891">−0.26%</td>
 <td class="n up" data-col="1W" data-v="0.4108655288467711">+0.41%</td>
 <td class="n up" data-col="1M" data-v="4.367978050796473">+4.37%</td>
@@ -585,6 +639,7 @@
 </tr>
 <tr data-ticker="EMLC">
 <th scope="row" data-v="EM Local Currency">EM Local Currency<span class="tk">EMLC</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.51%" class="spark" focusable="false"><line x1="0" y1="5.5" x2="96" y2="5.5" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,5.5 7.74,5 12.47,6.33 17.21,13.33 21.95,15.5 26.68,10.5 31.42,9.83 36.16,3 40.89,21 45.63,14 50.37,16.17 55.11,14 59.84,17.5 64.58,9.17 69.32,14.67 74.05,10.5 78.79,12.67 83.53,9.83 88.26,4.33 93,14" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="14" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.5833307902018192">−0.58%</td>
 <td class="n up" data-col="1W" data-v="0.04192968017562304">+0.04%</td>
 <td class="n down" data-col="1M" data-v="-0.14025612668616683">−0.14%</td>
@@ -594,6 +649,7 @@
 </tr>
 <tr data-ticker="EMB">
 <th scope="row" data-v="EM USD Sovereign">EM USD Sovereign<span class="tk">EMB</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.03%" class="spark" focusable="false"><line x1="0" y1="4.58" x2="96" y2="4.58" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,4.58 7.74,16.73 12.47,16.95 17.21,21 21.95,12.67 26.68,15.15 31.42,10.88 36.16,3 40.89,10.2 45.63,11.78 50.37,11.55 55.11,13.35 59.84,12.45 64.58,14.25 69.32,9.53 74.05,10.2 78.79,7.27 83.53,4.12 88.26,3.45 93,5.25" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="5.25" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.07781202260628284">−0.08%</td>
 <td class="n up" data-col="1W" data-v="0.18947633374093442">+0.19%</td>
 <td class="n up" data-col="1M" data-v="0.07023225225719631">+0.07%</td>
@@ -603,6 +659,7 @@
 </tr>
 <tr data-ticker="HYG">
 <th scope="row" data-v="HY Credit">HY Credit<span class="tk">HYG</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.64%" class="spark" focusable="false"><line x1="0" y1="15.16" x2="96" y2="15.16" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,15.16 7.74,14.84 12.47,12.89 17.21,12.89 21.95,12.57 26.68,16.62 31.42,15.49 36.16,12.73 40.89,21 45.63,17.43 50.37,17.76 55.11,18.41 59.84,18.24 64.58,14.35 69.32,10.14 74.05,7.54 78.79,8.35 83.53,6.73 88.26,3 93,4.78" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="4.78" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.10475556917308726">−0.10%</td>
 <td class="n up" data-col="1W" data-v="0.3287743253419073">+0.33%</td>
 <td class="n up" data-col="1M" data-v="0.7723999149840122">+0.77%</td>
@@ -612,6 +669,7 @@
 </tr>
 <tr data-ticker="LQD">
 <th scope="row" data-v="IG Credit">IG Credit<span class="tk">LQD</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.15%" class="spark" focusable="false"><line x1="0" y1="10.93" x2="96" y2="10.93" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,10.93 7.74,21 12.47,20.08 17.21,19.17 21.95,15.2 26.68,15.66 31.42,15.36 36.16,9.1 40.89,7.73 45.63,7.12 50.37,4.07 55.11,3 59.84,9.25 64.58,12.15 69.32,8.95 74.05,12.46 78.79,13.22 83.53,11.54 88.26,11.39 93,13.22" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="13.22" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.11646229184373302">−0.12%</td>
 <td class="n down" data-col="1W" data-v="-0.2713166546286838">−0.27%</td>
 <td class="n down" data-col="1M" data-v="-0.45157143064822325">−0.45%</td>
@@ -621,6 +679,7 @@
 </tr>
 <tr data-ticker="MUB">
 <th scope="row" data-v="Municipal Bonds">Municipal Bonds<span class="tk">MUB</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.61%" class="spark" focusable="false"><line x1="0" y1="3" x2="96" y2="3" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3 7.74,8.31 12.47,6.57 17.21,5.07 21.95,3.75 26.68,5.9 31.42,7.98 36.16,7.98 40.89,10.88 45.63,10.96 50.37,11.79 55.11,11.71 59.84,10.55 64.58,12.04 69.32,14.53 74.05,17.27 78.79,21 83.53,20.25 88.26,18.1 93,16.35" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="16.35" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.2161961636052201">+0.22%</td>
 <td class="n down" data-col="1W" data-v="-0.22502272732531914">−0.23%</td>
 <td class="n down" data-col="1M" data-v="-1.8255450715798927">−1.83%</td>
@@ -630,6 +689,7 @@
 </tr>
 <tr data-ticker="HYD">
 <th scope="row" data-v="Municipal HY">Municipal HY<span class="tk">HYD</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −2.83%" class="spark" focusable="false"><line x1="0" y1="3" x2="96" y2="3" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3 7.74,8.55 12.47,10.3 17.21,7.58 21.95,7.17 26.68,8.09 31.42,7.27 36.16,5.57 40.89,7.78 45.63,8.55 50.37,9.69 55.11,9.58 59.84,9.27 64.58,10.92 69.32,13.13 74.05,17.76 78.79,21 83.53,18.79 88.26,19.66 93,17.55" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="17.55" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.42167565180815103">+0.42%</td>
 <td class="n down" data-col="1W" data-v="-0.8740856932654695">−0.87%</td>
 <td class="n down" data-col="1M" data-v="-3.046439472701523">−3.05%</td>
@@ -639,6 +699,7 @@
 </tr>
 <tr data-ticker="PFF">
 <th scope="row" data-v="Preferred Securities">Preferred Securities<span class="tk">PFF</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.93%" class="spark" focusable="false"><line x1="0" y1="8.82" x2="96" y2="8.82" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,8.82 7.74,3.91 12.47,3 17.21,6.01 21.95,9.03 26.68,11.13 31.42,13.07 36.16,10.8 40.89,16.5 45.63,16.95 50.37,18.44 55.11,21 59.84,18.44 64.58,11.88 69.32,8.9 74.05,7.25 78.79,6.92 83.53,5.72 88.26,3.91 93,4.98" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="4.98" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.25271335828448427">−0.25%</td>
 <td class="n up" data-col="1W" data-v="0.9499390338363112">+0.95%</td>
 <td class="n up" data-col="1M" data-v="2.2599570391869106">+2.26%</td>
@@ -648,6 +709,7 @@
 </tr>
 <tr data-ticker="VCSH">
 <th scope="row" data-v="ST IG Corporates">ST IG Corporates<span class="tk">VCSH</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.29%" class="spark" focusable="false"><line x1="0" y1="9.99" x2="96" y2="9.99" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,9.99 7.74,16.43 12.47,16.43 17.21,15.63 21.95,11.33 26.68,11.87 31.42,11.87 36.16,9.18 40.89,8.37 45.63,7.84 50.37,4.61 55.11,3 59.84,5.42 64.58,20.19 69.32,18.31 74.05,21 78.79,19.12 83.53,18.58 88.26,16.16 93,17.78" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="17.78" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.06478608727426005">−0.06%</td>
 <td class="n up" data-col="1W" data-v="0.012971256842564394">+0.01%</td>
 <td class="n down" data-col="1M" data-v="-0.44603070784722254">−0.45%</td>
@@ -657,6 +719,7 @@
 </tr>
 <tr data-ticker="BKLN">
 <th scope="row" data-v="Senior Loans">Senior Loans<span class="tk">BKLN</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.73%" class="spark" focusable="false"><line x1="0" y1="21" x2="96" y2="21" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,21 7.74,15.39 12.47,13.45 17.21,12.48 21.95,14.42 26.68,14.42 31.42,13.45 36.16,12.48 40.89,18.1 45.63,14.42 50.37,13.45 55.11,13.45 59.84,9.58 64.58,8.61 69.32,7.65 74.05,6.87 78.79,7.65 83.53,4.94 88.26,3 93,6.87" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="6.87" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.19521234077850558">−0.20%</td>
 <td class="n up" data-col="1W" data-v="0.04892479755649326">+0.05%</td>
 <td class="n up" data-col="1M" data-v="0.8830770660975373">+0.88%</td>
@@ -666,6 +729,7 @@
 </tr>
 <tr data-ticker="SHY">
 <th scope="row" data-v="Treasuries 1-3Y">Treasuries 1-3Y<span class="tk">SHY</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.13%" class="spark" focusable="false"><line x1="0" y1="12.92" x2="96" y2="12.92" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,12.92 7.74,19.53 12.47,20.63 17.21,21 21.95,14.76 26.68,14.02 31.42,14.76 36.16,12.92 40.89,11.08 45.63,5.94 50.37,5.2 55.11,3 59.84,3 64.58,9.24 69.32,8.51 74.05,11.08 78.79,10.35 83.53,9.98 88.26,7.41 93,8.14" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="8.14" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.012319126308757422">−0.01%</td>
 <td class="n up" data-col="1W" data-v="0.012331569664914">+0.01%</td>
 <td class="n" data-col="1M" data-v="-0.0019374072619093852">0.00%</td>
@@ -675,6 +739,7 @@
 </tr>
 <tr data-ticker="TLT">
 <th scope="row" data-v="Treasuries 20Y+">Treasuries 20Y+<span class="tk">TLT</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.47%" class="spark" focusable="false"><line x1="0" y1="11.17" x2="96" y2="11.17" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,11.17 7.74,20.42 12.47,21 17.21,20.48 21.95,15.94 26.68,15.08 31.42,16.86 36.16,11.97 40.89,8.58 45.63,6.97 50.37,3 55.11,3.06 59.84,7.95 64.58,15.48 69.32,14.85 74.05,17.38 78.79,18.12 83.53,18.07 88.26,19.62 93,19.62" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="19.62" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.0">0.00%</td>
 <td class="n down" data-col="1W" data-v="-0.8339534472063703">−0.83%</td>
 <td class="n down" data-col="1M" data-v="-2.34209565278789">−2.34%</td>
@@ -684,6 +749,7 @@
 </tr>
 <tr data-ticker="IEF">
 <th scope="row" data-v="Treasuries 7-10Y">Treasuries 7-10Y<span class="tk">IEF</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.30%" class="spark" focusable="false"><line x1="0" y1="11.58" x2="96" y2="11.58" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,11.58 7.74,19.71 12.47,20.82 17.21,21 21.95,16.11 26.68,15.18 31.42,16.2 36.16,12.23 40.89,9.65 45.63,7.52 50.37,4.48 55.11,3 59.84,6.88 64.58,13.15 69.32,11.95 74.05,14.35 78.79,13.89 83.53,13.98 88.26,14.26 93,14.35" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="14.35" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.011024066858145165">−0.01%</td>
 <td class="n down" data-col="1W" data-v="-0.25288151210158816">−0.25%</td>
 <td class="n down" data-col="1M" data-v="-0.7618175526997062">−0.76%</td>
@@ -693,6 +759,7 @@
 </tr>
 <tr data-ticker="AGG">
 <th scope="row" data-v="US Aggregate">US Aggregate<span class="tk">AGG</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.17%" class="spark" focusable="false"><line x1="0" y1="11.73" x2="96" y2="11.73" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,11.73 7.74,20.73 12.47,21 17.21,20.73 21.95,15.68 26.68,15.14 31.42,15.95 36.16,11.05 40.89,8.45 45.63,6.95 50.37,3.68 55.11,3 59.84,6.95 64.58,12.41 69.32,11.18 74.05,14.18 78.79,14.18 83.53,13.36 88.26,13.23 93,14.05" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="14.05" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.05241959542693353">−0.05%</td>
 <td class="n down" data-col="1W" data-v="-0.20934119292458364">−0.21%</td>
 <td class="n down" data-col="1M" data-v="-0.5271746021991763">−0.53%</td>
@@ -702,6 +769,7 @@
 </tr>
 <tr data-ticker="TIP">
 <th scope="row" data-v="US TIPS">US TIPS<span class="tk">TIP</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.70%" class="spark" focusable="false"><line x1="0" y1="6.33" x2="96" y2="6.33" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,6.33 7.74,14.95 12.47,18.73 17.21,21 21.95,16.61 26.68,14.34 31.42,14.65 36.16,8.9 40.89,5.87 45.63,6.63 50.37,3 55.11,4.21 59.84,6.33 64.58,11.62 69.32,16.31 74.05,18.43 78.79,16.92 83.53,16.16 88.26,17.82 93,16.92" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="16.92" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.06722982421984991">+0.07%</td>
 <td class="n down" data-col="1W" data-v="-0.03837754412264749">−0.04%</td>
 <td class="n down" data-col="1M" data-v="-0.8562086762992194">−0.86%</td>
@@ -712,12 +780,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="FI_INTL">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-FI_INTL">Fixed Income — International</button> <span class="gmeta">n = 5 | Best 1M: Intl High Yield −0.2% | Worst 1M: Intl Govt Bonds −2.0%</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-FI_INTL">Fixed Income — International</button> <span class="gmeta">n = 5 | Best 1M: Intl High Yield −0.2% | Worst 1M: Intl Govt Bonds −2.0%</span></th>
 </tr>
 </tbody>
 <tbody id="g-FI_INTL" class="grows">
 <tr data-ticker="BNDW">
 <th scope="row" data-v="Global Aggregate">Global Aggregate<span class="tk">BNDW</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.97%" class="spark" focusable="false"><line x1="0" y1="11.14" x2="96" y2="11.14" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,11.14 7.74,16.73 12.47,16.42 17.21,16.22 21.95,12.76 26.68,11.64 31.42,11.03 36.16,9.1 40.89,7.88 45.63,6.25 50.37,3.2 55.11,3 59.84,5.03 64.58,19.58 69.32,18.25 74.05,20.49 78.79,20.8 83.53,21 88.26,20.69 93,21" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="21" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.030188169854006297">−0.03%</td>
 <td class="n down" data-col="1W" data-v="-0.2710847907219205">−0.27%</td>
 <td class="n down" data-col="1M" data-v="-0.9217907067533893">−0.92%</td>
@@ -727,6 +796,7 @@
 </tr>
 <tr data-ticker="BNDX">
 <th scope="row" data-v="Intl Bonds">Intl Bonds<span class="tk">BNDX</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.37%" class="spark" focusable="false"><line x1="0" y1="10.7" x2="96" y2="10.7" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,10.7 7.74,13.94 12.47,13.15 17.21,13.15 21.95,9.84 26.68,8.76 31.42,8.04 36.16,7.39 40.89,6.38 45.63,5.02 50.37,3.36 55.11,3 59.84,4.08 64.58,19.78 69.32,18.26 74.05,19.63 78.79,20.86 83.53,21 88.26,20.57 93,20.57" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="20.57" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.0">0.00%</td>
 <td class="n down" data-col="1W" data-v="-0.3184069707822257">−0.32%</td>
 <td class="n down" data-col="1M" data-v="-1.1000300870757762">−1.10%</td>
@@ -736,6 +806,7 @@
 </tr>
 <tr data-ticker="IGOV">
 <th scope="row" data-v="Intl Govt Bonds">Intl Govt Bonds<span class="tk">IGOV</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.73%" class="spark" focusable="false"><line x1="0" y1="5.88" x2="96" y2="5.88" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,5.88 7.74,13.14 12.47,11.39 17.21,14.71 21.95,10.25 26.68,6.76 31.42,5.01 36.16,3 40.89,12.96 45.63,6.76 50.37,9.64 55.11,9.82 59.84,17.33 64.58,14.45 69.32,17.85 74.05,17.42 78.79,19.25 83.53,19.86 88.26,17.59 93,21" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="21" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.3957823742473554">−0.40%</td>
 <td class="n down" data-col="1W" data-v="-0.36948902587389254">−0.37%</td>
 <td class="n down" data-col="1M" data-v="-1.9815485212796746">−1.98%</td>
@@ -745,6 +816,7 @@
 </tr>
 <tr data-ticker="IHY">
 <th scope="row" data-v="Intl High Yield">Intl High Yield<span class="tk">IHY</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.26%" class="spark" focusable="false"><line x1="0" y1="3" x2="96" y2="3" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3 7.74,5.4 12.47,4.65 17.21,6.15 21.95,4.65 26.68,5.4 31.42,4.65 36.16,3.9 40.89,12.15 45.63,10.65 50.37,12.15 55.11,14.4 59.84,21 64.58,15.75 69.32,11.4 74.05,10.65 78.79,9.15 83.53,9.9 88.26,6.15 93,6.9" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="6.9" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.04945711781123574">−0.05%</td>
 <td class="n up" data-col="1W" data-v="0.29776410460675695">+0.30%</td>
 <td class="n down" data-col="1M" data-v="-0.21255496339854796">−0.21%</td>
@@ -754,6 +826,7 @@
 </tr>
 <tr data-ticker="IGIB">
 <th scope="row" data-v="US IG Corp 5-10Y">US IG Corp 5-10Y<span class="tk">IGIB</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.08%" class="spark" focusable="false"><line x1="0" y1="9.94" x2="96" y2="9.94" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,9.94 7.74,21 12.47,20.25 17.21,19.88 21.95,14.44 26.68,14.44 31.42,15.19 36.16,8.81 40.89,8.06 45.63,6.94 50.37,4.12 55.11,3 59.84,8.06 64.58,12.56 69.32,9 74.05,12.56 78.79,12.56 83.53,10.5 88.26,9.38 93,11.44" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="11.44" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.11843934755574326">−0.12%</td>
 <td class="n down" data-col="1W" data-v="-0.1381482087108532">−0.14%</td>
 <td class="n down" data-col="1M" data-v="-0.3183099101717768">−0.32%</td>
@@ -764,12 +837,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="RATES">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-RATES">Sovereign Rates</button> <span class="gmeta">n = 4 | Best 1M: 5Y Treasury Yield +21 bp | Worst 1M: 13-Week T-Bill Yield +15 bp</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-RATES">Sovereign Rates</button> <span class="gmeta">n = 4 | Best 1M: 5Y Treasury Yield +21 bp | Worst 1M: 13-Week T-Bill Yield +15 bp</span></th>
 </tr>
 </tbody>
 <tbody id="g-RATES" class="grows">
 <tr data-ticker="^TNX">
 <th scope="row" data-v="10Y Treasury Yield">10Y Treasury Yield †<span class="tk">^TNX</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +2.30%" class="spark" focusable="false"><line x1="0" y1="14.61" x2="96" y2="14.61" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,14.61 7.74,4.68 12.47,3 17.21,3 21.95,7.11 26.68,8.45 31.42,8.45 36.16,13.57 40.89,14.17 45.63,17.64 50.37,19.47 55.11,21 59.84,16.74 64.58,10.95 69.32,10.36 74.05,8 78.79,7.93 83.53,6.66 88.26,6.66 93,6.02" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="6.02" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.7999897003173606">+1 bp</td>
 <td class="n" data-col="1W" data-v="5.699968338012673">+6 bp</td>
 <td class="n" data-col="1M" data-v="18.799972534179645">+19 bp</td>
@@ -779,6 +853,7 @@
 </tr>
 <tr data-ticker="^IRX">
 <th scope="row" data-v="13-Week T-Bill Yield">13-Week T-Bill Yield †<span class="tk">^IRX</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +3.93%" class="spark" focusable="false"><line x1="0" y1="21" x2="96" y2="21" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,21 7.74,15.24 12.47,14.48 17.21,14.68 21.95,14.21 26.68,12.85 31.42,11.42 36.16,11.82 40.89,12.1 45.63,11.62 50.37,9.87 55.11,9.04 59.84,8.72 64.58,8.25 69.32,7.29 74.05,6.06 78.79,3.48 83.53,3 88.26,3.48 93,5.38" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="5.38" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="-1.9999980926513894">−2 bp</td>
 <td class="n" data-col="1W" data-v="1.9999980926513894">+2 bp</td>
 <td class="n" data-col="1M" data-v="15.499973297119162">+15 bp</td>
@@ -788,6 +863,7 @@
 </tr>
 <tr data-ticker="^TYX">
 <th scope="row" data-v="30Y Treasury Yield">30Y Treasury Yield †<span class="tk">^TYX</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +2.58%" class="spark" focusable="false"><line x1="0" y1="15.59" x2="96" y2="15.59" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,15.59 7.74,5.1 12.47,4.17 17.21,4.8 21.95,8.51 26.68,9.59 31.42,9.49 36.16,14.56 40.89,15.39 45.63,18.71 50.37,21 55.11,20.9 59.84,15.88 64.58,9.78 69.32,9.05 74.05,6.56 78.79,5.54 83.53,4.07 88.26,3.54 93,3" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="3" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.6000041961670144">+1 bp</td>
 <td class="n" data-col="1W" data-v="6.5999984741210715">+7 bp</td>
 <td class="n" data-col="1M" data-v="20.300006866455057">+20 bp</td>
@@ -797,6 +873,7 @@
 </tr>
 <tr data-ticker="^FVX">
 <th scope="row" data-v="5Y Treasury Yield">5Y Treasury Yield †<span class="tk">^FVX</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +2.40%" class="spark" focusable="false"><line x1="0" y1="15.01" x2="96" y2="15.01" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,15.01 7.74,5.6 12.47,3.27 17.21,3 21.95,7.59 26.68,9.19 31.42,8.41 36.16,13.44 40.89,13.64 45.63,16.59 50.37,18.67 55.11,21 59.84,17.24 64.58,11.49 69.32,10.56 74.05,7.96 78.79,8.03 83.53,6.87 88.26,7.38 93,6.8" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="6.8" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.7999897003173606">+1 bp</td>
 <td class="n" data-col="1W" data-v="5.2000045776366965">+5 bp</td>
 <td class="n" data-col="1M" data-v="21.000003814697244">+21 bp</td>
@@ -807,12 +884,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="CMD">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-CMD">Commodities</button> <span class="gmeta">n = 12 | Best 1M: Platinum +7.4% | Worst 1M: Natural Gas −12.9%</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-CMD">Commodities</button> <span class="gmeta">n = 12 | Best 1M: Platinum +7.4% | Worst 1M: Natural Gas −12.9%</span></th>
 </tr>
 </tbody>
 <tbody id="g-CMD" class="grows">
 <tr data-ticker="DBA">
 <th scope="row" data-v="Agriculture">Agriculture<span class="tk">DBA</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −3.66%" class="spark" focusable="false"><line x1="0" y1="6.46" x2="96" y2="6.46" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,6.46 7.74,3 12.47,4.07 17.21,4.51 21.95,6.3 26.68,7.05 31.42,8.72 36.16,8.72 40.89,9.32 45.63,12.62 50.37,12.3 55.11,14.13 59.84,16.83 64.58,12.77 69.32,9.91 74.05,16.83 78.79,19.65 83.53,16.07 88.26,16.67 93,21" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="21" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-1.1244703576289705">−1.12%</td>
 <td class="n down" data-col="1W" data-v="-2.8201211035552953">−2.82%</td>
 <td class="n down" data-col="1M" data-v="-3.189066620052239">−3.19%</td>
@@ -822,6 +900,7 @@
 </tr>
 <tr data-ticker="BNO">
 <th scope="row" data-v="Brent Oil (BNO)">Brent Oil (BNO)<span class="tk">BNO</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.42%" class="spark" focusable="false"><line x1="0" y1="10.06" x2="96" y2="10.06" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,10.06 7.74,4.49 12.47,3 17.21,7.19 21.95,8.71 26.68,11.83 31.42,10.04 36.16,11.25 40.89,11.48 45.63,18.73 50.37,18.64 55.11,21 59.84,15.77 64.58,11.99 69.32,10.74 74.05,10.13 78.79,6.13 83.53,10.19 88.26,11.38 93,10.61" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="10.61" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.5951342729946685">+0.60%</td>
 <td class="n up" data-col="1W" data-v="0.10152516893429109">+0.10%</td>
 <td class="n down" data-col="1M" data-v="-0.4040432193629373">−0.40%</td>
@@ -831,6 +910,7 @@
 </tr>
 <tr data-ticker="DBC">
 <th scope="row" data-v="Broad Commodities">Broad Commodities<span class="tk">DBC</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −4.43%" class="spark" focusable="false"><line x1="0" y1="10.02" x2="96" y2="10.02" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,10.02 7.74,5.38 12.47,3 17.21,5.03 21.95,6.72 26.68,9.52 31.42,8.58 36.16,6.97 40.89,10.51 45.63,15.42 50.37,17.36 55.11,18.2 59.84,16.44 64.58,11.53 69.32,11.7 74.05,17.7 78.79,16.09 83.53,17.88 88.26,19.04 93,21" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="21" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.812719252427152">−0.81%</td>
 <td class="n down" data-col="1W" data-v="-3.7709988981579845">−3.77%</td>
 <td class="n down" data-col="1M" data-v="-4.099763389724043">−4.10%</td>
@@ -840,6 +920,7 @@
 </tr>
 <tr data-ticker="CPER">
 <th scope="row" data-v="Copper ETF">Copper ETF<span class="tk">CPER</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.27%" class="spark" focusable="false"><line x1="0" y1="9.19" x2="96" y2="9.19" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,9.19 7.74,7.85 12.47,3.95 17.21,3.08 21.95,4.73 26.68,8.34 31.42,7.93 36.16,3 40.89,11.07 45.63,13.03 50.37,21 55.11,20.61 59.84,19.58 64.58,11.85 69.32,13.96 74.05,11.85 78.79,12.62 83.53,12 88.26,10.99 93,12.46" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="12.46" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.5801484785007194">−0.58%</td>
 <td class="n up" data-col="1W" data-v="0.5869707991219553">+0.59%</td>
 <td class="n up" data-col="1M" data-v="0.1538082262055651">+0.15%</td>
@@ -849,6 +930,7 @@
 </tr>
 <tr data-ticker="CORN">
 <th scope="row" data-v="Corn">Corn<span class="tk">CORN</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −3.13%" class="spark" focusable="false"><line x1="0" y1="9.06" x2="96" y2="9.06" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,9.06 7.74,6.38 12.47,3 17.21,3.89 21.95,7.09 26.68,7.98 31.42,10.85 36.16,9.95 40.89,15.31 45.63,16.02 50.37,16.38 55.11,17.43 59.84,21 64.58,18.69 69.32,16.72 74.05,12.08 78.79,14.42 83.53,12.45 88.26,13.15 93,18.69" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="18.69" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-1.820325078049534">−1.82%</td>
 <td class="n down" data-col="1W" data-v="-0.653598400773725">−0.65%</td>
 <td class="n down" data-col="1M" data-v="-2.9036005803568132">−2.90%</td>
@@ -858,6 +940,7 @@
 </tr>
 <tr data-ticker="GLD">
 <th scope="row" data-v="Gold">Gold<span class="tk">GLD</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.94%" class="spark" focusable="false"><line x1="0" y1="18.63" x2="96" y2="18.63" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,18.63 7.74,19.79 12.47,16.15 17.21,10.52 21.95,7.42 26.68,7.82 31.42,9.16 36.16,3 40.89,14.08 45.63,12.06 50.37,16.18 55.11,13.33 59.84,16.38 64.58,13.27 69.32,17.24 74.05,19.28 78.79,20.5 83.53,19.26 88.26,18.4 93,21" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="21" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-1.0287611005348696">−1.03%</td>
 <td class="n down" data-col="1W" data-v="-1.4880689140460368">−1.49%</td>
 <td class="n up" data-col="1M" data-v="0.4794554124639916">+0.48%</td>
@@ -867,6 +950,7 @@
 </tr>
 <tr data-ticker="UNG">
 <th scope="row" data-v="Natural Gas">Natural Gas<span class="tk">UNG</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −5.78%" class="spark" focusable="false"><line x1="0" y1="16.77" x2="96" y2="16.77" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,16.77 7.74,14.15 12.47,14.07 17.21,10.69 21.95,13.08 26.68,14.53 31.42,12.31 36.16,10.31 40.89,3 45.63,3.38 50.37,5.38 55.11,6.54 59.84,5.84 64.58,10.92 69.32,11.77 74.05,11.77 78.79,10.69 83.53,10.38 88.26,12.07 93,21" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="21" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-11.451133606192766">−11.45%</td>
 <td class="n down" data-col="1W" data-v="-11.799408065515271">−11.80%</td>
 <td class="n down" data-col="1M" data-v="-12.91262037939015">−12.91%</td>
@@ -876,6 +960,7 @@
 </tr>
 <tr data-ticker="PALL">
 <th scope="row" data-v="Palladium">Palladium<span class="tk">PALL</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +4.23%" class="spark" focusable="false"><line x1="0" y1="19.74" x2="96" y2="19.74" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,19.74 7.74,17.2 12.47,3.11 17.21,6.12 21.95,3 26.68,5.3 31.42,8.42 36.16,6.23 40.89,16.51 45.63,14.89 50.37,20.31 55.11,18.35 59.84,21 64.58,12.35 69.32,13.39 74.05,13.73 78.79,15.93 83.53,12.46 88.26,10.61 93,11.89" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="11.89" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.6524353877189415">−0.65%</td>
 <td class="n up" data-col="1W" data-v="0.7821850433348043">+0.78%</td>
 <td class="n up" data-col="1M" data-v="6.687899385293106">+6.69%</td>
@@ -885,6 +970,7 @@
 </tr>
 <tr data-ticker="PPLT">
 <th scope="row" data-v="Platinum">Platinum<span class="tk">PPLT</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +4.72%" class="spark" focusable="false"><line x1="0" y1="15.94" x2="96" y2="15.94" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,15.94 7.74,15.94 12.47,11.84 17.21,8.21 21.95,6.15 26.68,7.57 31.42,10.74 36.16,3 40.89,16.58 45.63,17.68 50.37,21 55.11,15.94 59.84,19.11 64.58,13.26 69.32,14.69 74.05,14.2 78.79,15.16 83.53,10.57 88.26,5.68 93,7.1" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="7.1" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.7194256669964538">−0.72%</td>
 <td class="n up" data-col="1W" data-v="4.020104797149715">+4.02%</td>
 <td class="n up" data-col="1M" data-v="7.43944312681748">+7.44%</td>
@@ -894,6 +980,7 @@
 </tr>
 <tr data-ticker="SLV">
 <th scope="row" data-v="Silver">Silver<span class="tk">SLV</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −2.78%" class="spark" focusable="false"><line x1="0" y1="16.12" x2="96" y2="16.12" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,16.12 7.74,15.33 12.47,10.98 17.21,6.46 21.95,5.79 26.68,8.72 31.42,9.32 36.16,3 40.89,14.46 45.63,14.28 50.37,19.83 55.11,16.9 59.84,18.06 64.58,14.39 69.32,17.14 74.05,19.3 78.79,21 83.53,19.44 88.26,17.89 93,19.93" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="19.93" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-1.514355164258574">−1.51%</td>
 <td class="n down" data-col="1W" data-v="-2.0514077778817863">−2.05%</td>
 <td class="n up" data-col="1M" data-v="1.671166501568755">+1.67%</td>
@@ -903,6 +990,7 @@
 </tr>
 <tr data-ticker="SOYB">
 <th scope="row" data-v="Soybeans">Soybeans<span class="tk">SOYB</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.15%" class="spark" focusable="false"><line x1="0" y1="14.72" x2="96" y2="14.72" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,14.72 7.74,10.79 12.47,9.75 17.21,15.6 21.95,15.3 26.68,16.49 31.42,15.45 36.16,13.41 40.89,12.52 45.63,15.03 50.37,17.8 55.11,21 59.84,20.85 64.58,13.83 69.32,9.9 74.05,3 78.79,11.63 83.53,5.81 88.26,7.7 93,14.14" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="14.14" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-1.6399572691345732">−1.64%</td>
 <td class="n down" data-col="1W" data-v="-1.0869599408178554">−1.09%</td>
 <td class="n up" data-col="1M" data-v="1.5781364689616773">+1.58%</td>
@@ -912,6 +1000,7 @@
 </tr>
 <tr data-ticker="WEAT">
 <th scope="row" data-v="Wheat">Wheat<span class="tk">WEAT</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −7.71%" class="spark" focusable="false"><line x1="0" y1="5.46" x2="96" y2="5.46" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,5.46 7.74,4.33 12.47,3 17.21,4.89 21.95,7.05 26.68,8.66 31.42,8.38 36.16,12.82 40.89,12.61 45.63,14.69 50.37,16.1 55.11,15.17 59.84,19.69 64.58,18.28 69.32,17.51 74.05,15.26 78.79,17.43 83.53,15.74 88.26,16.77 93,21" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="21" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-2.22882987140276">−2.23%</td>
 <td class="n down" data-col="1W" data-v="-1.839884773762468">−1.84%</td>
 <td class="n down" data-col="1M" data-v="-7.323941416993529">−7.32%</td>
@@ -922,12 +1011,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="CMD_EQ">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-CMD_EQ">Commodity Equities</button> <span class="gmeta">n = 4 | Best 1M: Uranium (equities) +9.8% | Worst 1M: Iron Ore (VALE) −1.1%</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-CMD_EQ">Commodity Equities</button> <span class="gmeta">n = 4 | Best 1M: Uranium (equities) +9.8% | Worst 1M: Iron Ore (VALE) −1.1%</span></th>
 </tr>
 </tbody>
 <tbody id="g-CMD_EQ" class="grows">
 <tr data-ticker="COPX">
 <th scope="row" data-v="Copper Miners">Copper Miners<span class="tk">COPX</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −2.79%" class="spark" focusable="false"><line x1="0" y1="9.09" x2="96" y2="9.09" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,9.09 7.74,6.48 12.47,5.28 17.21,3.19 21.95,5.78 26.68,7.34 31.42,6.25 36.16,3 40.89,14.19 45.63,13.44 50.37,20.62 55.11,21 59.84,20.02 64.58,12.24 69.32,13.44 74.05,13.76 78.79,15.64 83.53,12.84 88.26,12.69 93,14.34" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="14.34" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.8981107718538883">−0.90%</td>
 <td class="n down" data-col="1W" data-v="-0.49188890556094433">−0.49%</td>
 <td class="n up" data-col="1M" data-v="3.460618453081077">+3.46%</td>
@@ -937,6 +1027,7 @@
 </tr>
 <tr data-ticker="VALE">
 <th scope="row" data-v="Iron Ore (VALE)">Iron Ore (VALE)<span class="tk">VALE</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −6.10%" class="spark" focusable="false"><line x1="0" y1="3" x2="96" y2="3" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3 7.74,6.24 12.47,5.63 17.21,5.03 21.95,5.03 26.68,5.21 31.42,5.42 36.16,4.42 40.89,10.89 45.63,8.05 50.37,18.37 55.11,19.58 59.84,21 64.58,15.74 69.32,16.55 74.05,13.5 78.79,15.95 83.53,15.13 88.26,15.53 93,15.74" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="15.74" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.10298896851234085">−0.10%</td>
 <td class="n up" data-col="1W" data-v="0.41407828659276724">+0.41%</td>
 <td class="n down" data-col="1M" data-v="-1.1213109647946418">−1.12%</td>
@@ -946,6 +1037,7 @@
 </tr>
 <tr data-ticker="LIT">
 <th scope="row" data-v="Lithium &amp; Battery (equities)">Lithium &amp; Battery (equities)<span class="tk">LIT</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.73%" class="spark" focusable="false"><line x1="0" y1="9.42" x2="96" y2="9.42" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,9.42 7.74,6.1 12.47,7.53 17.21,3 21.95,11.57 26.68,18.39 31.42,16.04 36.16,14.12 40.89,20.54 45.63,18.71 50.37,20.23 55.11,21 59.84,16.27 64.58,10.39 69.32,12.03 74.05,8.85 78.79,12.43 83.53,11.57 88.26,13.2 93,14.38" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="14.38" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.4150118185410001">−0.42%</td>
 <td class="n down" data-col="1W" data-v="-0.8265999758436782">−0.83%</td>
 <td class="n up" data-col="1M" data-v="4.407866041343067">+4.41%</td>
@@ -955,6 +1047,7 @@
 </tr>
 <tr data-ticker="URA">
 <th scope="row" data-v="Uranium (equities)">Uranium (equities)<span class="tk">URA</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +1.94%" class="spark" focusable="false"><line x1="0" y1="12.26" x2="96" y2="12.26" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,12.26 7.74,8.1 12.47,7.02 17.21,3 21.95,10.41 26.68,13.91 31.42,13.1 36.16,10.79 40.89,21 45.63,19.72 50.37,19.4 55.11,20.1 59.84,19.86 64.58,10.66 69.32,9.38 74.05,9.57 78.79,11.04 83.53,7.86 88.26,6.7 93,8.56" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="8.56" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.9443146103033873">−0.94%</td>
 <td class="n up" data-col="1W" data-v="0.4291817657224417">+0.43%</td>
 <td class="n up" data-col="1M" data-v="9.779866767804556">+9.78%</td>
@@ -965,12 +1058,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="CRYPTO">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-CRYPTO">Crypto</button> <span class="gmeta">n = 3 | Best 1M: Ethereum −7.0% | Worst 1M: Bitcoin −18.9%</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-CRYPTO">Crypto</button> <span class="gmeta">n = 3 | Best 1M: Ethereum −7.0% | Worst 1M: Bitcoin −18.9%</span></th>
 </tr>
 </tbody>
 <tbody id="g-CRYPTO" class="grows">
 <tr data-ticker="BTC-USD">
 <th scope="row" data-v="Bitcoin">Bitcoin<span class="tk">BTC-USD</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −17.76%" class="spark" focusable="false"><line x1="0" y1="3.1" x2="96" y2="3.1" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3.1 7.74,3 12.47,3.86 17.21,10.9 21.95,19.42 26.68,17.07 31.42,17.19 36.16,13.59 40.89,17.67 45.63,17.61 50.37,19.03 55.11,20.72 59.84,21 64.58,20.1 69.32,19.03 74.05,19.85 78.79,16.4 83.53,17.54 88.26,15.01 93,15.27" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="15.27" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.45227926082268555">−0.45%</td>
 <td class="n up" data-col="1W" data-v="7.137858331387448">+7.14%</td>
 <td class="n down" data-col="1M" data-v="-18.90279623511151">−18.90%</td>
@@ -980,6 +1074,7 @@
 </tr>
 <tr data-ticker="ETH-USD">
 <th scope="row" data-v="Ethereum">Ethereum<span class="tk">ETH-USD</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −5.42%" class="spark" focusable="false"><line x1="0" y1="3" x2="96" y2="3" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3 7.74,3.09 12.47,4.07 17.21,6.08 21.95,17.84 26.68,16.08 31.42,16.86 36.16,12.08 40.89,15.72 45.63,15.69 50.37,19.54 55.11,19.78 59.84,21 64.58,16.48 69.32,11.78 74.05,13.5 78.79,9.99 83.53,11.23 88.26,9.1 93,8.33" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="8.33" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.8265356546057978">+0.83%</td>
 <td class="n up" data-col="1W" data-v="3.8352800768140627">+3.84%</td>
 <td class="n down" data-col="1M" data-v="-6.971939486440471">−6.97%</td>
@@ -989,6 +1084,7 @@
 </tr>
 <tr data-ticker="SOL-USD">
 <th scope="row" data-v="Solana">Solana<span class="tk">SOL-USD</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −17.19%" class="spark" focusable="false"><line x1="0" y1="3" x2="96" y2="3" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3 7.74,3.06 12.47,4.99 17.21,6.61 21.95,17.63 26.68,15.99 31.42,15.6 36.16,12.92 40.89,17.34 45.63,17.94 50.37,19.39 55.11,20.3 59.84,21 64.58,19.2 69.32,17.52 74.05,17.22 78.79,14.85 83.53,16.1 88.26,14.02 93,15.24" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="15.24" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-2.031694473643564">−2.03%</td>
 <td class="n up" data-col="1W" data-v="4.020269191354142">+4.02%</td>
 <td class="n down" data-col="1M" data-v="-14.745989929316195">−14.75%</td>
@@ -999,12 +1095,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="FX">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-FX">FX</button> <span class="gmeta">n = 11 | Mixed quote conventions: no best or worst</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-FX">FX</button> <span class="gmeta">n = 11 | Mixed quote conventions: no best or worst</span></th>
 </tr>
 </tbody>
 <tbody id="g-FX" class="grows">
 <tr data-ticker="AUDUSD=X">
 <th scope="row" data-v="AUD/USD">AUD/USD<span class="qd">USD per AUD</span><span class="tk">AUDUSD=X</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −2.07%" class="spark" focusable="false"><line x1="0" y1="3" x2="96" y2="3" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3 7.74,5.39 12.47,4.73 17.21,3.84 21.95,4.92 26.68,7.31 31.42,7.78 36.16,7.97 40.89,6.33 45.63,13.92 50.37,11.77 55.11,16.69 59.84,18.33 64.58,21 69.32,17.2 74.05,15.89 78.79,13.88 83.53,13.03 88.26,13.17 93,12.7" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="12.7" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.10415703331732029">+0.10%</td>
 <td class="n" data-col="1W" data-v="0.9914568197724627">+0.99%</td>
 <td class="n" data-col="1M" data-v="-1.8703003609082058">−1.87%</td>
@@ -1014,6 +1111,7 @@
 </tr>
 <tr data-ticker="EURUSD=X">
 <th scope="row" data-v="EUR/USD">EUR/USD<span class="qd">USD per EUR</span><span class="tk">EURUSD=X</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −2.15%" class="spark" focusable="false"><line x1="0" y1="3" x2="96" y2="3" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3 7.74,6.46 12.47,8.12 17.21,9.18 21.95,11.28 26.68,10.68 31.42,7.29 36.16,7.67 40.89,5.86 45.63,14.82 50.37,13.24 55.11,16.1 59.84,14.97 64.58,21 69.32,16.93 74.05,20.4 78.79,18.59 83.53,18.89 88.26,20.85 93,19.19" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="19.19" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.22252411766774394">+0.22%</td>
 <td class="n" data-col="1W" data-v="-0.30062693842218824">−0.30%</td>
 <td class="n" data-col="1M" data-v="-2.407137941087778">−2.41%</td>
@@ -1023,6 +1121,7 @@
 </tr>
 <tr data-ticker="GBPUSD=X">
 <th scope="row" data-v="GBP/USD">GBP/USD<span class="qd">USD per GBP</span><span class="tk">GBPUSD=X</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −2.37%" class="spark" focusable="false"><line x1="0" y1="3" x2="96" y2="3" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3 7.74,5.86 12.47,7.23 17.21,7.09 21.95,9.82 26.68,8.8 31.42,8.11 36.16,7.16 40.89,5.39 45.63,12.82 50.37,12.34 55.11,15.89 59.84,16.3 64.58,20.52 69.32,18.82 74.05,19.3 78.79,19.57 83.53,18.55 88.26,21 93,19.16" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="19.16" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.28002006794904943">+0.28%</td>
 <td class="n" data-col="1W" data-v="-0.049865049390251937">−0.05%</td>
 <td class="n" data-col="1M" data-v="-2.4855802813364636">−2.49%</td>
@@ -1032,6 +1131,7 @@
 </tr>
 <tr data-ticker="DX-Y.NYB">
 <th scope="row" data-v="US Dollar Index">US Dollar Index<span class="qd">higher = USD stronger</span><span class="tk">DX-Y.NYB</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +1.93%" class="spark" focusable="false"><line x1="0" y1="21" x2="96" y2="21" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,21 7.74,18.31 12.47,17.38 17.21,15.79 21.95,16.88 26.68,18.98 31.42,18.14 36.16,18.9 40.89,10.65 45.63,12 50.37,8.64 55.11,10.32 59.84,3 64.58,7.63 69.32,5.69 74.05,6.7 78.79,7.12 83.53,5.02 88.26,7.54 93,4.77" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="4.77" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.3205770084025561">+0.32%</td>
 <td class="n" data-col="1W" data-v="0.10349102399480614">+0.10%</td>
 <td class="n" data-col="1M" data-v="2.633359125254975">+2.63%</td>
@@ -1041,6 +1141,7 @@
 </tr>
 <tr data-ticker="BRL=X">
 <th scope="row" data-v="USD/BRL">USD/BRL<span class="qd">BRL per USD</span><span class="tk">BRL=X</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +1.61%" class="spark" focusable="false"><line x1="0" y1="21" x2="96" y2="21" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,21 7.74,20.19 12.47,18.31 17.21,18.54 21.95,12.85 26.68,9.49 31.42,10.48 36.16,8.69 40.89,11.42 45.63,3.45 50.37,6 55.11,3.94 59.84,3 64.58,4.66 69.32,12.45 74.05,11.46 78.79,14.33 83.53,12.9 88.26,13.93 93,13.79" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="13.79" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.03366038671688276">+0.03%</td>
 <td class="n" data-col="1W" data-v="-0.29485136576495874">−0.29%</td>
 <td class="n" data-col="1M" data-v="-4.351284589170124">−4.35%</td>
@@ -1050,6 +1151,7 @@
 </tr>
 <tr data-ticker="CAD=X">
 <th scope="row" data-v="USD/CAD">USD/CAD<span class="qd">CAD per USD</span><span class="tk">CAD=X</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.66%" class="spark" focusable="false"><line x1="0" y1="19.36" x2="96" y2="19.36" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,19.36 7.74,17.32 12.47,17.93 17.21,20.8 21.95,17.93 26.68,21 31.42,19.47 36.16,19.77 40.89,16.7 45.63,8.32 50.37,10.26 55.11,6.89 59.84,7.09 64.58,3 69.32,6.07 74.05,7.19 78.79,11.39 83.53,12.92 88.26,11.18 93,12.61" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="12.61" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="-0.13572403007353628">−0.14%</td>
 <td class="n" data-col="1W" data-v="-0.6302697240010424">−0.63%</td>
 <td class="n" data-col="1M" data-v="0.5205723288846498">+0.52%</td>
@@ -1059,6 +1161,7 @@
 </tr>
 <tr data-ticker="CHF=X">
 <th scope="row" data-v="USD/CHF">USD/CHF<span class="qd">CHF per USD</span><span class="tk">CHF=X</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +3.10%" class="spark" focusable="false"><line x1="0" y1="21" x2="96" y2="21" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,21 7.74,18.58 12.47,15.78 17.21,15.11 21.95,12.86 26.68,12.52 31.42,13.11 36.16,11.39 40.89,12.61 45.63,6.8 50.37,8.01 55.11,6.01 59.84,5.3 64.58,3 69.32,5.92 74.05,5.17 78.79,6.47 83.53,6.88 88.26,6.59 93,8.05" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="8.05" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="-0.33856226778383736">−0.34%</td>
 <td class="n" data-col="1W" data-v="-0.49493352257625745">−0.49%</td>
 <td class="n" data-col="1M" data-v="3.195813853911078">+3.20%</td>
@@ -1068,6 +1171,7 @@
 </tr>
 <tr data-ticker="JPY=X">
 <th scope="row" data-v="USD/JPY">USD/JPY<span class="qd">JPY per USD</span><span class="tk">JPY=X</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +1.47%" class="spark" focusable="false"><line x1="0" y1="21" x2="96" y2="21" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,21 7.74,20.67 12.47,13 17.21,13.89 21.95,11.44 26.68,12.78 31.42,15.67 36.16,12.78 40.89,10.33 45.63,7.11 50.37,8.11 55.11,5.67 59.84,5.44 64.58,3 69.32,7.56 74.05,6.22 78.79,6.11 83.53,6.78 88.26,5.33 93,4.67" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="4.67" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.06056025306679924">+0.06%</td>
 <td class="n" data-col="1W" data-v="0.2544926671908643">+0.25%</td>
 <td class="n" data-col="1M" data-v="1.6607881239320887">+1.66%</td>
@@ -1077,6 +1181,7 @@
 </tr>
 <tr data-ticker="KRW=X">
 <th scope="row" data-v="USD/KRW">USD/KRW<span class="qd">KRW per USD</span><span class="tk">KRW=X</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.13%" class="spark" focusable="false"><line x1="0" y1="12.43" x2="96" y2="12.43" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,12.43 7.74,15.68 12.47,14.17 17.21,14.98 21.95,18.97 26.68,19.21 31.42,21 36.16,18.63 40.89,18.68 45.63,14.86 50.37,15.96 55.11,16.02 59.84,8.32 64.58,3 69.32,9.25 74.05,7.69 78.79,12.43 83.53,10.29 88.26,10.35 93,11.68" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="11.68" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="-0.22450888681010417">−0.22%</td>
 <td class="n" data-col="1W" data-v="-0.4145539756278849">−0.41%</td>
 <td class="n" data-col="1M" data-v="-0.7001098010008033">−0.70%</td>
@@ -1086,6 +1191,7 @@
 </tr>
 <tr data-ticker="MXN=X">
 <th scope="row" data-v="USD/MXN">USD/MXN<span class="qd">MXN per USD</span><span class="tk">MXN=X</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +1.12%" class="spark" focusable="false"><line x1="0" y1="18.36" x2="96" y2="18.36" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,18.36 7.74,17.08 12.47,17.79 17.21,21 21.95,16.31 26.68,14.83 31.42,12.06 36.16,10.84 40.89,14.25 45.63,6.6 50.37,11.94 55.11,13.16 59.84,9.43 64.58,7.05 69.32,9.04 74.05,3 78.79,8.46 83.53,8.4 88.26,9.43 93,11.16" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="11.16" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="-0.2613438749564767">−0.26%</td>
 <td class="n" data-col="1W" data-v="-0.3179074019063477">−0.32%</td>
 <td class="n" data-col="1M" data-v="2.1339686486823606">+2.13%</td>
@@ -1095,6 +1201,7 @@
 </tr>
 <tr data-ticker="SGD=X">
 <th scope="row" data-v="USD/SGD">USD/SGD<span class="qd">SGD per USD</span><span class="tk">SGD=X</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +0.68%" class="spark" focusable="false"><line x1="0" y1="20.66" x2="96" y2="20.66" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,20.66 7.74,21 12.47,17.26 17.21,16.25 21.95,15.91 26.68,13.53 31.42,17.6 36.16,17.09 40.89,19.3 45.63,11.15 50.37,12.51 55.11,9.28 59.84,7.92 64.58,3 69.32,7.08 74.05,5.38 78.79,7.25 83.53,7.42 88.26,6.57 93,9.11" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="9.11" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="-0.14372620940469316">−0.14%</td>
 <td class="n" data-col="1W" data-v="-0.1199241085490077">−0.12%</td>
 <td class="n" data-col="1M" data-v="0.7670500668833125">+0.77%</td>
@@ -1105,12 +1212,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="VOL">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-VOL">Volatility</button> <span class="gmeta">n = 3 | Best 1M: VIX Futures ETN −27.2% | Worst 1M: VIX Index −45.5%</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-VOL">Volatility</button> <span class="gmeta">n = 3 | Best 1M: VIX Futures ETN −27.2% | Worst 1M: VIX Index −45.5%</span></th>
 </tr>
 </tbody>
 <tbody id="g-VOL" class="grows">
 <tr data-ticker="VIXY">
 <th scope="row" data-v="ST VIX ETF">ST VIX ETF<span class="tk">VIXY</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −16.46%" class="spark" focusable="false"><line x1="0" y1="9.94" x2="96" y2="9.94" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,9.94 7.74,14.99 12.47,16.55 17.21,16.38 21.95,12.03 26.68,8.58 31.42,11.47 36.16,13.16 40.89,4.03 45.63,6.29 50.37,4.63 55.11,3 59.84,5.75 64.58,12.5 69.32,15.85 74.05,16.78 78.79,16.12 83.53,17.45 88.26,18.98 93,21" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="21" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="-3.4837270267158438">−3.48%</td>
 <td class="n" data-col="1W" data-v="-8.401089866200273">−8.40%</td>
 <td class="n" data-col="1M" data-v="-27.405502061583277">−27.41%</td>
@@ -1120,6 +1228,7 @@
 </tr>
 <tr data-ticker="VXX">
 <th scope="row" data-v="VIX Futures ETN">VIX Futures ETN<span class="tk">VXX</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −16.50%" class="spark" focusable="false"><line x1="0" y1="9.97" x2="96" y2="9.97" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,9.97 7.74,15.04 12.47,16.68 17.21,16.53 21.95,12.08 26.68,8.77 31.42,11.61 36.16,13.12 40.89,4.26 45.63,6.5 50.37,4.71 55.11,3 59.84,6 64.58,12.62 69.32,15.83 74.05,17.1 78.79,16.31 83.53,17.66 88.26,19.05 93,21" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="21" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="-3.382437762214918">−3.38%</td>
 <td class="n" data-col="1W" data-v="-8.475458732122798">−8.48%</td>
 <td class="n" data-col="1M" data-v="-27.20921027534886">−27.21%</td>
@@ -1129,6 +1238,7 @@
 </tr>
 <tr data-ticker="^VIX">
 <th scope="row" data-v="VIX Index">VIX Index †<span class="tk">^VIX</span></th>
+<td class="trend" data-col="trend_20d" data-tone="neutral"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −29.74%" class="spark" focusable="false"><line x1="0" y1="9.74" x2="96" y2="9.74" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,9.74 7.74,14 12.47,15.38 17.21,15.26 21.95,10.19 26.68,7.68 31.42,9.94 36.16,11.68 40.89,3 45.63,7.7 50.37,5.55 55.11,4.31 59.84,6.88 64.58,12.23 69.32,16.95 74.05,17.56 78.79,17.01 83.53,19.65 88.26,21 93,20.04" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="20.04" r="2.2" fill="var(--ink)"/></svg></td>
 <td class="n" data-col="1D" data-v="4.116063582407503">+4.12%</td>
 <td class="n" data-col="1W" data-v="-11.270840444303666">−11.27%</td>
 <td class="n" data-col="1M" data-v="-45.45775961178277">−45.46%</td>
@@ -1139,12 +1249,13 @@
 </tbody>
 <tbody class="ghead">
 <tr class="gh" data-class="ALT">
-<th scope="colgroup" colspan="7"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-ALT">Listed Alternatives</button> <span class="gmeta">n = 7 | Best 1M: Energy Infrastructure +5.0% | Worst 1M: Commodities Index −2.0%</span></th>
+<th scope="colgroup" colspan="8"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-ALT">Listed Alternatives</button> <span class="gmeta">n = 7 | Best 1M: Energy Infrastructure +5.0% | Worst 1M: Commodities Index −2.0%</span></th>
 </tr>
 </tbody>
 <tbody id="g-ALT" class="grows">
 <tr data-ticker="BCI">
 <th scope="row" data-v="Commodities Index">Commodities Index<span class="tk">BCI</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.80%" class="spark" focusable="false"><line x1="0" y1="11.85" x2="96" y2="11.85" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,11.85 7.74,4.94 12.47,3 17.21,5.07 21.95,8.27 26.68,12.4 31.42,10.76 36.16,8.27 40.89,11.43 45.63,16.83 50.37,19.87 55.11,21 59.84,19.61 64.58,13.79 69.32,12.53 74.05,11.43 78.79,11.01 83.53,12.15 88.26,14.34 93,17.67" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="17.67" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-1.0353743225127388">−1.04%</td>
 <td class="n down" data-col="1W" data-v="-1.5872970414493648">−1.59%</td>
 <td class="n down" data-col="1M" data-v="-2.0495283547082077">−2.05%</td>
@@ -1154,15 +1265,17 @@
 </tr>
 <tr data-ticker="PDBC">
 <th scope="row" data-v="Diversified Commodity">Diversified Commodity<span class="tk">PDBC</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.39%" class="spark" focusable="false"><line x1="0" y1="11.04" x2="96" y2="11.04" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,11.04 7.74,5.11 12.47,3 17.21,4.93 21.95,6.58 26.68,10.06 31.42,8.9 36.16,6.58 40.89,10.88 45.63,17.76 50.37,19.84 55.11,21 59.84,18.22 64.58,12.63 69.32,12.38 74.05,10.49 78.79,9.08 83.53,11.07 88.26,13.02 93,15.29" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="15.29" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.7441853368005069">−0.74%</td>
 <td class="n down" data-col="1W" data-v="-0.9560910559369473">−0.96%</td>
-<td class="n down" data-col="1M" data-v="-1.167888357042346">−1.17%</td>
+<td class="n down" data-col="1M" data-v="-1.167879626688395">−1.17%</td>
 <td class="n down" data-col="3M" data-v="-10.964358227987713">−10.96%</td>
 <td class="n up" data-col="YTD" data-v="30.160041983259987">+30.16%</td>
 <td class="sig" data-col="signal" data-v="2"><span class="pill tone-caution"><span aria-hidden="true">▲</span> AMBER</span></td>
 </tr>
 <tr data-ticker="AMLP">
 <th scope="row" data-v="Energy Infrastructure">Energy Infrastructure<span class="tk">AMLP</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +4.08%" class="spark" focusable="false"><line x1="0" y1="15.66" x2="96" y2="15.66" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,15.66 7.74,9.8 12.47,6.6 17.21,11.75 21.95,11.07 26.68,13.77 31.42,10.26 36.16,11.01 40.89,10.26 45.63,17.12 50.37,15.79 55.11,21 59.84,17.49 64.58,13.77 69.32,12.06 74.05,8.43 78.79,6.72 83.53,6.04 88.26,3 93,3" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="3" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.0">0.00%</td>
 <td class="n up" data-col="1W" data-v="2.886925813699448">+2.89%</td>
 <td class="n up" data-col="1M" data-v="4.991813775349141">+4.99%</td>
@@ -1172,6 +1285,7 @@
 </tr>
 <tr data-ticker="REET">
 <th scope="row" data-v="Global REITs">Global REITs<span class="tk">REET</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +3.51%" class="spark" focusable="false"><line x1="0" y1="16.53" x2="96" y2="16.53" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,16.53 7.74,16.8 12.47,14.37 17.21,13.48 21.95,10.59 26.68,13.06 31.42,14.52 36.16,14.52 40.89,21 45.63,19 50.37,17.96 55.11,18.69 59.84,19.11 64.58,14.56 69.32,14.87 74.05,13.56 78.79,10.75 83.53,7.39 88.26,3 93,3" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="3" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n" data-col="1D" data-v="0.0">0.00%</td>
 <td class="n up" data-col="1W" data-v="3.0681798395703064">+3.07%</td>
 <td class="n up" data-col="1M" data-v="2.6279043568103733">+2.63%</td>
@@ -1181,6 +1295,7 @@
 </tr>
 <tr data-ticker="KBWY">
 <th scope="row" data-v="High Yield REIT">High Yield REIT<span class="tk">KBWY</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −0.10%" class="spark" focusable="false"><line x1="0" y1="3" x2="96" y2="3" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3 7.74,3.55 12.47,4.43 17.21,4.98 21.95,3.28 26.68,8.43 31.42,10.41 36.16,7.56 40.89,15.57 45.63,11.01 50.37,11.29 55.11,12.99 59.84,21 64.58,14.97 69.32,15.57 74.05,12.99 78.79,11.52 83.53,8.39 88.26,3.18 93,3.46" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="3.46" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.06250143051147461">−0.06%</td>
 <td class="n up" data-col="1W" data-v="2.69749572592195">+2.70%</td>
 <td class="n down" data-col="1M" data-v="-0.8416208134820136">−0.84%</td>
@@ -1190,6 +1305,7 @@
 </tr>
 <tr data-ticker="PSP">
 <th scope="row" data-v="Listed Private Equity">Listed Private Equity<span class="tk">PSP</span></th>
+<td class="trend" data-col="trend_20d" data-tone="bad"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to −1.94%" class="spark" focusable="false"><line x1="0" y1="3.9" x2="96" y2="3.9" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,3.9 7.74,4.28 12.47,3.85 17.21,3 21.95,4.57 26.68,6.93 31.42,7.69 36.16,7.26 40.89,15.19 45.63,15.3 50.37,17.93 55.11,20.73 59.84,21 64.58,15.25 69.32,13.28 74.05,9.98 78.79,11.57 83.53,10.74 88.26,7.15 93,8.25" fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="8.25" r="2.2" fill="var(--bad)"/></svg></td>
 <td class="n down" data-col="1D" data-v="-0.4952201310220783">−0.50%</td>
 <td class="n up" data-col="1W" data-v="2.339387998958853">+2.34%</td>
 <td class="n up" data-col="1M" data-v="1.0530932036936447">+1.05%</td>
@@ -1199,6 +1315,7 @@
 </tr>
 <tr data-ticker="IFRA">
 <th scope="row" data-v="US Infrastructure">US Infrastructure<span class="tk">IFRA</span></th>
+<td class="trend" data-col="trend_20d" data-tone="good"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24" role="img" aria-label="Trend over 20 sessions: from 0.00% to +2.07%" class="spark" focusable="false"><line x1="0" y1="11.32" x2="96" y2="11.32" stroke="var(--rule)" stroke-width="1" data-role="zero"/><polyline points="3,11.32 7.74,6.94 12.47,4.61 17.21,3 21.95,4.26 26.68,7.99 31.42,9.53 36.16,7.76 40.89,15.82 45.63,17.99 50.37,18.65 55.11,21 59.84,19.97 64.58,15.19 69.32,12.82 74.05,11.11 78.79,10.79 83.53,8.25 88.26,6.66 93,6.5" fill="none" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="93" cy="6.5" r="2.2" fill="var(--good)"/></svg></td>
 <td class="n up" data-col="1D" data-v="0.06871828922261347">+0.07%</td>
 <td class="n up" data-col="1W" data-v="2.733684684663462">+2.73%</td>
 <td class="n up" data-col="1M" data-v="3.1145551009868377">+3.11%</td>
@@ -1211,14 +1328,14 @@
 </div>
 <p class="legend" data-key="signal-legend">Signal compares today&#39;s drawdown from the 1-year high with that instrument&#39;s own history of the same measure. RED: deeper than its worst 10% of days. AMBER: deeper than its worst 30%. GREEN: otherwise. Instruments with under 300 days of history use fixed cut-offs (RED below −15%, AMBER below −7%). A relative flag, not a forecast; it ranks today against the instrument&#39;s own past and says nothing about what happens next.</p>
 <div class="notes">
-<p>† Change in an index or yield level, not the price return of a traded security (yields in basis points; volatility indices in percent).</p><p>Yields: Yield change in basis points, (yield now - yield n sessions earlier) x 100, yields in percent.</p><p>FX: each pair shows its quote direction under the name; groups with mixed quote conventions have no best or worst (highest and lowest 1M value in the group (RATES: 1M bp change); FX: none (pairs are quoted both ways, so a higher number is not comparable across rows)).</p><p>Signal: drawdown from the 1Y high (drawdown_1y) against the instrument&#39;s own history of that drawdown: RED below its P10, AMBER below its P30, else GREEN. Shapes: ■ RED, ▲ AMBER, ● GREEN.</p><p>Green and red return text marks the sign in equity, commodity, crypto, fixed-income and listed-alternative classes only; yields, FX and volatility rows stay neutral.</p></div>
+<p>Trend 20D: closing prices of the last 20 sessions rebased to the first; each line uses its own vertical scale.</p><p>† Change in an index or yield level, not the price return of a traded security (yields in basis points; volatility indices in percent).</p><p>Yields: Yield change in basis points, (yield now - yield n sessions earlier) x 100, yields in percent.</p><p>FX: each pair shows its quote direction under the name; groups with mixed quote conventions have no best or worst (highest and lowest 1M value in the group (RATES: 1M bp change); FX: none (pairs are quoted both ways, so a higher number is not comparable across rows)).</p><p>Signal: drawdown from the 1Y high (drawdown_1y) against the instrument&#39;s own history of that drawdown: RED below its P10, AMBER below its P30, else GREEN. Shapes: ■ RED, ▲ AMBER, ● GREEN.</p><p>Green and red return text marks the sign in equity, commodity, crypto, fixed-income and listed-alternative classes only; yields, FX and volatility rows stay neutral.</p></div>
 </main>
 <footer class="site-footer">
 <div class="column">
 <h2 class="vh">Site notice</h2>
 <p class="notice">Personal research, not investment advice, not for sale.</p>
 <p>Data: FRED (credit spreads, fragility levels); Yahoo Finance (prices).</p>
-<p>Price date 2026-12-28. Generated 2026-12-29 18:48 SGT.</p>
+<p>Price date 2026-12-28. Generated 2026-12-29 21:16 SGT.</p>
 <p>115 tracked, 44 scored.</p>
 <details>
 <summary>Disclosures</summary>

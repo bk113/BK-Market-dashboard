@@ -9,7 +9,7 @@ DGS10,US Treasury 10Y Yield,2026-12-24,5,False,current
 DGS30,US Treasury 30Y Yield,2026-12-24,5,False,current
 VIXCLS,VIX,2026-12-24,5,False,current
 DFF,Federal Funds Rate,2026-12-25,4,False,current
-SOFR,Secured Overnight Rate,2026-12-24,5,False,current
+SOFR,Secured Overnight Rate,2026-12-28,1,False,current
 TEDRATE,TED Spread (legacy),2022-01-21,1803,False,discontinued (expected)
 DTWEXBGS,USD Trade Weighted Broad,2026-12-24,5,False,current
 BAMLH0A0HYM2,ICE BofA US HY Index OAS,2026-12-24,5,False,current

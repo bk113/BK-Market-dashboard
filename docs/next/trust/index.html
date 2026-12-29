@@ -43,7 +43,7 @@
 <li><a href="#pit">Point-in-time audit</a></li>
 <li><a href="#definitions">Definitions</a></li>
 <li><a href="#limitations">Known limitations</a></li>
-</ul>
+<li><a href="#about">About and contact</a></li></ul>
 </nav>
 
 <section class="block" id="status" aria-labelledby="h-status">
@@ -70,7 +70,7 @@
 <li><span class="lbl">Price source:</span> <span data-key="price-source">Yahoo Finance</span></li>
 <li><span class="lbl">Price date:</span> <span data-key="price-date">2026-12-28</span></li>
 <li><span class="lbl">Last completed NYSE session:</span> <span data-key="session">2026-12-28</span></li>
-<li><span class="lbl">Generated:</span> <span data-key="generated">2026-12-29 18:48 SGT</span></li>
+<li><span class="lbl">Generated:</span> <span data-key="generated">2026-12-29 21:16 SGT</span></li>
 </ul>
 <p class="legend" data-key="stale-rule">When the price date is older than the last completed NYSE session, every page shows a notice with both dates.</p>
 <div class="table-wrap" role="region" aria-labelledby="cap-sources" tabindex="0">
@@ -104,7 +104,7 @@
 <tr data-key="fragility"><th scope="row">fragility</th><td class="t">v2.3</td></tr>
 <tr data-key="opportunity"><th scope="row">opportunity</th><td class="t">5-factor composite</td></tr>
 <tr data-key="regime"><th scope="row">regime</th><td class="t">state machine + HMM + GMM</td></tr>
-<tr data-key="site_contract"><th scope="row">site_contract</th><td class="t">1.0</td></tr>
+<tr data-key="site_contract"><th scope="row">site_contract</th><td class="t">1.1</td></tr>
 </tbody>
 </table>
 </div>
@@ -218,11 +218,11 @@
 <caption id="cap-validation">Fragility validation</caption>
 <thead><tr><th scope="col" class="t">Field</th><th scope="col">Value</th></tr></thead>
 <tbody>
-<tr data-key="T1_composite_ic"><th scope="row"><code>T1_composite_ic</code></th><td class="n">0.100</td></tr>
-<tr data-key="T1_pass"><th scope="row"><code>T1_pass</code></th><td class="n">pass</td></tr>
-<tr data-key="T2_baseline_ic"><th scope="row"><code>T2_baseline_ic</code></th><td class="n">0.079</td></tr>
-<tr data-key="T2_gain"><th scope="row"><code>T2_gain</code></th><td class="n">+0.021</td></tr>
-<tr data-key="T2_pass"><th scope="row"><code>T2_pass</code></th><td class="n">pass</td></tr>
+<tr data-key="T1_composite_ic"><th scope="row">T1 composite IC <code class="rawkey">T1_composite_ic</code></th><td class="n">0.100</td></tr>
+<tr data-key="T1_pass"><th scope="row">T1 pass <code class="rawkey">T1_pass</code></th><td class="n">pass</td></tr>
+<tr data-key="T2_baseline_ic"><th scope="row">T2 baseline IC <code class="rawkey">T2_baseline_ic</code></th><td class="n">0.079</td></tr>
+<tr data-key="T2_gain"><th scope="row">T2 gain <code class="rawkey">T2_gain</code></th><td class="n">+0.021</td></tr>
+<tr data-key="T2_pass"><th scope="row">T2 pass <code class="rawkey">T2_pass</code></th><td class="n">pass</td></tr>
 </tbody>
 </table>
 </div>
@@ -263,6 +263,7 @@
 <li><a href="#def-vol_change_pp">30D change in vol</a></li>
 <li><a href="#def-corr_pair_change">Change in pair correlation</a></li>
 <li><a href="#def-pillar_corr">Co-movement</a></li>
+<li><a href="#def-crisis_episodes">Crisis episodes</a></li>
 <li><a href="#def-drawdown_1y">DD 1Y high</a></li>
 <li><a href="#def-pillar_dd">Drawdown</a></li>
 <li><a href="#def-fg_breadth">F&amp;G Breadth</a></li>
@@ -290,6 +291,7 @@
 <li><a href="#def-fragility_pillar_contribution">Pillar contribution</a></li>
 <li><a href="#def-rankable">Rankable instrument</a></li>
 <li><a href="#def-regime_labels">Regime (state machine, headline)</a></li>
+<li><a href="#def-regime_statistics">Regime statistics</a></li>
 <li><a href="#def-price_return">Return 1D / 1W / 1M / 3M / YTD</a></li>
 <li><a href="#def-risk_appetite_score">Risk Appetite Score</a></li>
 <li><a href="#def-rf">Risk-free rate (Sharpe)</a></li>
@@ -302,6 +304,7 @@
 <li><a href="#def-fragility_system">System fragility</a></li>
 <li><a href="#def-pillar_cvar">Tail risk (CVaR)</a></li>
 <li><a href="#def-pillar_trend">Trend</a></li>
+<li><a href="#def-trend_20d">Trend 20D</a></li>
 <li><a href="#def-vol_1m_ago">Vol 1M Ago</a></li>
 <li><a href="#def-vol21d">Vol 21D</a></li>
 <li><a href="#def-vol_direction">Vol direction</a></li>
@@ -327,6 +330,12 @@
 <p class="key"><span class="lbl">Key:</span> <code>pillar_corr</code></p>
 <p><span class="lbl">Formula:</span> <span data-f="formula">60-day correlation to PC1 of the system-wide universe (PC1 fit monthly on a trailing 252-day window)</span></p>
 <p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close, volume</span></p><p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Weight:</span> <span data-f="weight">0.103</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-crisis_episodes" aria-labelledby="h-def-crisis_episodes">
+<h3 id="h-def-crisis_episodes">Crisis episodes</h3>
+<p class="key"><span class="lbl">Key:</span> <code>crisis_episodes</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">Drawdown from the 252-session high: first close below −15% to the first close at or above −10%, both counted; at least 5 sessions (MIN_EPISODE_DAYS = 5). Peak DD = the deepest drawdown in the episode.</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">ACWI</span></p><p><span class="lbl">Window:</span> <span data-f="window">full ACWI session history (deep history spliced in front)</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance (data/deep_history/ACWI.csv spliced in front)</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>The first episode is measured from ACWI’s first close, not from a full 252-session high.</li></ul>
 </section>
 <section class="def" id="def-drawdown_1y" aria-labelledby="h-def-drawdown_1y">
 <h3 id="h-def-drawdown_1y">DD 1Y high</h3>
@@ -490,6 +499,12 @@
 <p><span class="lbl">Formula:</span> <span data-f="formula">Deterministic classifier on ACWI NYSE sessions (20-session vol, drawdown from the 252-session high). Stressed: vol &gt;= 70th pct OR dd &lt;= 30th pct. Crisis: vol &gt;= 90th pct OR dd &lt;= 10th pct. Ex-ante expanding quantiles, shifted t-1.</span></p>
 <p><span class="lbl">Inputs:</span> <span data-f="inputs">ACWI</span></p><p><span class="lbl">Window:</span> <span data-f="window">expanding (from the first ACWI close, deep history spliced in front), 252-session minimum</span></p><p class="lbl">Thresholds:</p><ul data-f="thresholds"><li>Crisis: vol &gt;= expanding P90 or dd &lt;= expanding P10 (through the previous session)</li><li>Stressed: vol &gt;= expanding P70 or dd &lt;= expanding P30</li><li>Moderate: otherwise (internal key &#39;Calm&#39;, shown as Moderate)</li></ul><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance (data/deep_history/ACWI.csv spliced in front)</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Framework scores (fragility, regime, fear &amp; greed, composite) are quantitative model outputs derived from historical price and volume data. They describe current statistical conditions; they do not predict future prices, returns, or market behaviour. Past model performance is not indicative of future results.</li></ul>
 </section>
+<section class="def" id="def-regime_statistics" aria-labelledby="h-def-regime_statistics">
+<h3 id="h-def-regime_statistics">Regime statistics</h3>
+<p class="key"><span class="lbl">Key:</span> <code>regime_statistics</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">per regime over the labelled history: sessions, percent of sessions (1 dp), spells (runs of consecutive sessions with the same label), mean and median spell length</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">regime_labels</span></p><p><span class="lbl">Window:</span> <span data-f="window">full labelled history (regime_history.first_label_date to last_label_date)</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Lengths in NYSE sessions.</li></ul>
+</section>
 <section class="def" id="def-price_return" aria-labelledby="h-def-price_return">
 <h3 id="h-def-price_return">Return 1D / 1W / 1M / 3M / YTD</h3>
 <p class="key"><span class="lbl">Key:</span> <code>price_return</code></p>
@@ -562,6 +577,12 @@
 <p><span class="lbl">Formula:</span> <span data-f="formula">distance below 200-day moving average</span></p>
 <p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close, volume</span></p><p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Weight:</span> <span data-f="weight">0.118</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
 </section>
+<section class="def" id="def-trend_20d" aria-labelledby="h-def-trend_20d">
+<h3 id="h-def-trend_20d">Trend 20D</h3>
+<p class="key"><span class="lbl">Key:</span> <code>trend_20d</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">(close / first of the last 20 session closes - 1) x 100, one value per session (2 dp)</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close</span></p><p><span class="lbl">Window:</span> <span data-f="window">last 20 NYSE sessions</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">pct</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>each line is drawn on its own vertical scale</li><li>fewer than 20 valid closes in the window: no line</li></ul>
+</section>
 <section class="def" id="def-vol_1m_ago" aria-labelledby="h-def-vol_1m_ago">
 <h3 id="h-def-vol_1m_ago">Vol 1M Ago</h3>
 <p class="key"><span class="lbl">Key:</span> <code>vol_1m_ago</code></p>
@@ -605,6 +626,9 @@
 <h3 id="h-lim-corr_pair_change"><a href="#def-corr_pair_change">Change in pair correlation</a></h3>
 <ul data-def="corr_pair_change">
 <li>Returns use adjusted closes, which Yahoo can revise after dividends and splits.</li><li>60 returns give a standard error near 0.13 for a single correlation near zero.</li><li>The two windows share 39 of 60 returns.</li></ul>
+<h3 id="h-lim-crisis_episodes"><a href="#def-crisis_episodes">Crisis episodes</a></h3>
+<ul data-def="crisis_episodes">
+<li>The first episode is measured from ACWI’s first close, not from a full 252-session high.</li></ul>
 <h3 id="h-lim-fear_greed"><a href="#def-fear_greed">Fear &amp; Greed index</a></h3>
 <ul data-def="fear_greed">
 <li>Volatility, Momentum, Safe Haven, Junk Bonds and Term Structure are percentile ranks of today&#39;s reading in its own history (full history; Term Structure the last 504 sessions); Breadth and Strength are raw shares of instruments.</li><li>Bands as computed by compute_fear_greed() (FG_BAND_EDGES); the index.html footnote states the same rule.</li></ul>
@@ -629,6 +653,9 @@
 <h3 id="h-lim-regime_labels"><a href="#def-regime_labels">Regime (state machine, headline)</a></h3>
 <ul data-def="regime_labels">
 <li>Framework scores (fragility, regime, fear &amp; greed, composite) are quantitative model outputs derived from historical price and volume data. They describe current statistical conditions; they do not predict future prices, returns, or market behaviour. Past model performance is not indicative of future results.</li></ul>
+<h3 id="h-lim-regime_statistics"><a href="#def-regime_statistics">Regime statistics</a></h3>
+<ul data-def="regime_statistics">
+<li>Lengths in NYSE sessions.</li></ul>
 <h3 id="h-lim-price_return"><a href="#def-price_return">Return 1D / 1W / 1M / 3M / YTD</a></h3>
 <ul data-def="price_return">
 <li>Change in an index or yield level, not the price return of a traded security (yields in basis points; volatility indices in percent).</li><li>Returns are price return in USD (ETF prices); FX returns reflect USD rate changes</li><li>The 1D column is shown only when the US equity market traded on the last session row (market_open)</li><li>Price and volume data is sourced from Yahoo Finance via yfinance. Data may contain errors, gaps, stale prices, or corporate-action anomalies (the download step re-fetches a ticker&#39;s full history when it detects a corporate-action step).</li></ul>
@@ -650,17 +677,24 @@
 <h3 id="h-lim-stress_rank"><a href="#def-stress_rank">Stress percentile</a></h3>
 <ul data-def="stress_rank">
 <li>The regime state machine uses ACWI alone, on NYSE sessions; this ranking is not one of its inputs.</li></ul>
+<h3 id="h-lim-trend_20d"><a href="#def-trend_20d">Trend 20D</a></h3>
+<ul data-def="trend_20d">
+<li>each line is drawn on its own vertical scale</li><li>fewer than 20 valid closes in the window: no line</li></ul>
 <h3 id="h-lim-vol21d"><a href="#def-vol21d">Vol 21D</a></h3>
 <ul data-def="vol21d">
 <li>volatility indices shown N/A (^VIX, ^VIX3M)</li></ul>
 </section>
+
+<section class="block" id="about" aria-labelledby="h-about">
+<h2 class="section-title" id="h-about">About and contact</h2>
+<p data-key="linkedin"><a href="https://www.linkedin.com/in/bhavesh-kamdar-frm-cqf-8ba4178" rel="noopener noreferrer">LinkedIn</a></p></section>
 </main>
 <footer class="site-footer">
 <div class="column">
 <h2 class="vh">Site notice</h2>
 <p class="notice">Personal research, not investment advice, not for sale.</p>
 <p>Data: FRED (credit spreads, fragility levels); Yahoo Finance (prices).</p>
-<p>Price date 2026-12-28. Generated 2026-12-29 18:48 SGT.</p>
+<p>Price date 2026-12-28. Generated 2026-12-29 21:16 SGT.</p>
 <p>115 tracked, 44 scored.</p>
 <details>
 <summary>Disclosures</summary>
