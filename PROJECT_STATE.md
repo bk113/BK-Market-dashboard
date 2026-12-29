@@ -66,7 +66,13 @@ Last updated: 2026-12-29
   and market tone unchanged.
 
 ## Open
-- Branch `fix/ai-pulse-and-stress` (Tasks #8, #9; pushed, awaiting review; from main 9621c49). Two commits.
+- Branch `fix/ai-copy-refs` (Task #8b; pushed, awaiting review; from main 1165cae). ai.html: the two sentences that
+  point at the circular-deals table ("see circular deals below" in "Why credit is here at all"; "See the circular
+  deals map above for named examples." in the Lessons card) read "(circular-deals table not shown: as-of older than
+  60 days)" while that block is hidden (today), original wording when shown. Regime stress subtitle: "own history
+  (from 24 Nov 2019, or its first price date if later)", date from the data. Same cache vs main: only that subtitle
+  and timestamps differ in index.html; market_pulse.json and all computed outputs identical (HMM last-digit noise).
+- Merged as PR #29: `fix/ai-pulse-and-stress` (Tasks #8, #9; from main 9621c49). Two commits.
   #9 Stress contributors (Regime tab): the nine names excluded as "known-corrupted" were checked on the cache;
   each largest one-day move is identical in Yahoo raw and adjusted closes and appears in a second series on
   that date (SLV -28.5% 30 Jan 2026 vs SIVR -28.6%, SI=F -31.4%; DBA -4.9% 13 May 2024 vs cocoa -17.5%), so
@@ -87,7 +93,7 @@ Last updated: 2026-12-29
 - AI Pulse follow-ups (found on `fix/ai-pulse-and-stress`, not fixed): new vol keys appear only after the next
   AI Pulse workflow run; history entries hold the pooled figure only; lead/lag and breadth extremes still pick
   n=1 layers and credit layers; typed editorial sentences with judgement words kept on ai.html (Lessons,
-  section notes, caveats); intro paragraphs still point at the hidden circular-deals table; the full run still
+  section notes, caveats); the full run still
   writes ai_pulse.json non-atomically with NaN allowed; manual_indicators.json has 7 entries (brief said 8).
 - Branch `feat/fragility-44-scope` (Task #7; pushed, awaiting review; from main f2a3c33). Same cache (24 Dec
   session), offline run_once(html) on main vs branch:

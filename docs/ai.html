@@ -349,7 +349,7 @@
       Why credit is here at all: S&amp;P Global Ratings has flagged rising
       capex/revenue intensity at the largest hyperscalers as a credit
       question, and Oracle's ~$50bn 2026 debt raise (tied to its OpenAI
-      cloud commitment — see circular deals below) is a direct example.
+      cloud commitment — <span class="manual-ref" data-ref="circular">see circular deals below</span>) is a direct example.
       LQD and HYG are broad proxies, not issuer-specific instruments; a
       widening in HY relative to IG while AI capex commentary intensifies
       is the kind of divergence worth noticing, not a precise attribution.
@@ -547,7 +547,7 @@
   <section id="circular">
     <h2>The circular deals <span class="badge badge-static">Manual · as of Sep 2026</span></h2>
     <!-- Manual block: as-of = data-asof (month-only "Sep 2026" -> last day of the month). -->
-    <div class="manual-block" data-asof="2026-09-30" data-asof-label="Sep 2026">
+    <div class="manual-block" data-asof="2026-09-30" data-asof-label="Sep 2026" data-ref-key="circular">
     <p class="section-note">
       A recurring 2026 pattern: a chip or cloud vendor invests in an AI lab,
       the lab commits to buying compute from cloud providers, and those
@@ -652,7 +652,7 @@
 
     <div class="lesson">
       <p class="lesson-watch">The same names sit on multiple sides of the trade.</p>
-      <p class="lesson-why">A handful of hyperscalers are simultaneously the largest customers, largest capital spenders, and — via investment stakes — financiers of the same suppliers. Exposure that looks diversified across "layers" can share one underlying counterparty. See the circular deals map above for named examples.</p>
+      <p class="lesson-why">A handful of hyperscalers are simultaneously the largest customers, largest capital spenders, and — via investment stakes — financiers of the same suppliers. Exposure that looks diversified across "layers" can share one underlying counterparty. <span class="manual-ref" data-ref="circular">See the circular deals map above for named examples.</span></p>
     </div>
 
     <div class="lesson">
@@ -1035,11 +1035,23 @@ function manualAsOfStatus(asOf, now, hasData = true, asOfLabel = null) {
   return { show: false, ageDays,
            line: `Not shown: no data, or as-of ${when} older than ${MANUAL_MAX_AGE_DAYS} days` };
 }
-// (END manual-expiry)
+
+// Text of a reference to a manual block elsewhere on the page (span.manual-ref
+// with data-ref = the block's data-ref-key): original wording when the block is
+// shown, a note when it is hidden.
+function manualRefText(original, blockShown) {
+  return blockShown ? original
+    : `(circular-deals table not shown: as-of older than ${MANUAL_MAX_AGE_DAYS} days)`;
+}
 
 function applyManualExpiry(now) {
   document.querySelectorAll('.manual-block').forEach(block => {
     const st = manualAsOfStatus(block.dataset.asof, now, true, block.dataset.asofLabel);
+    if (block.dataset.refKey) {
+      document.querySelectorAll(`.manual-ref[data-ref="${block.dataset.refKey}"]`).forEach(span => {
+        span.textContent = manualRefText(span.textContent, st.show);
+      });
+    }
     if (st.show) return;
     block.style.display = 'none';          // content stays in the file
     const p = document.createElement('p');
@@ -1048,6 +1060,7 @@ function applyManualExpiry(now) {
     block.parentNode.insertBefore(p, block.nextSibling);
   });
 }
+// (END manual-expiry)
 
 // ---------------------------------------------------------------------------
 // Manual indicators
