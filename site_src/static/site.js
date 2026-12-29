@@ -39,12 +39,28 @@
     if (det) { det.open = true; el.scrollIntoView(); }
   }
 
+  // tabbed exhibits: every panel is in the HTML (no-JS readers see all of them); show one here
+  function selectTab(btn) {
+    var list = btn.parentNode, bs = list.querySelectorAll("[role=tab]");
+    for (var i = 0; i < bs.length; i++) {
+      var on = bs[i] === btn;
+      bs[i].setAttribute("aria-selected", String(on));
+      bs[i].tabIndex = on ? 0 : -1;
+      document.getElementById(bs[i].getAttribute("aria-controls")).hidden = !on;
+    }
+  }
+  var lists = document.querySelectorAll(".tabs");
+  for (var l = 0; l < lists.length; l++) {
+    lists[l].hidden = false;
+    selectTab(lists[l].querySelector("[role=tab]"));
+  }
+
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {}
   setTheme(saved || "system");
 
   document.addEventListener("click", function (ev) {
-    var t = ev.target.closest("[data-mode], .sortbtn, .gbtn, a[href^='#def-']");
+    var t = ev.target.closest("[data-mode], .sortbtn, .gbtn, [role=tab], a[href^='#def-']");
     if (!t) return;
     if (t.hasAttribute("data-mode")) {
       var m = t.getAttribute("data-mode");
@@ -52,6 +68,8 @@
       try { localStorage.setItem(KEY, m); } catch (e) {}
     } else if (t.classList.contains("sortbtn")) {
       sortTable(t);
+    } else if (t.getAttribute("role") === "tab") {
+      selectTab(t);
     } else if (t.classList.contains("gbtn")) {
       var open = t.getAttribute("aria-expanded") !== "true";
       t.setAttribute("aria-expanded", String(open));
