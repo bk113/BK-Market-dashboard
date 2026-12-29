@@ -138,7 +138,7 @@ CMD 75/58/40, CRYPTO 80/65/50, default 70/55/40), `fragility_system`
 | `band_counts` | object | `CRITICAL`, `ELEVATED`, `WATCH`, `LOW`, `total` |
 | `top5_rankable` | array | tickers of the "Top 5 Most Fragile" card |
 | `system` | object | `score`, `band`, `as_of`, `n_system`; `fragility_system` |
-| `groups[]` | array | `score {median, n, n_total}` (page 0 dp), `highest {ticker, name, score}` |
+| `groups[]` | array | `score {median, n, n_total}` (legacy page 0 dp; new site 1 dp), `highest {ticker, name, score}` |
 | `validation` | object / null | `T1_composite_ic`, `T1_pass`, `T2_baseline_ic`, `T2_gain`, `T2_pass` from the same compute run (`_t1_t2_from_run()`); null when the v2.3 engine did not run |
 
 ## opportunities
@@ -237,7 +237,7 @@ regime statistics.
 | `years_label` | string | the Statistics header text, e.g. `24 APR 2009 TO 28 DEC 2026 (17.7 YEARS)` |
 | `history_note` | string | the note after "Lengths in NYSE sessions." on the Regime tab |
 | `world_history` | object | `first_close`, `cache_start`, `factor`, `n_overlap` (ACWI deep-history splice) |
-| `stats[]` | array | Calm (shown Moderate), Stressed, Crisis: `{key, label, sessions, pct_time (1 dp), spells, mean_length (1 dp), median_length (page 0 dp)}`, lengths in NYSE sessions; `regime_statistics` |
+| `stats[]` | array | Calm (shown Moderate), Stressed, Crisis: `{key, label, sessions, pct_time (1 dp), spells, mean_length (1 dp), median_length (legacy page 0 dp, half to even; new site 1 dp)}`, lengths in NYSE sessions; `regime_statistics` |
 | `episodes[]` | array | chronological (the Regime tab lists newest first): `{start, end ("Ongoing" if open), range (page text), sessions, peak_dd_pct (1 dp)}`; `crisis_episodes` |
 | `pit_status` | string | = `meta.pit_status.regime_history` |
 | `rules` | object | `{stats: "regime_statistics", episodes: "crisis_episodes"}` |

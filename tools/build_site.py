@@ -726,7 +726,7 @@ def fragility_block(site, labels_by_class):
         groups.append({"class_key": req(g, "class_key", at), "label": class_title(req(g, "class_label", at)),
                        "n": fmt_num(req(sc_, "n", at + ".score"), 0),
                        "n_total": fmt_num(req(g, "n_total", at), 0), "n_sort": sort_key(sc_["n"]),
-                       "median": num(req(sc_, "median", at + ".score"), 0), "median_sort": sort_key(sc_["median"]),
+                       "median": num(req(sc_, "median", at + ".score"), 1), "median_sort": sort_key(sc_["median"]),
                        "top_name": req(hi, "name", at + ".highest"), "top_ticker": req(hi, "ticker", at + ".highest"),
                        "top_score": num(req(hi, "score", at + ".highest"), 1), "top_sort": sort_key(hi["score"]),
                        "rule": req(g, "rule", at)})
@@ -802,7 +802,7 @@ def regime_history_block(site):
         at = f"{H}.stats[{i}]"
         cells = [("sessions", req(st, "sessions", at), 0, "", True), ("pct_time", req(st, "pct_time", at), 1, "%", False),
                  ("spells", req(st, "spells", at), 0, "", True), ("mean_length", req(st, "mean_length", at), 1, "", False),
-                 ("median_length", req(st, "median_length", at), 0, "", False)]
+                 ("median_length", req(st, "median_length", at), 1, "", False)]
         stats.append({"key": k, "label": page_label(k),
                       "cells": [{"col": c, "text": fmt_num(v, dp, thousands=th) + u, "sort": sort_key(v)}
                                 for c, v, dp, u, th in cells]})

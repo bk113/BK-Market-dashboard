@@ -1994,7 +1994,8 @@ class RiskTablesChecks:
             self.assertIn(f'data-class="{g["class_key"]}"', attrs)
             self.assertEqual(head, tc(g["class_label"]))
             self.assertEqual(c["n"], f"{fmt_num(g['score']['n'], 0)} of {fmt_num(g['n_total'], 0)}")
-            self.assertEqual(c["median"], fmt_num(g["score"]["median"], 0) if g["score"]["median"] is not None else "n/a")
+            self.assertEqual(c["median"], fmt_num(g["score"]["median"], 1) if g["score"]["median"] is not None else "n/a")
+            self.assertRegex(c["median"], r"^(\d+\.\d|n/a)$")            # 12d-fix: never a whole number
             self.assertEqual(c["top"], g["highest"]["name"] + g["highest"]["ticker"])
             self.assertEqual(c["top_score"], fmt_num(g["highest"]["score"], 1))
             n += 5
@@ -2013,7 +2014,9 @@ class RiskTablesChecks:
             self.assertEqual([c["sessions"], c["pct_time"], c["spells"], c["mean_length"], c["median_length"]],
                              [fmt_num(s["sessions"], 0, thousands=True), fmt_num(s["pct_time"], 1) + "%",
                               fmt_num(s["spells"], 0, thousands=True), fmt_num(s["mean_length"], 1),
-                              fmt_num(s["median_length"], 0)])
+                              fmt_num(s["median_length"], 1)])
+            self.assertRegex(c["median_length"], r"^\d+\.\d$")         # 12d-fix: 1 dp, never a whole number
+            self.assertRegex(c["mean_length"], r"^\d+\.\d$")
             n += 6
         ep = table(risk, "regime-episodes")
         want = list(reversed(rh["episodes"]))
@@ -2068,7 +2071,7 @@ class RiskTablesLive(unittest.TestCase, RiskTablesChecks):
         for o, (_, head, c, _) in zip(old, table(risk, "regime-stats")):
             new = [head, c["sessions"], c["pct_time"], c["spells"], c["mean_length"], c["median_length"]]
             for i, (x, y) in enumerate(zip(o, new)):
-                if x == y.replace(MINUS, "-"):
+                if x == y.replace(MINUS, "-") or (i == 5 and float(x) == float(y)):   # median "18" = "18.0"
                     equal += 1
                 else:
                     differ.append((o[0], i, x, y))
@@ -2087,11 +2090,29 @@ class RiskTablesLive(unittest.TestCase, RiskTablesChecks):
                     equal += 1
                 else:
                     differ.append(("episode " + o[0], i, x, y))
-        # a difference is allowed only where the legacy page rounds a half to even (median length)
+        # a difference is allowed only where the legacy page rounds a half to even (median length "4" vs "4.5")
         for name, i, x, y in differ:
             self.assertEqual(i, 5, (name, x, y))
-            self.assertEqual(abs(float(x) - float(y)), 1.0, (name, x, y))
+            self.assertEqual(f"{float(y):.0f}", x, (name, x, y))
+            self.assertEqual(abs(float(x) - float(y)), 0.5, (name, x, y))
         RiskTablesLive.n_legacy, RiskTablesLive.n_differ = equal, differ
+        shutil.rmtree(os.path.dirname(out), ignore_errors=True)
+
+
+class MedianOneDecimal(unittest.TestCase):
+    """12d-fix: Stressed median length renders as 4.5 (fixture value 4.5, a half case)."""
+
+    def test_stressed_median_4_5(self):
+        site = load(FIXTURE)
+        self.assertEqual([s["median_length"] for s in site["regime_history"]["stats"] if s["key"] == "Stressed"], [4.5])
+        out = build_into(site)
+        risk = page(out, "risk/index.html")
+        cells = {head: c for _, head, c, _ in table(risk, "regime-stats")}
+        self.assertEqual(cells["Stressed"]["median_length"], "4.5")
+        self.assertEqual(cells["Moderate"]["median_length"], "6.5")
+        self.assertEqual(cells["Crisis"]["median_length"], "2.5")
+        for _, _, c, _ in table(risk, "frag-groups"):
+            self.assertRegex(c["median"], r"^\d+\.\d$")
         shutil.rmtree(os.path.dirname(out), ignore_errors=True)
 
 

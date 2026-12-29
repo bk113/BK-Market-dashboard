@@ -78,6 +78,7 @@ Last updated: 2026-12-29
   validation labels; title-form stress class; LinkedIn URL in about.json; CLAUDE.md docs/next section. Not built: the
   Exposure ccy column (B3), because 26 rows' currency differs from the instrument's USD quote. After the merge BK clicks Run
   workflow once: the build needs a 1.1 site.json, so until then the build keeps the previous docs/next.
+  #12d-fix: the class median score and regime median length show 1 dp (Stressed 4.5).
 - Merged as PR #39 (9c06a90): branch `feat/next-site-ci` (Task #12c-2; from main 7bccd93). Daily workflow: jinja2==3.1.6 on the
   pip line, build step after "Run dashboard" (continue-on-error, 5 min), `git add -A docs/next || true`. build_site:
   old output restored if the swap fails, all 10 files checked, exit 1 on any error. Tests: `BuildFailSafe`,
