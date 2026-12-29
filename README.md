@@ -1,6 +1,15 @@
 # BK-Market-dashboard
 tracking indices for investments
 
+## Data files (docs/data/)
+
+| File | Written by | Contents |
+|---|---|---|
+| `market_pulse.json` | `bk_market_dashboard.py`, every run | market overview for the AI Leverage Loop brief (below) |
+| `site.json` | `bk_market_dashboard.py --html` (`site_contract.py`) | every number of the six-page site, one file; field reference in `docs/data/SITE_SCHEMA.md` |
+| `ai_pulse.json` | `scripts/fetch_ai_pulse.py` | AI Pulse page data (`docs/ai.html`) |
+| `manual_indicators.json` | by hand | AI Pulse manual indicators |
+
 ---
 
 ## docs/data/market_pulse.json

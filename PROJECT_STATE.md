@@ -66,6 +66,13 @@ Last updated: 2026-12-29
   and market tone unchanged.
 
 ## Open
+- Branch `feat/data-contract` (Task #11; pushed, awaiting review; from main b089908, merged with main 59b49d5 incl.
+  `fix/panel-cut`). New `docs/data/site.json` (schema 1.0, ~322 KB) for the six-page site, written by `run_once()`
+  via `site_contract.py` on `--html` runs; field reference `docs/data/SITE_SCHEMA.md`; workflow commits it. Parity
+  test: 2,164 displayed values of index.html = site.json. Same cache vs main: index.html, market_pulse.json
+  differ only in timestamps; ai.html untouched. PIT audit (`tools/PIT_AUDIT.md`): regime history, backtest labels,
+  robust z, HMM/GMM pass; Fragility trend fails on all inputs (whole-sample winsorization bounds, max 0.14 pt) so
+  it is not charted; credit spreads not audited. Credit OAS CSVs (IG, B, CCC) end 17 Dec: not refreshed daily.
 - Branch `feat/next-kit` (Task #12-kit; pushed, awaiting review; from main 59b49d5). New files only:
   `tools/next_charts.py` (inline-SVG chart kit for docs/next/, D30; `fmt_num()` = the new site's rounding rule,
   Decimal ROUND_HALF_UP, U+2212), `site_src/static/tokens.css` (light/dark/system tokens, exhibit classes),
