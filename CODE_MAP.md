@@ -2940,6 +2940,8 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-29 | Branch `fix/session-cut` (Task #7c). `_v23_session_index(panel_prices, now_utc=None)` (§3.35k): NYSE-calendar and fallback paths keep only sessions on or before `_last_completed_nyse_session(now_utc)`, so an unfinished session (29 Dec 2026 at 02:50Z: crypto/FX only) is not scored. Same cache, now pinned 2026-12-29 02:50Z: system 68.3 ELEVATED as of 29 Dec -> 66.6 ELEVATED as of 28 Dec; bands 23/14/5/2 -> 25/13/4/2; trend ends 28 Dec; RAS 39.7 Defensive -> 40.2 Neutral (weights change); INCREASE 3 -> 2 (EMB out); REDUCE 15 both. Regime, backtest, F&G, metrics, signals, tone, stress ranking, market_pulse.json and the Performance, Risk, Analysis, Regime, About and Future tabs identical. Calendar-panel consumers (HMM/GMM, stress ranking, RAS vol percentile, Opportunity momentum, legacy Fragility) not changed. | Claude Code |
 | 2026-12-29 | Branch `fix/panel-cut` (Task #7d), source 8216 -> 8234 lines. New `cut_to_last_completed_session(frame, now_utc=None)` (§3.12c); `run_once()` (§3.89) applies it to `prices` and `volumes` right after `download()`, so every consumer of the calendar panel (legacy Fragility, `compute_regime()` HMM/GMM inputs, `rank_stress()`, RAS vol percentile, Opportunity momentum, heatmap, PPTX) stops at the last completed NYSE session; in memory only (caches, `panel_v22_*`, winsorization files unchanged). §8 two-panel paragraph and §11 footer item updated (suffix now dead on the `run_once()` path). Same cache, now pinned 2026-12-29 04:00Z: RAS 40.2 Neutral -> 38.6 Defensive; HMM p_stressed 0.99938 -> 0.99932 (labels unchanged); Fragility, backtest, F&G, metrics, signals, market_pulse.json identical. Tests: `tests/test_panel_cut.py`. | Claude Code |
 | 2026-12-29 | Branch `feat/data-contract` (Task #11), source 8234 -> 8277 lines (merged with `fix/panel-cut`). New `site_contract.py` (§9.10) writes `docs/data/site.json` (schema 1.0, `docs/data/SITE_SCHEMA.md`, §9.12) on `--html` runs from the in-memory objects of the run: `run_once()` (§3.89) calls `export_site_json()` after index.html in its own try/except (error -> previous file kept). `build_web_html(..., facts=None)` (§3.48) fills a dict with values it already computes; `_median_shown()` (§3.8a) factored out of `_med_txt()`. New `tests/test_site_contract.py` (2,164 displayed values compared with index.html on the 29 Dec cache, 0 mismatches), `tools/pit_audit.py` + `tools/PIT_AUDIT.md` (§9.11). Workflow commits `docs/data/site.json` (§9.6). Same cache vs main 59b49d5: index.html and market_pulse.json differ only in timestamps; 16 computed outputs identical. | Claude Code |
+| 2026-12-29 | Branch `feat/next-kit` (Task #12-kit), new files only, no existing code touched. New §15: `tools/next_charts.py` (inline-SVG chart kit and `fmt_num()` rounding rule for the new site), `site_src/static/tokens.css` (three-state theme tokens, exhibit classes), `tools/build_kit_gallery.py` (fixture-data gallery page, output outside docs/ and data/, not committed), `tests/test_next_charts.py`. | Claude Code |
+| 2026-12-29 | Branch `feat/next-kit` follow-up: merged origin/main (#11). §15.1 `trend_line()` threshold names moved to the right margin (outside the plot); `heatmap()` column labels rotate -45 degrees when they do not fit (no cut for 8-character names at n = 20); §15.3 gallery adds a 20 x 20 correlation exhibit (8 exhibits). | Claude Code |
 
 ---
 
@@ -3157,3 +3159,85 @@ Two weekday crons: `30 21 * * 1-5` (primary, ~21:30 UTC) and `45 22 * * 1-5` (sa
 - Latest-bar gap repair: `GAP_*` constants, `gap_fetch`, `gap_meta_time`, `gap_repair`, `gap_repair_print`, `gap_repair_volumes`, `close_coverage` (details §3.11a).
 
 Imported by `bk_market_dashboard.py` (line 50, old private names: `download()`, `load_trading_day_panel()`, `build_web_html()` footer, `_market_pulse_is_fresh()`, `export_market_pulse()`) and `scripts/fetch_ai_pulse.py` (line 47, repo root added to `sys.path`; §13.3). Tests: `tests/test_gap_repair.py`, `tests/test_ai_pulse_freshness.py`. `tests/test_codemap_lists_modules.py` fails if a top-level or `scripts/` `.py` file is not named in this file.
+
+---
+
+## 15. New-site chart kit (docs/next/, decision D30)
+
+Charts for the new site are drawn as inline SVG in Python (no browser JS). `tools/build_site.py`
+(later, Jinja2) will call these functions; nothing in the current pipeline imports them yet.
+
+### 15.1 tools/next_charts.py
+
+Pure functions: no I/O, no randomness, no JS, no external fonts; same input gives the same string.
+Every chart returns one `<svg>`: viewBox width 860 (`W`), height from the content, `role="img"`,
+`aria-label` from the caller, `<title>` (the aria label) and `<desc>` (plain-text data summary).
+Colours only as `var(--...)` from tokens.css; every shape has an explicit fill or stroke; text has an
+explicit fill and the classes `t-muted` / `t-mono` (`t-accent` for the highlighted datum). `_text()`
+shifts any text whose estimated box (0.6 x font size per character) would leave the viewBox.
+One accent colour, only for the highlighted datum(s); None/NaN/inf points are skipped from the
+marks and labelled "n/a"; empty input gives an SVG with the single text "No data for this exhibit".
+Titles are not generated here.
+
+- `fmt_num(x, dp, signed=False)`: THE rounding rule for the new site. `Decimal(str(x))` with
+  `ROUND_HALF_UP` (13.85 -> 13.9 at 1 dp, 13.85 at 2 dp; 0.125 -> 0.13), minus sign U+2212, a value
+  that rounds to zero has no sign (-0.004 -> 0.00), `signed` adds "+" to positives; None/NaN/inf ->
+  "n/a". Tick values are Decimal steps (`_dec_step()`, `_linear_ticks()`) printed with it too.
+- `diverging_bars(rows, group_labels=None, highlight=(), *, aria_label, unit="%", dp=2)`: rows
+  `(label, value)`; `group_labels` parallel to rows (heading where the name changes; length mismatch ->
+  ValueError). Axis range from the data with left/right padding equal to the widest negative/positive
+  value label, so value labels never reach the row-label column; gridlines at ticks inside the range;
+  zero line in ink, 1.5 wide.
+- `dumbbell_log(rows, aria_label, dp=1, *, highlight=())`: rows `(label, now, before)`, log10 scale
+  (values <= 0 -> "n/a"); ticks 1/2/5 x 10^k inside the range (1..9 x 10^k when fewer than two); hollow
+  "before" dot, filled "now" dot, connector, value labels on the outer sides; "now" and "one month
+  earlier" named once above the first complete row.
+- `share_bars(rows, aria_label, dp=0, *, highlight=())`: rows `(label, count_in_class, share_pct)`,
+  fixed 0..100 with a tint track; label "75% (9)".
+- `component_bars(rows, zones, aria_label, dp=1, *, highlight=())`: rows `(label, value 0..100)`;
+  zones `(lo, hi, name)` as alternating tint/tint2 bands with names above the plot.
+- `trend_line(dates, values, thresholds, aria_label, dp=1, highlight_last=True)`: x by observation
+  index; None breaks the line; thresholds `(value, name)` dashed to the plot's right edge, named "name
+  value" in the right margin (outside the plot, `data-role="threshold"`), moved vertically to keep 16 px
+  from the last-point label and 14 px from each other; month ticks
+  at year-month boundaries in the data (thinned to <= 8, >= 60 px apart); min and max marked and
+  labelled; last point and its label in accent when `highlight_last`. Length mismatch -> ValueError.
+- `heatmap(labels, matrix, aria_label, groups=None, vmin=-1.0, vmax=1.0, dp=2)`: n x n (else
+  ValueError), drawn as given (no symmetrising). Only chart where accent/warn encode a scale: positive
+  accent, negative warn, `fill-opacity = 0.6 x min(1, |v| / max(|vmin|, |vmax|))`. Diagonal tint2 with
+  no number; None -> tint and "n/a"; `groups` parallel to labels -> 2-wide ink rules at boundaries and
+  names above the columns; stepped scale bar with end values (and 0) below. Cells carry `data-cell="i,j"`.
+  Column labels (`data-role="col-label"`) are horizontal when all fit their cell, else all rotated -45
+  degrees at 11 px (cut only beyond `ROT_LABEL_MAX_W`, 130 px) with the cell shrunk so the last label
+  stays inside: 8-character names are uncut at n = 20.
+- `exhibit_html(label, title, measure, svg, source, title_id)`: `<figure class="exhibit">` with
+  `p.label`, `h2.title`, `p.measure`, `div.chart` (svg as is), `figcaption.source`; text arguments
+  html-escaped.
+- Helpers: `_num`, `_c` (coordinates), `_dp_of`, `_e`, `_tw`, `_fit` (ellipsis), `_text`, `_rect`,
+  `_line`, `_circle`, `_svg`, `_empty`, `_label_col` (row-label column, capped at 300 px), `_x_axis`,
+  `_hl_set`, `_as_date`.
+
+### 15.2 site_src/static/tokens.css
+
+Bare `:root` = complete light palette (paper, ink, muted, rule, tint, tint2, accent, accent-soft, warn)
+plus `--font-serif` / `--font-sans` / `--font-mono` stacks (Source Serif 4, IBM Plex Sans, IBM Plex
+Mono, each with fallbacks). Dark colour tokens in exactly two blocks:
+`@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }` and `:root[data-theme="dark"]`.
+Components (`body` with background `var(--paper)`, `.column` 880 px, `.exhibit`, `.label`, `.title`,
+`.measure`, `.chart`, `.source`, `svg text`, `.t-mono`, `.t-muted`, `.t-accent`) read tokens only.
+
+### 15.3 tools/build_kit_gallery.py
+
+`python tools/build_kit_gallery.py <out.html>`: one self-contained page (inlined tokens.css,
+light/dark/system toggle in vanilla JS stored in localStorage, optional Google Fonts link, banner
+"Fixture data for layout review, not market data") with 8 exhibits on synthetic fixture data: the five
+bar/line charts, a 12 x 12 correlation matrix and its change matrix (-0.5..0.5), and a 20 x 20
+correlation matrix (the real universe size). `check_output_path()`
+refuses paths inside `docs/` or `data/`; atomic write. Do not commit the output.
+
+### 15.4 tests/test_next_charts.py
+
+fmt_num cases, SVG contract (parse, role, viewBox, title/desc, text in viewBox, token-only paint, no
+hex / http, determinism), value labels per chart, empty / None / NaN / single point / ValueError,
+escaping, heatmap cells and opacity, no row/value-label overlap (diverging, share), tokens.css three
+states, gallery path refusal and page.
