@@ -66,6 +66,13 @@ Last updated: 2026-12-29
   and market tone unchanged.
 
 ## Open
+- Branch `feat/data-contract` (Task #11; pushed, awaiting review; from main b089908, merged with main 59b49d5 incl.
+  `fix/panel-cut`). New `docs/data/site.json` (schema 1.0, ~322 KB) for the six-page site, written by `run_once()`
+  via `site_contract.py` on `--html` runs; field reference `docs/data/SITE_SCHEMA.md`; workflow commits it. Parity
+  test: 2,164 displayed values of index.html = site.json. Same cache vs main: index.html, market_pulse.json
+  differ only in timestamps; ai.html untouched. PIT audit (`tools/PIT_AUDIT.md`): regime history, backtest labels,
+  robust z, HMM/GMM pass; Fragility trend fails on all inputs (whole-sample winsorization bounds, max 0.14 pt) so
+  it is not charted; credit spreads not audited. Credit OAS CSVs (IG, B, CCC) end 17 Dec: not refreshed daily.
 - Branch `fix/ai-copy-refs` (Task #8b; pushed, awaiting review; from main 1165cae). ai.html: the two sentences that
   point at the circular-deals table read, while that block is hidden (today): "...(tied to its OpenAI cloud
   commitment; circular-deals table not shown: as-of older than 60 days) is a direct example." (credit note, 2nd
