@@ -1,0 +1,136 @@
+/* site_src/static/tokens.css - design tokens and exhibit classes for the new site (docs/next/).
+   Pattern: the bare :root holds the complete light palette and the font stacks; dark tokens are
+   set in exactly two places (system dark unless the page forces light, and a forced dark theme).
+   Components below read tokens only and never set colours inside a media or [data-theme] block. */
+
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --ink: #0b1f33;
+  --muted: #58697a;
+  --rule: #d3dae1;
+  --tint: #eef2f6;
+  --tint2: #e2e8ee;
+  --accent: #1f4fd8;
+  --accent-soft: #c9d6f7;
+  --warn: #b4531a;
+  --font-serif: "Source Serif 4", "Source Serif Pro", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0e1824;
+    --ink: #e8eef5;
+    --muted: #9fb0c1;
+    --rule: #2b3b4c;
+    --tint: #142233;
+    --tint2: #1b2d41;
+    --accent: #6f95ff;
+    --accent-soft: #25407f;
+    --warn: #f0a06a;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0e1824;
+  --ink: #e8eef5;
+  --muted: #9fb0c1;
+  --rule: #2b3b4c;
+  --tint: #142233;
+  --tint2: #1b2d41;
+  --accent: #6f95ff;
+  --accent-soft: #25407f;
+  --warn: #f0a06a;
+}
+
+/* ---- page ---------------------------------------------------------------------------------- */
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.column {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ---- exhibit: label, fact title, measure line, chart, source line --------------------------- */
+
+.exhibit {
+  margin: 0 0 56px;
+  padding: 24px 0 0;
+  border-top: 1px solid var(--rule);
+}
+
+.exhibit .label {
+  margin: 0 0 6px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.exhibit .title {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.exhibit .measure {
+  margin: 0 0 16px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.exhibit .chart {
+  margin: 0;
+}
+
+.exhibit .chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.exhibit .source {
+  margin: 12px 0 0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---- svg text ------------------------------------------------------------------------------ */
+
+svg text {
+  fill: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.t-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.t-muted {
+  fill: var(--muted);
+}
+
+.t-accent {
+  fill: var(--accent);
+}

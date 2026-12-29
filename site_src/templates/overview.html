@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="page-title">Overview</h1>
+<p class="page-lede">Price date {{ price_date }}. {{ n_tracked }} instruments tracked.</p>
+<ul class="strip" aria-label="Key numbers">
+{% for item in strip %}
+<li data-key="{{ item.key }}"><span class="k">{{ item.label }}</span><span class="v">{{ item.value }}</span>{% if item.sub %}<span class="s">{{ item.sub }}</span>{% endif %}{% if item.def_id %}<a class="d" href="#def-{{ item.def_id }}">definition</a>{% endif %}</li>
+{% endfor %}
+</ul>
+<details class="defs" id="definitions">
+<summary>Definitions for the numbers above</summary>
+{% for d in definitions %}
+<section class="def" id="def-{{ d.id }}">
+<h3>{{ d.name }}</h3>
+<p><span class="lbl">Formula:</span> {{ d.formula }}</p>
+{% if d.window %}<p><span class="lbl">Window:</span> {{ d.window }}</p>{% endif %}
+{% if d.thresholds %}<ul>{% for t in d.thresholds %}<li>{{ t.label }}: {{ t.rule }}</li>{% endfor %}</ul>{% endif %}
+{% for lim in d.limitations %}<p><span class="lbl">Limitation:</span> {{ lim }}</p>{% endfor %}
+<p><span class="lbl">Source:</span> {{ d.source }}</p>
+</section>
+{% endfor %}
+</details>
+{% for ex in exhibits %}
+{{ ex }}
+{% endfor %}
+{% endblock %}

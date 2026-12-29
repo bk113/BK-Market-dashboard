@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="page-title">Performance</h1>
+<p class="page-lede">Price date {{ price_date }}. {{ n_rows }} instruments in {{ n_groups }} classes.</p>
+{% for ex in exhibits %}
+{{ ex }}
+{% endfor %}
+<h2 class="section-title" id="perf-table-title">Returns by class</h2>
+<p class="section-measure">{{ table_measure }}</p>
+<div class="table-wrap" role="region" aria-labelledby="perf-table-title" tabindex="0">
+<table class="perf" id="perf-table">
+<thead>
+<tr>
+<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="0" data-sort-type="text">Instrument</button></th>
+{% for col in columns %}
+<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="{{ loop.index }}" data-sort-type="num">{{ col }}</button></th>
+{% endfor %}
+<th scope="col" aria-sort="none"><button type="button" class="sortbtn" data-sort-col="{{ columns|length + 1 }}" data-sort-type="text">Signal</button></th>
+</tr>
+</thead>
+{% for g in groups %}
+<tbody class="ghead">
+<tr class="gh" data-class="{{ g.class_key }}">
+<th scope="colgroup" colspan="{{ columns|length + 2 }}"><button type="button" class="gbtn" aria-expanded="true" aria-controls="g-{{ g.class_key }}">{{ g.label }}</button> <span class="gmeta">n = {{ g.n }}{% for part in g.parts %} | {{ part }}{% endfor %}</span></th>
+</tr>
+</tbody>
+<tbody id="g-{{ g.class_key }}" class="grows">
+{% for r in g.rows %}
+<tr data-ticker="{{ r.ticker }}">
+<th scope="row" data-v="{{ r.name }}">{{ r.name }}{% if r.dagger %} †{% endif %}{% if r.quote %}<span class="qd">{{ r.quote }}</span>{% endif %}<span class="tk">{{ r.ticker }}</span></th>
+{% for c in r.cells %}
+<td class="n" data-col="{{ c.col }}" data-v="{{ c.sort }}">{{ c.text }}</td>
+{% endfor %}
+<td class="sig" data-col="signal" data-v="{{ r.signal_rank }}"><span aria-hidden="true">{{ r.signal_shape }}</span> {{ r.signal }}</td>
+</tr>
+{% endfor %}
+</tbody>
+{% endfor %}
+</table>
+</div>
+<div class="notes">
+{% for n in notes %}<p>{{ n }}</p>{% endfor %}
+</div>
+{% endblock %}
