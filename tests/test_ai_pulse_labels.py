@@ -1,0 +1,201 @@
+"""AI Pulse labels and manual content (fix/ai-pulse-and-stress, Task #8).
+Synthetic fixtures only; no network. The expiry tests run the page's own
+manual-expiry JavaScript block in node (skipped when node is not installed).
+
+Run: python -m unittest tests.test_ai_pulse_labels -v
+"""
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import unittest
+
+import numpy as np
+import pandas as pd
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+_spec = importlib.util.spec_from_file_location("fetch_ai_pulse", os.path.join(ROOT, "scripts", "fetch_ai_pulse.py"))
+ap = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ap)
+
+AI_HTML = os.path.join(ROOT, "docs", "ai.html")
+MANUAL_JSON = os.path.join(ROOT, "docs", "data", "manual_indicators.json")
+SCRIPT = os.path.join(ROOT, "scripts", "fetch_ai_pulse.py")
+
+
+def _html():
+    with open(AI_HTML, encoding="utf-8") as fh:
+        return fh.read()
+
+
+def _visible(html):
+    """Page text outside <script>/<style> and comments."""
+    html = re.sub(r"<script>.*?</script>|<style>.*?</style>|<!--.*?-->", " ", html, flags=re.S)
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
+
+
+class VolLabels(unittest.TestCase):
+    def test_each_vol_number_is_labelled_for_what_it_is(self):
+        h = _html()
+        for lab in ("Pooled daily-return std, all names x sqrt(252)",
+                    "Mean of per-name 21D vol",
+                    "Median of per-name 21D vol",
+                    "Equal-weight basket vol"):
+            self.assertIn(lab, h)
+        self.assertNotIn("Basket vol, 21D annualised", h)
+        self.assertNotIn("Same calculation applied to the basket", h)
+        self.assertIn('id="ewVolVal"', h)
+        self.assertIn("data.basket_ew_ann_vol_21d_pct", h)
+        self.assertIn("'mean name vol '", h)
+
+    def test_one_footnote_defines_all_four(self):
+        h = _html()
+        m = re.search(r'<p class="section-note vol-footnote" id="volFootnote">(.*?)</p>', h, re.S)
+        self.assertIsNotNone(m)
+        fn = m.group(1)
+        for lab in ("Pooled daily-return std", "Mean of per-name 21D vol",
+                    "Median of per-name 21D vol", "Equal-weight basket vol", "21"):
+            self.assertIn(lab, fn)
+        self.assertEqual(h.count('id="volFootnote"'), 1)
+
+    def test_json_keys_kept_and_new_keys_added(self):
+        with open(SCRIPT, encoding="utf-8") as fh:
+            src = fh.read()
+        for k in ("basket_avg_ann_vol_21d_pct", "basket_n_equity_names", "vol_21d_ann"):
+            self.assertIn(f'"{k}"', src)
+        for k in ("basket_ew_ann_vol_21d_pct", "basket_mean_name_vol_21d_pct",
+                  "basket_median_name_vol_21d_pct", "basket_vol_window_returns", "basket_vol_n_names"):
+            self.assertIn(f'"{k}": vol_measures[', src)
+
+
+class TrueBasketVol(unittest.TestCase):
+    def _set(self):
+        idx = pd.bdate_range("2026-01-02", periods=80)
+        rng = np.random.default_rng(3)
+        common = rng.normal(0, 0.02, len(idx))
+        closes = {}
+        for i, t in enumerate(["AAA", "BBB", "CCC", "DDD"]):
+            r = common + rng.normal(0, 0.01 * (i + 1), len(idx))
+            closes[t] = pd.Series(100 * np.cumprod(1 + r), index=idx)
+        return closes
+
+    def test_four_measures_on_synthetic_set(self):
+        closes = self._set()
+        rets = {t: c.pct_change().dropna().tail(21) for t, c in closes.items()}
+        vols = [round(float(r.std() * np.sqrt(252) * 100), 2) for r in rets.values()]
+        m = ap.basket_vol_measures(closes, vols)
+        pooled = np.std(np.concatenate([r.values for r in rets.values()])) * np.sqrt(252) * 100
+        ew = pd.DataFrame(rets).mean(axis=1).std(ddof=1) * np.sqrt(252) * 100
+        self.assertAlmostEqual(m["pooled_std"], round(pooled, 2), places=6)
+        self.assertAlmostEqual(m["ew_basket_vol"], round(ew, 2), places=6)
+        self.assertAlmostEqual(m["mean_name_vol"], round(np.mean(vols), 2), places=6)
+        self.assertAlmostEqual(m["median_name_vol"], round(np.median(vols), 2), places=6)
+        self.assertEqual((m["n_names"], m["window"]), (4, 21))
+        # Diversification: the equal-weight basket is less volatile than its names.
+        self.assertLess(m["ew_basket_vol"], m["mean_name_vol"])
+        self.assertLess(m["ew_basket_vol"], m["pooled_std"])
+
+    def test_identical_names_give_equal_measures(self):
+        idx = pd.bdate_range("2026-01-02", periods=60)
+        c = pd.Series(100 * np.cumprod(1 + np.random.default_rng(1).normal(0, 0.02, 60)), index=idx)
+        v = round(float(c.pct_change().dropna().tail(21).std() * np.sqrt(252) * 100), 2)
+        m = ap.basket_vol_measures({"A": c, "B": c.copy()}, [v, v])
+        self.assertAlmostEqual(m["ew_basket_vol"], v, places=2)
+        self.assertAlmostEqual(m["mean_name_vol"], v, places=2)
+
+    def test_non_us_name_carried_to_us_dates(self):
+        idx = pd.bdate_range("2026-01-02", periods=40)
+        us = pd.Series(np.linspace(100, 120, 40), index=idx)
+        kr = pd.Series(np.linspace(50, 70, 40), index=idx).drop(idx[-3])   # Korea closed one US day
+        m = ap.basket_vol_measures({"US1": us, "KR1": kr}, [1.0, 1.0], non_us={"KR1"})
+        self.assertIsNotNone(m["ew_basket_vol"])
+        self.assertEqual(m["n_names"], 2)
+
+
+class ManualExpiry(unittest.TestCase):
+    NODE = shutil.which("node")
+
+    def _run(self, calls):
+        if not self.NODE:
+            self.skipTest("node not installed")
+        h = _html()
+        m = re.search(r"(const MANUAL_MAX_AGE_DAYS.*?)// \(END manual-expiry\)", h, re.S)
+        self.assertIsNotNone(m, "manual-expiry block not found in ai.html")
+        js = m.group(1) + "\nconsole.log(JSON.stringify([" + ",".join(calls) + "]));\n"
+        out = subprocess.run([self.NODE, "-e", js], capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return json.loads(out.stdout)
+
+    def test_expiry_at_59_60_61_days(self):
+        now = "new Date('2026-12-29T09:00:00Z')"
+        r = self._run([f"manualAsOfStatus('2026-10-31', {now})",     # 59 days
+                       f"manualAsOfStatus('2026-10-30', {now})",     # 60 days
+                       f"manualAsOfStatus('2026-10-29', {now})"])    # 61 days
+        self.assertEqual([x["ageDays"] for x in r], [59, 60, 61])
+        self.assertEqual([x["show"] for x in r], [True, True, False])
+        self.assertEqual(r[2]["line"], "Not shown: no data, or as-of 29 Oct 2026 older than 60 days")
+
+    def test_never_populated_is_not_shown(self):
+        now = "new Date('2026-12-29T09:00:00Z')"
+        r = self._run([f"manualAsOfStatus(null, {now}, false)",
+                       f"manualAsOfStatus('2026-12-20', {now}, false)",
+                       f"manualAsOfStatus(null, {now}, true)"])
+        self.assertEqual([x["show"] for x in r], [False, False, False])
+        self.assertTrue(all(x["line"].startswith("Not shown: no data, or as-of") for x in r))
+
+    def test_sep_2026_tables_collapse_today_label_used(self):
+        now = "new Date('2026-12-29T09:00:00Z')"
+        r = self._run([f"manualAsOfStatus('2026-09-30', {now}, true, 'Sep 2026')"])
+        self.assertFalse(r[0]["show"])
+        self.assertEqual(r[0]["line"], "Not shown: no data, or as-of Sep 2026 older than 60 days")
+
+    def test_no_hard_coded_today(self):
+        h = _html()
+        self.assertIn("applyManualExpiry(new Date())", h)
+        self.assertIn("renderManualIndicators(items, now = new Date())", h)
+
+    def test_every_manual_block_has_an_as_of_date(self):
+        h = _html()
+        blocks = re.findall(r'<div class="manual-block" data-asof="([^"]*)"', h)
+        self.assertEqual(len(blocks), 2)          # Privates, Circular deals
+        for d in blocks:
+            self.assertRegex(d, r"^\d{4}-\d{2}-\d{2}$")
+        # The tables' content is still in the file (hidden, not deleted).
+        self.assertIn("Anthropic", h)
+        self.assertIn("Oracle</td>", h)
+        with open(MANUAL_JSON, encoding="utf-8") as fh:
+            items = json.load(fh)
+        self.assertTrue(all("date" in it for it in items))
+
+
+class TypedCountsAndJudgement(unittest.TestCase):
+    def test_counts_not_typed(self):
+        h = _html()
+        self.assertIn('<span id="pulseNameCount">—</span>', h)
+        self.assertIn('<span id="pulseLayerCount">—</span>', h)
+        self.assertIn("pulseLayerList", h)
+        vis = _visible(h)
+        for typed in ("two data-centre REITs", "two broad credit ETFs", "one public AI-cloud"):
+            self.assertNotIn(typed, vis)
+
+    def test_template_synthesis_has_no_judgement_words(self):
+        layers = [
+            {"name": "A", "n_names": 3, "avg_chg_1m": 5.0, "breadth_above_50dma_pct": 66.7},
+            {"name": "B", "n_names": 1, "avg_chg_1m": -2.0, "breadth_above_50dma_pct": 0.0},
+        ]
+        movers = [{"ticker": "X", "layer": "A", "chg_1d": 2.6}]
+        txt = ap._template_synthesis(48.1, 56.84, layers, movers, ew_vol=37.13)
+        self.assertIn("Pooled daily-return std x sqrt(252)", txt)
+        self.assertIn("equal-weight basket vol 37.13%", txt)
+        self.assertIn("highest A +5.0%", txt)
+        for w in ("diverged", " led ", "lagged", "strongest", "weakest", "narrow",
+                  "weak", "tight", "strong", "basket volatility running"):
+            self.assertNotIn(w, txt)
+
+
+if __name__ == "__main__":
+    unittest.main()

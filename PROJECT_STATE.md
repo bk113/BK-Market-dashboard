@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-27
+Last updated: 2026-12-29
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -66,6 +66,29 @@ Last updated: 2026-12-27
   and market tone unchanged.
 
 ## Open
+- Branch `fix/ai-pulse-and-stress` (Tasks #8, #9; pushed, awaiting review; from main 9621c49). Two commits.
+  #9 Stress contributors (Regime tab): the nine names excluded as "known-corrupted" were checked on the cache;
+  each largest one-day move is identical in Yahoo raw and adjusted closes and appears in a second series on
+  that date (SLV -28.5% 30 Jan 2026 vs SIVR -28.6%, SI=F -31.4%; DBA -4.9% 13 May 2024 vs cocoa -17.5%), so
+  `_STRESS_RANK_EXCLUSIONS` is empty (dict ticker -> defect with date and size). Ranked 106 -> 115. Top 7 before:
+  VALE 98.8, URA 98.6, LIT 98.5, ICLN 98.4, KRW=X 98.1, EWY 98.0, EWT 97.6; after: SLV 99.4, VALE, URA, LIT, ICLN,
+  KRW=X, EWY (EWT 8th, GLD 9th 97.6). Percentiles 1 dp, cut line "Top 7 of 115 ranked; ranks 1 to 10 span 97.2
+  to 99.4", subtitle (calendar panel, whole-sample since 24 Nov 2019, not a state-machine input), Class
+  "Commodity equities"/"Commodities", Excluded line. Offline run_once(html) on main vs branch, same cache:
+  Fragility, trend, regime (bar HMM last-digit noise), backtest, Opportunity, RAS, allocation, F&G, metrics,
+  signals 15/43/57, AI prompt and market_pulse.json identical; index.html differs only in timestamps and panel 3b.
+  #8 AI Pulse: four vol figures labelled (pooled std is the headline; mean of per-name vol is the benchmark row);
+  new equal-weight basket vol key and tile (18 Dec: pooled 76.99 / mean 71.40 / median 69.24 / EW 53.59;
+  24 Dec: 56.84 / 53.36 / 51.90 / 37.13; 21 returns, 27 names). Counts and layer list from the JSON. Manual
+  content expires 60 days after its as-of date at page load: all 7 manual indicators (no data), Privates and
+  Circular deals (as of Sep 2026) collapse today to one "Not shown" line each (content kept in the file).
+  Template synthesis without judgement words. bk generate_ai_commentary() output is not displayed (call order
+  unchanged); its `dd_pct` prompt field is the ACWI drawdown % (dd_now), not a percentile.
+- AI Pulse follow-ups (found on `fix/ai-pulse-and-stress`, not fixed): new vol keys appear only after the next
+  AI Pulse workflow run; history entries hold the pooled figure only; lead/lag and breadth extremes still pick
+  n=1 layers and credit layers; typed editorial sentences with judgement words kept on ai.html (Lessons,
+  section notes, caveats); intro paragraphs still point at the hidden circular-deals table; the full run still
+  writes ai_pulse.json non-atomically with NaN allowed; manual_indicators.json has 7 entries (brief said 8).
 - Branch `feat/fragility-44-scope` (Task #7; pushed, awaiting review; from main f2a3c33). Same cache (24 Dec
   session), offline run_once(html) on main vs branch:
   A. v2.3 score and trend run on US sessions only (`_v23_session_index()` -> `compute_v23(sessions=)` ->
@@ -134,7 +157,8 @@ Last updated: 2026-12-27
 - Backtest follow-ups (not done): volatility is the RMS of daily returns, not the standard deviation;
   rf is a constant 4.5% (`BACKTEST_RF`; the displayed Sharpe uses the trailing ^IRX mean since
   `fix/risk-rules`); `generate_ai_commentary()` runs before `compute_backtest()`
-  in run_once, so the AI prompt's backtest fields (incl. years) are always "N/A".
+  in run_once, so the AI prompt's backtest fields (incl. years) are always "N/A" (its output is not displayed
+  anywhere, so left as is on `fix/ai-pulse-and-stress`).
 - Look-ahead: winsorization bounds are fitted on the full history and applied back to it. Fine for
   the live score; the Fragility out-of-sample test must use point-in-time bounds.
 - Calculation fix pending (calendar-panel PR): Opportunity momentum uses 21/63/126 rows of the
@@ -146,8 +170,7 @@ Last updated: 2026-12-27
   bk:1831): their DD 1Y high is now raw, but their legacy Fragility is not. SLV and GLD are shown
   with the v2.3 score, so the cap reaches the displayed Fragility of PALL and PPLT only. Since
   `feat/fragility-44-scope` PALL/PPLT are not shown (legacy retired from display); fallback path only.
-- (b) _STRESS_RANK_EXCLUSIONS (bk:2270) still drops BNO/UNG/SLV/GLD/DBC/DBA/COPX/PALL/PPLT from the
-  stress ranking as "corrupted"; its comment points at the removed RETURN_SANITY_MAX list.
+- (b) Done on `fix/ai-pulse-and-stress`: _STRESS_RANK_EXCLUSIONS empty after a per-name defect check.
 - (c) tools/fragility_migration/ticker_mapping.json keeps the old bkiq_name values; canonical names
   (panel/bounds keys) still say "EQ | BAE Aerospace & Defence", "FI | US IG Credit (Intl)",
   "EQ | FTSE 100 (UK)"; IGIB sits in section FI_INTL.
@@ -254,7 +277,7 @@ Read-only, on main 4133b4a's code (bk line numbers are main's) and the 2026-12-2
   (3) The HMM features use the calendar panel (holiday rows return 0). (4) Research page question
   "How early does HMM detect regime transitions vs GMM?" mentions lead times (a question, kept).
 - AI Pulse lands 3-11 h after its cron time because of GitHub Actions queue lag.
-- `docs/data/manual_indicators.json`: all values are null.
+- `docs/data/manual_indicators.json`: all values and as-of dates are null (hidden on ai.html since `fix/ai-pulse-and-stress`).
 - Breadth history has no marker for the basket change from 25 to 27 equity names.
 - `CODE_MAP.md` §13.x needs a review against the current code.
 - Winsorization side note (PR B): FRAGILITY_V23_SCORED has 44 tickers (BND, EWQ and USO of the
