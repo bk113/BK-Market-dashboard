@@ -59,6 +59,7 @@ jobs:
           git add data/prices_cache.csv || true
           git add data/volumes_cache.csv || true
           git add docs/data/market_pulse.json || true
+          git add docs/data/site.json || true
           git add data/panel_v22_prices.csv || true
           git add data/panel_v22_returns.csv || true
           git add data/panel_v22_volumes.csv || true
