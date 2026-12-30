@@ -51,10 +51,40 @@ NOTICE = "personal research, not investment advice, not for sale"
 # compliance wording in _disclosure.html (legacy About text -> new site)
 DISCLOSURE_WORDING = [("This dashboard is a personal", "These notes are a personal"),
                       ("Nothing on this dashboard constitutes", "Nothing on this site constitutes"),
-                      ("This dashboard is hosted publicly", "This site is hosted publicly"),
+                      # #14 (pre-share): item 6 heading and body reworded, approved by BK
+                      ("6. Personal Use Only This dashboard is hosted publicly solely for technical convenience "
+                       "(GitHub Pages). Any person accessing it does so",
+                       "6. Your Own Responsibility This site is hosted publicly on GitHub Pages. Anyone who views "
+                       "it does so"),
                       ("project . It is built and maintained", "project . They are built and maintained"),
-                      ("use. It is not a financial product, not a regulated service, and is not offered",
-                       "use. They are not a financial product, not a regulated service, and are not offered")]
+                      # #14 (pre-share): item 1 "for private analytical use" reworded, approved by BK
+                      ("by Bhavesh Kamdar for private analytical use. It is not a financial product, not a regulated "
+                       "service, and is not offered",
+                       "by Bhavesh Kamdar in a personal capacity and shared publicly for discussion among risk "
+                       "professionals. They are not a financial product, not a regulated service, and are not "
+                       "offered")]
+# #14: site_src/content/about.json about_text, one entry per paragraph (Trust page, About and contact)
+ABOUT_PARAS = [
+    "Bhavesh Kamdar is a senior risk professional with 25 years of experience in global asset management, spent "
+    "building risk frameworks across equities, fixed income, commodities, and alternatives.",
+    "Holding both the Financial Risk Manager (FRM) designation and the Certificate in Quantitative Finance (CQF), "
+    "Bhavesh combines deep quantitative expertise with practical investment risk management experience across "
+    "equities, fixed income, commodities and alternatives.",
+    "The BK Fragility Framework was born from a simple observation: traditional risk models measure volatility after "
+    "it has arrived. Bhavesh built the framework to measure structural vulnerability as it builds, rather than after "
+    "losses arrive.",
+    "Investment philosophy: \u201cRisk is not something to be avoided \u2014 it is something to be understood, measured "
+    "and navigated. After 25 years managing risk across global asset management firms, I have seen every market "
+    "cycle, every crisis and every recovery. The pattern is always the same: fragility builds slowly, then breaks "
+    "suddenly.\u201d"]
+# #14: items 1 and 6 of _disclosure.html, exact markup (every built page carries the disclosure)
+DISCLOSURE_ITEM1 = ("<h3>1. Nature of This Tool</h3>\n<p>These notes are a <strong>personal, non-commercial research "
+                    "project</strong>. They are built and maintained by Bhavesh Kamdar in a personal capacity and "
+                    "shared publicly for discussion among risk professionals. They are not a financial product, not "
+                    "a regulated service, and are not offered commercially to any third party.</p>")
+DISCLOSURE_ITEM6 = ("<h3>6. Your Own Responsibility</h3>\n<p>This site is hosted publicly on GitHub Pages. Anyone who "
+                    "views it does so for their own information and takes sole responsibility for any use they make "
+                    "of the content.</p>")
 OLD_C2 = "It is not a financial product, not a regulated service, and is not offered commercially to any third party."
 NEW_C2 = ("They are not a financial product, not a regulated service, and are not offered commercially to any "
           "third party.")
@@ -1112,6 +1142,17 @@ class RiskFixture(unittest.TestCase, RiskOppChecks):
 
 
 @unittest.skipUnless(HAVE_LIVE, "docs/data/site.json / docs/index.html not present")
+class FragScoreRounding(unittest.TestCase):
+    """#14: the 1 dp Fragility score display rounds half up (synthetic, no live files).
+    Replaces the EWJ 82.5 / GLD 62.5 pin of 28 Dec data in RiskLive."""
+    def test_half_point_one_dp(self):
+        self.assertEqual(fmt_num(82.5, 1), "82.5")
+        self.assertEqual(fmt_num(62.5, 1), "62.5")
+        self.assertEqual(fmt_num(0.25, 1), "0.3")       # .x5 at 1 dp rounds up
+        self.assertEqual(fmt_num(82.45, 1), "82.5")
+        self.assertEqual(fmt_num(82.449, 1), "82.4")
+
+
 class RiskLive(unittest.TestCase, RiskOppChecks):
     @classmethod
     def setUpClass(cls):
@@ -1135,7 +1176,9 @@ class RiskLive(unittest.TestCase, RiskOppChecks):
         self.assertEqual({"formula": d["formula"], "thresholds": d["thresholds"]}, RAG_DEF_PIN)
         self.assertEqual(len(self.site["fragility"]["rows"]), 44)
         ft = by_attr(table(self.risk, "frag-table"), "data-ticker")
-        self.assertEqual((ft["EWJ"][1]["score"], ft["GLD"][1]["score"]), ("82.5", "62.5"))
+        raw = {r["ticker"]: r["score"] for r in self.site["fragility"]["rows"]}
+        for tk in ("EWJ", "GLD"):                                             # 1 dp, ROUND_HALF_UP, any day
+            self.assertEqual(ft[tk][1]["score"], fmt_num(raw[tk], 1), tk)
         self.assertIn('<span data-key="system-score">' + fmt_num(self.site["fragility"]["system"]["score"], 0) + "</span>",
                       self.risk)                                              # system score header stays 0 dp
         no_dashboard_outside_data(self, self.out, self.site)
@@ -1490,6 +1533,10 @@ class TrustChecks:
             self.assertIsNone(EMAIL.search(doc), p)
             self.assertNotIn(OLD_C2, doc)
             self.assertIn(NEW_C2, doc, p)
+            self.assertIn(DISCLOSURE_ITEM1, doc, p)                         # #14 items 1 and 6, exact
+            self.assertIn(DISCLOSURE_ITEM6, doc, p)
+            for gone in ("for private analytical use", "Personal Use Only", "solely for technical convenience"):
+                self.assertNotIn(gone, doc, p)
 
 
 class TrustFixture(unittest.TestCase, TrustChecks):
@@ -1513,15 +1560,21 @@ class TrustFixture(unittest.TestCase, TrustChecks):
             self.assertIn(f.read().strip(), st)
 
     def test_about_empty_and_set(self):
-        # site_src/content/about.json (12d): the LinkedIn URL is set, about_text stays empty
+        # site_src/content/about.json (12d; #14 sets about_text to four paragraphs)
         about = bs.load_about()
         self.assertEqual(about, {"linkedin_url": "https://www.linkedin.com/in/bhavesh-kamdar-frm-cqf-8ba4178",
-                                 "about_text": ""})
+                                 "about_text": "\n\n".join(ABOUT_PARAS)})
         self.assertIn('id="about"', self.trust)
         self.assertEqual(re.findall(r"<a [^>]*linkedin[^>]*>", self.trust),
                          [f'<a href="{about["linkedin_url"]}" rel="noopener noreferrer">'])
         self.assertEqual(self.trust.count('rel="noopener noreferrer"'), 1)
-        self.assertNotIn('data-key="about-text"', self.trust)
+        sec = section(self.trust, "about")
+        self.assertIn('<div data-key="about-text">\n' + "".join(f"<p>{html.escape(t, quote=True)}</p>\n" for t in ABOUT_PARAS)
+                      + "</div>", sec)
+        box = sec[sec.index('<div data-key="about-text">'):]
+        self.assertEqual(box[:box.index("</div>")].count("<p>"), 4)
+        self.assertIsNone(EMAIL.search(sec))
+        self.assertNotIn("dashboard", visible_text(sec).lower())
         empty = bs.render(self.site, about={"linkedin_url": "", "about_text": ""})["trust/index.html"].decode()
         self.assertNotIn('id="about"', empty)
         self.assertNotIn("About and contact", empty)
@@ -1539,7 +1592,11 @@ class TrustFixture(unittest.TestCase, TrustChecks):
         self.assertNotIn('data-key="about-text"', doc)
         self.assertIsNone(re.search(r"<h([1-6])[^>]*>\s*</h\1>", doc))
         doc = bs.render(self.site, about={"linkedin_url": "", "about_text": "Synthetic about text."})["trust/index.html"].decode()
-        self.assertIn('<p data-key="about-text">Synthetic about text.</p>', doc)
+        self.assertIn('<div data-key="about-text">\n<p>Synthetic about text.</p>\n</div>', doc)
+        # paragraphs split on blank lines, empty ones dropped, autoescape on
+        doc = bs.render(self.site, about={"linkedin_url": "", "about_text": "One <b>&\n\n\n\n  \n\nTwo \"q\""})[
+            "trust/index.html"].decode()
+        self.assertIn('<div data-key="about-text">\n<p>One &lt;b&gt;&amp;</p>\n<p>Two &#34;q&#34;</p>\n</div>', doc)
         self.assertNotIn("noopener", doc)
         for bad in ({"linkedin_url": "javascript:alert(1)"}, {"linkedin_url": "http://linkedin.com/in/x"},
                     {"linkedin_url": "https://evil.example/in/x"}, {"about_text": "write to someone@example.com"},
@@ -1547,7 +1604,7 @@ class TrustFixture(unittest.TestCase, TrustChecks):
             with self.assertRaises(bs.BuildError, msg=str(bad)):
                 bs.render(self.site, about=bad)
         with open(bs.ABOUT_JSON, encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["about_text"], "")
+            self.assertEqual(json.load(f)["about_text"], "\n\n".join(ABOUT_PARAS))
 
     def test_ai_pulse_wrapper_and_root_prefix(self):
         doc = page(self.out, "ai-pulse/index.html")
@@ -1581,10 +1638,22 @@ class TrustFixture(unittest.TestCase, TrustChecks):
         base = blob("origin/main")
         if base is None:
             self.skipTest("origin/main not available")
-        sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
+        # #14 (feat/pre-share) deliberately wrapped the Lessons section in a manual block
+        # (badge, comment, wrapper open/close). Both sides drop exactly that edit, so the
+        # check holds before and after the merge and any other ai.html change still fails.
+        def norm(b):
+            b = b.replace(b"\r\n", b"\n")
+            b = b.replace("<span class=\"badge badge-static\">Manual \u00b7 as of Oct 2026</span></h2>".encode(),
+                          b"<span class=\"badge badge-static\">Narrative</span></h2>")
+            b = b.replace(b'    <!-- Manual block: as-of = data-asof (2026-10-29, label "Oct 2026").\n'
+                          b"         Shown for 60 days after it; expiry is computed at page load (applyManualExpiry). -->\n"
+                          b'    <div class="manual-block" data-asof="2026-10-29" data-asof-label="Oct 2026">\n', b"")
+            return b.replace(b"not the money itself.</p>\n    </div>\n\n    </div>\n  </section>",
+                             b"not the money itself.</p>\n    </div>\n\n  </section>")
+        sha = lambda b: hashlib.sha256(norm(b)).hexdigest()  # noqa: E731
         self.assertEqual(sha(blob("HEAD")), sha(base))
         with open(os.path.join(ROOT, "docs", "ai.html"), "rb") as f:
-            self.assertEqual(sha(f.read().replace(b"\r\n", b"\n")), sha(base.replace(b"\r\n", b"\n")))
+            self.assertEqual(sha(f.read()), sha(base))
 
     def test_pit_fail_chart_refused(self):
         s = copy.deepcopy(self.site)

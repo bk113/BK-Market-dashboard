@@ -2960,6 +2960,7 @@ External files that `bk_market_dashboard.py` imports or directly depends on. The
 | 2026-12-29 | Branch `feat/next-site-d` follow-up #12d-fix: §15.5 Risk "Fragility score by class" median score and "Regime statistics" median length shown with 1 dp (`fmt_num(x, 1)`); tests `MedianOneDecimal`, legacy parity differs only by the legacy half-to-even "4" vs "4.5". No contract change. | Claude Code |
 | 2026-12-29 | Branch `feat/next-site-d` (Task #12d): §9.10 / §9.12 site.json schema 1.1 (`performance.rows[].trend_20d`, `regime_history`, three definitions); §15.1 `sparkline()`, `fmt_num(thousands=)`; §15.5 / §15.6 Trend 20D column, Risk class and regime tables, Expand / Collapse all, Trust labels, title-form stress class; `site_src/content/about.json` LinkedIn URL; tests `tests/test_site_regime_trend.py` and 12d classes in `tests/test_next_site.py`, `tests/test_next_charts.py`; §15.8 pin stripped on both sides. Exposure ccy column (B3) not built: currency differs from the quote currency on 26 rows. | Claude Code |
 | 2026-12-29 | Branch `feat/next-site-ci` (Task #12c-2): §9.6 daily workflow builds docs/next (jinja2 pin, non-blocking build step, `git add -A docs/next`); §15.5 `check_files()`, `write_tree()` restores the old output on a failed swap, `main()` returns 1 on any error; §15.7 `BuildFailSafe`; new §15.8 `tests/test_workflow_ci.py`. docs/next not committed in this PR. | Claude Code |
+| 2026-12-30 | Branch `feat/pre-share` (Task #14). docs/ai.html (§13.7): Lessons section wrapped in a `.manual-block` (`data-asof="2026-10-29"`, label "Oct 2026"), badge "Manual · as of Oct 2026", same comment; existing `applyManualExpiry()` unchanged, hidden from 29 Dec 2026. §15.6 `trust.html` About as paragraphs, `about.json` text, `_disclosure.html` items 1 and 6 reworded (BK approved). §15.7 tests: Lessons block, EWJ/GLD live pin replaced by a rounding rule, disclosure and About pins. No .py source change. | Claude Code |
 
 ---
 
@@ -3144,7 +3145,7 @@ Renders the FRED credit grid (#fredGrid), one cell per series in JSON order (ser
 Groups layers under GROUP_ORDER = ['Suppliers', 'Builders', 'Products', 'Credit'] using `layer.layer_group`. Funding badge (debt-funded / cash-funded) shown for Builders group. Breadth/vol/return mini-stats line above each table. Per-name columns: Ticker, ETF, Last, 1D, 1M, 3M, Vol (21D ann.), 90D DD, P/E (ttm), Beta.
 
 #### `manualAsOfStatus(asOf, now, hasData=true, asOfLabel=null)` / `fmtAsOf(iso)` / `applyManualExpiry(now)`
-`MANUAL_MAX_AGE_DAYS` = 60, in the block between "BEGIN manual-expiry" and "(END manual-expiry)" (run in node by `tests/test_ai_pulse_labels.py`). `manualAsOfStatus` → `{show, ageDays, line}`: shown when there is data and the as-of date is <= 60 days before `now` (UTC dates); else `line` = "Not shown: no data, or as-of <date or label> older than 60 days". `applyManualExpiry(new Date())` (called at load) hides each `.manual-block` (Privates and Circular deals tables, notes and caveats; `data-asof="2026-09-30"`, `data-asof-label="Sep 2026"`) that is expired and inserts the line after it; nothing is deleted. No date is hard-coded. References to a block elsewhere on the page are `<span class="manual-ref" data-ref="<key>">` (block carries `data-ref-key`; Circular deals = `circular`: the "Why credit is here at all" note and the "same names sit on multiple sides" Lessons card); `applyManualExpiry` sets their text with `manualRefText(original, blockShown, style)`: original wording when shown; when hidden "(circular-deals table not shown: as-of older than 60 days)", or with `data-ref-style="inline"` (the credit note's span, already inside brackets, which also holds the " — ") "; circular-deals table not shown: as-of older than 60 days". The END marker now sits after `applyManualExpiry` (node tests run it against a stub DOM).
+`MANUAL_MAX_AGE_DAYS` = 60, in the block between "BEGIN manual-expiry" and "(END manual-expiry)" (run in node by `tests/test_ai_pulse_labels.py`). `manualAsOfStatus` → `{show, ageDays, line}`: shown when there is data and the as-of date is <= 60 days before `now` (UTC dates); else `line` = "Not shown: no data, or as-of <date or label> older than 60 days". `applyManualExpiry(new Date())` (called at load) hides each `.manual-block` (Privates and Circular deals tables, notes and caveats; `data-asof="2026-09-30"`, `data-asof-label="Sep 2026"`; since #14 also the Lessons section `#watch`: intro and all 13 lesson cards, `data-asof="2026-10-29"`, `data-asof-label="Oct 2026"`, h2 outside the block with badge "Manual · as of Oct 2026", was "Narrative"; hidden from 29 Dec 2026, 61 days) that is expired and inserts the line after it; nothing is deleted. No date is hard-coded. References to a block elsewhere on the page are `<span class="manual-ref" data-ref="<key>">` (block carries `data-ref-key`; Circular deals = `circular`: the "Why credit is here at all" note and the "same names sit on multiple sides" Lessons card); `applyManualExpiry` sets their text with `manualRefText(original, blockShown, style)`: original wording when shown; when hidden "(circular-deals table not shown: as-of older than 60 days)", or with `data-ref-style="inline"` (the credit note's span, already inside brackets, which also holds the " — ") "; circular-deals table not shown: as-of older than 60 days". The END marker now sits after `applyManualExpiry` (node tests run it against a stub DOM).
 
 #### `renderManualIndicators(items, now = new Date())`
 Cards only for items passing `manualAsOfStatus(item.date, now, item.value != null)`; the rest are summarised in one `.not-shown` line with "(k of n indicators)". Earlier behaviour (all 7 shown with "pending") replaced Dec 2026.
@@ -3358,7 +3359,8 @@ says the same). Preview URL after merge: dashboard.bkiqmarkets.com/next/. Every 
   verbatim; fields outside `DEF_FIELDS` with `EXTRA_LABELS`, numbers through `exact_num()` = fmt_num with the
   decimals stored in site.json), `limitations` (the registry's limitations grouped by definition, no typed list),
   `about` only when `site_src/content/about.json` has a value (`load_about()` / `check_about()`: https linkedin.com
-  URL only, no email address; rendered with `rel="noopener noreferrer"`). No exhibit, no change log.
+  URL only, no email address; rendered with `rel="noopener noreferrer"`; #14: `about_text` is split on blank lines
+  ("\n\n"), one `<p>` per non-empty paragraph inside `<div data-key="about-text">`, autoescaped). No exhibit, no change log.
 - "Full definition" links: every "How this is calculated" entry (Risk, Opportunities) and every Overview definition
   links `trust/index.html#def-<id>` (`common_context()["trust_href"]`, relative). Performance has no such block.
 - `check_pit_charts()`: BuildError when a chart in `CHART_LABELS` has `pit_status` "fail" (keeps the Trust note true).
@@ -3393,9 +3395,12 @@ banner, footer with a visually hidden h2), `overview.html` (visually hidden h2 "
 disclosure sections 1-6 of docs/index.html; D29: the phrase "not distributed, marketed, or promoted" is
 removed, and with it its sentence "It is ... to any audience.", which has no meaning without it; compliance
 wording replaces "dashboard": "These notes are a personal, non-commercial research project. They are built
-and maintained by Bhavesh Kamdar for private analytical use. They are not a financial product, not a regulated
-service, and are not offered commercially to any third party." (12c-1 C2: was "It is ... and is not offered"), "Nothing on
-this site constitutes investment advice", "This site is hosted publicly solely for technical convenience").
+and maintained by Bhavesh Kamdar in a personal capacity and shared publicly for discussion among risk professionals.
+They are not a financial product, not a regulated service, and are not offered commercially to any third party."
+(12c-1 C2: was "It is ... and is not offered"; #14: was "for private analytical use"), "Nothing on
+this site constitutes investment advice"; #14 item 6 "6. Your Own Responsibility" (was "6. Personal Use Only"): "This site
+is hosted publicly on GitHub Pages. Anyone who views it does so for their own information and takes sole responsibility
+for any use they make of the content." Items 2-5 unchanged. `site_src/content/about.json` (#14): `about_text` four paragraphs.
 `site.css`: layout through tokens only (16 px gutters, strip grid 3 / 2 columns, table in an
 `overflow-x: auto` wrapper, `:focus-visible`, `prefers-reduced-motion`, print rules; each chart's
 `.exhibit .chart` container scrolls horizontally and below a 700 px viewport the SVG keeps `min-width:
@@ -3425,7 +3430,8 @@ on every page. `NarrowViewport` (skipped without a headless Edge / Chrome; `BROW
 page in a 400 px iframe has scrollWidth = clientWidth = 400 and visible chart text >= 8 px rendered.
 12b: the fixture also carries synthetic `risk`, `fragility` (one hidden row), `opportunities` (one
 not-rankable row, an `allocation` that must not appear), `correlation` (6 names, a one-column group) and
-the two Risk charts; GMM says 'Calm'. `RiskFixture` / `RiskLive` (`RiskOppChecks.check_numbers()`: every
+the two Risk charts; #14: `RiskLive` checks the EWJ / GLD 1 dp score = fmt_num(site.json score, 1) (was a pin of
+28 Dec values 82.5 / 62.5), `FragScoreRounding` keeps the half-up case synthetically; GMM says 'Calm'. `RiskFixture` / `RiskLive` (`RiskOppChecks.check_numbers()`: every
 table number on Risk and Opportunities = site.json via fmt_num, 467 fixture / 2,087 live values), titles,
 tabs, fragility note, regime vocabulary, `RAG_DEF_PIN` + legend, colour classes, pills, notes,
 "How this is calculated" verbatim, F&G bands, screens and no allocation, captions / scope / sort /
@@ -3439,9 +3445,12 @@ series and the definitions `fragility_validation`, `credit_oas`, `pillar_vol` (4
 `TrustFixture` and, with the live file, `TrustLive`): registry keys once each with `id="def-<key>"`, sorted by name,
 contents list, verbatim fields (244 fixture / 287 live), limitations grouped from the registry, pit table = meta and
 no rendered chart with a 'fail' verdict, validation via fmt_num, sources / engines / universe / excluded / credit,
-every `#fragment` link resolves (121 live), "Full definition" links, no email address, the C2 sentence.
+every `#fragment` link resolves (121 live), "Full definition" links, no email address, the C2 sentence, #14
+`DISCLOSURE_ITEM1` / `DISCLOSURE_ITEM6` exact on every page (`DISCLOSURE_WORDING` maps legacy items 1 and 6 to them).
 `TrustFixture` adds: section order, about.json empty vs set (one `rel="noopener noreferrer"` link, bad URLs and emails
-refused), AI Pulse iframe for both root prefixes and the CLI flag, docs/ai.html SHA-256 = origin/main, pit 'fail'
+refused; #14: the four About paragraphs as `<p>` in `data-key="about-text"`, blank paragraphs dropped, autoescape),
+AI Pulse iframe for both root prefixes and the CLI flag, docs/ai.html SHA-256 = origin/main (both sides with the #14
+Lessons manual-block edit taken out), pit 'fail'
 chart refused, missing Trust keys, `class_title()` cases and uses, exhibits per page, accessibility structure (one
 h1, no skipped level, landmarks, lang, skip link, captions, th scope, SVG role / name, unique ids, focus-visible,
 reduced motion, print pills, tab keys, details opened for print, no positive tabindex).
