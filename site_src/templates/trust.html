@@ -150,7 +150,9 @@
 
 <section class="block" id="about" aria-labelledby="h-about">
 <h2 class="section-title" id="h-about">About and contact</h2>
-{% if about.about_text %}<p data-key="about-text">{{ about.about_text }}</p>{% endif %}
+{% if about.about_text %}<div data-key="about-text">
+{% for para in about.about_text.split("\n\n") %}{% if para.strip() %}<p>{{ para.strip() }}</p>
+{% endif %}{% endfor %}</div>{% endif %}
 {% if about.linkedin_url %}<p data-key="linkedin"><a href="{{ about.linkedin_url }}" rel="noopener noreferrer">LinkedIn</a></p>{% endif %}
 </section>
 {% endif %}

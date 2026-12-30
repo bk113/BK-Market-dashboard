@@ -1,6 +1,6 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 ## Merged
 - PR #1 `feature/timing-fix-and-ai-page-refresh`: AI Pulse timing fix and page refresh.
@@ -71,6 +71,12 @@ Last updated: 2026-12-29
   docs/next; after such a PR merges, BK clicks Run workflow once to publish it.
 
 ## Open
+- Branch `feat/pre-share` (Task #14; pushed, no PR; from origin/main 208136c). AI Pulse Lessons section is a manual
+  block (as-of 2026-10-29, "Oct 2026", same 60-day rule, existing `applyManualExpiry`): hidden from 29 Dec 2026,
+  one line "Not shown: no data, or as-of Oct 2026 older than 60 days"; text kept in ai.html. Trust About shows four
+  paragraphs (about.json); disclosure items 1 and 6 reworded (BK approved, items 2-5 unchanged). RiskLive EWJ/GLD
+  pin replaced by fmt_num(site.json score, 1). Changes site_src/: after the merge BK clicks Run workflow once.
+  To show Lessons again: re-review the text and move `data-asof` on `#watch` forward.
 - Branch `feat/what-changed` (Task #11d; pushed, no PR; from main 8a5ed82). site.json `previous` (summary of the
   file published for the previous price date; carried forward on a same-date re-run) and `what_changed` (14 rows,
   events); Overview strip "What changed since the previous session". `generate_ai_commentary()` retired (output

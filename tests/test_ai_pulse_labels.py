@@ -161,7 +161,7 @@ class ManualExpiry(unittest.TestCase):
     def test_every_manual_block_has_an_as_of_date(self):
         h = _html()
         blocks = re.findall(r'<div class="manual-block" data-asof="([^"]*)"', h)
-        self.assertEqual(len(blocks), 2)          # Privates, Circular deals
+        self.assertEqual(len(blocks), 3)          # Privates, Circular deals, Lessons (#14)
         for d in blocks:
             self.assertRegex(d, r"^\d{4}-\d{2}-\d{2}$")
         # The tables' content is still in the file (hidden, not deleted).
@@ -170,6 +170,58 @@ class ManualExpiry(unittest.TestCase):
         with open(MANUAL_JSON, encoding="utf-8") as fh:
             items = json.load(fh)
         self.assertTrue(all("date" in it for it in items))
+
+
+class LessonsManualBlock(unittest.TestCase):
+    """#14 (AI-1): the Lessons section uses the same 60-day manual-content rule as
+    Privates and Circular deals, through the existing manualAsOfStatus()."""
+    NODE = shutil.which("node")
+
+    def _section(self, sid):
+        m = re.search(r'<section id="%s">(.*?)</section>' % sid, _html(), re.S)
+        self.assertIsNotNone(m, sid)
+        return m.group(1)
+
+    def test_lessons_block_markup(self):
+        sec = self._section("watch")
+        h2, rest = sec.split("</h2>", 1)
+        self.assertIn('<span class="badge badge-static">Manual \u00b7 as of Oct 2026</span>', h2)
+        self.assertNotIn("Narrative", h2)
+        self.assertIn("Lessons for AI investors", h2)                 # heading stays outside the wrapper
+        self.assertIn("<!-- Manual block: as-of = data-asof", rest)
+        m = re.search(r'<div class="manual-block" data-asof="([^"]*)" data-asof-label="([^"]*)">', rest)
+        self.assertIsNotNone(m)
+        self.assertEqual(m.groups(), ("2026-10-29", "Oct 2026"))
+        inner = rest[m.end():]
+        # intro and all 13 lessons sit inside the wrapper; nothing deleted
+        self.assertIn("Recurring patterns in how AI-related results", inner)
+        self.assertEqual(inner.count('<div class="lesson">'), 13)
+        self.assertEqual(rest[:m.start()].count('<div class="lesson">'), 0)
+        self.assertEqual(sec.count("<div"), sec.count("</div>"))
+        self.assertIn('<a href="#watch">', _html())                  # nav link target still present
+
+    def test_lessons_expiry_boundary(self):
+        if not self.NODE:
+            self.skipTest("node not installed")
+        m = re.search(r"(const MANUAL_MAX_AGE_DAYS.*?)// \(END manual-expiry\)", _html(), re.S)
+        days = ["2026-11-15", "2026-12-28", "2026-12-29", "2026-12-30", "2027-01-01"]
+        calls = ",".join(f"manualAsOfStatus('2026-10-29', new Date('{d}T09:00:00Z'), true, 'Oct 2026')" for d in days)
+        out = subprocess.run([self.NODE, "-e", m.group(1) + f"\nconsole.log(JSON.stringify([{calls}]));\n"],
+                             capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        r = json.loads(out.stdout)
+        self.assertEqual([x["ageDays"] for x in r], [17, 60, 61, 62, 64])
+        self.assertEqual([x["show"] for x in r], [True, True, False, False, False])
+        self.assertEqual(r[3]["line"], "Not shown: no data, or as-of Oct 2026 older than 60 days")
+
+    def test_other_manual_blocks_unchanged(self):
+        priv = self._section("privates")
+        self.assertIn('<h2>Privates <span class="badge badge-static">Manual \u00b7 as of Sep 2026</span></h2>', priv)
+        self.assertIn('<div class="manual-block" data-asof="2026-09-30" data-asof-label="Sep 2026">', priv)
+        circ = self._section("circular")
+        self.assertIn('<h2>The circular deals <span class="badge badge-static">Manual \u00b7 as of Sep 2026</span></h2>', circ)
+        self.assertIn('<div class="manual-block" data-asof="2026-09-30" data-asof-label="Sep 2026" '
+                      'data-ref-key="circular">', circ)
 
 
 class CircularRefs(unittest.TestCase):
