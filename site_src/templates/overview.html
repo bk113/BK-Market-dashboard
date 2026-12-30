@@ -9,6 +9,25 @@
 <li data-key="{{ item.key }}"><span class="k">{{ item.label }}</span>{% if item.pills is defined %}<span class="v pills">{% for p in item.pills %}{{ pill(p, " " ~ p.count) }}{% endfor %}</span>{% else %}<span class="v">{{ item.value }}</span>{% endif %}{% if item.sub %}<span class="s">{{ item.sub }}</span>{% endif %}{% if item.def_id %}<a class="d" href="#def-{{ item.def_id }}">definition</a>{% endif %}</li>
 {% endfor %}
 </ul>
+{% if what_changed %}{% set wc = what_changed %}
+<section class="block what-changed" id="what-changed" aria-labelledby="wc-title">
+<h2 id="wc-title">What changed since the previous session</h2>
+<div class="table-wrap" role="region" aria-labelledby="wc-cap" tabindex="0">
+<table class="perf small" id="what-changed-table">
+<caption id="wc-cap">Previous price date {{ wc.previous_date }}; current price date {{ wc.current_date }}</caption>
+<thead><tr><th scope="col">Measure</th><th scope="col" class="n">Previous</th><th scope="col" class="n">Now</th><th scope="col" class="n">Change</th></tr></thead>
+<tbody>
+{% for r in wc.rows %}
+<tr data-key="{{ r.key }}"><th scope="row">{{ r.label }}</th><td class="n" data-col="previous">{{ r.previous }}</td><td class="n" data-col="current">{{ r.current }}</td><td class="n" data-col="change">{{ r.change }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% if wc.events %}<ul class="wc-events" data-key="wc-events">{% for e in wc.events %}<li>{{ e }}</li>{% endfor %}</ul>
+{% else %}<p class="notes" data-key="wc-none">{{ wc.no_change }}</p>{% endif %}
+<p class="notes"><a href="{{ trust_href }}#def-{{ wc.def_id }}">How this is calculated<span class="vh">: {{ wc.def_name }}</span></a></p>
+</section>
+{% endif %}
 <details class="defs" id="definitions">
 <summary>Definitions for the numbers above</summary>
 {% for d in definitions %}

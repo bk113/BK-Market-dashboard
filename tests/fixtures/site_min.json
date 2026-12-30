@@ -1870,6 +1870,18 @@
    "unit": "ratio",
    "window": "21 returns vs the 21 returns before them"
   },
+  "what_changed": {
+   "formula": "Current value minus the value in the previously published file for the previous price date; events list state changes only (synthetic fixture).",
+   "inputs": [
+    "fragility system score and band"
+   ],
+   "limitations": [
+    "Not shown when the data are stale or no earlier file exists"
+   ],
+   "name": "What changed since the previous session",
+   "source": "previous published site.json",
+   "window": "two most recent published price dates"
+  },
   "yield_change_bp": {
    "formula": "(yield now - yield n sessions earlier) x 100, yields in percent",
    "inputs": [
@@ -3952,6 +3964,45 @@
    }
   ]
  },
+ "previous": {
+  "critical": [
+   {
+    "name": "Synthetic Equities 2",
+    "ticker": "T02"
+   },
+   {
+    "name": "Old critical name",
+    "ticker": "OLD1"
+   }
+  ],
+  "fear_greed": {
+   "label": "Neutral",
+   "score": 44.85
+  },
+  "fragility": {
+   "band": "CRITICAL",
+   "band_counts": {
+    "CRITICAL": 4,
+    "ELEVATED": 3,
+    "LOW": 2,
+    "WATCH": 2
+   },
+   "score": 66.75
+  },
+  "generated_at": "2025-12-31T22:00:00Z",
+  "market_tone": "MIXED",
+  "price_as_of_date": "2025-12-31",
+  "rag": {
+   "amber": 10,
+   "green": 6,
+   "red": 8
+  },
+  "regime": {
+   "days_in_regime": 12,
+   "label": "Crisis",
+   "since": "2025-12-24"
+  }
+ },
  "regime_history": {
   "as_of": "2026-01-05",
   "episodes": [
@@ -4728,5 +4779,144 @@
    "rule": "vol_direction",
    "stable": 1
   }
+ },
+ "what_changed": {
+  "current_date": "2026-01-05",
+  "events": [
+   "Fragility band: CRITICAL to ELEVATED",
+   "Regime: Crisis to Stressed",
+   "Entered CRITICAL: S&P Aerospace & Defence <test> (T01)",
+   "Left CRITICAL: Old critical name (OLD1)"
+  ],
+  "previous_date": "2025-12-31",
+  "rows": [
+   {
+    "change": -4.3,
+    "current": 62.5,
+    "dp": 1,
+    "key": "fragility_score",
+    "label": "Fragility system score",
+    "previous": 66.8,
+    "unit": "points"
+   },
+   {
+    "change": null,
+    "current": "ELEVATED",
+    "dp": null,
+    "key": "fragility_band",
+    "label": "Fragility band",
+    "previous": "CRITICAL",
+    "unit": null
+   },
+   {
+    "change": 7.0,
+    "current": 51.9,
+    "dp": 1,
+    "key": "fear_greed_score",
+    "label": "Fear and Greed score",
+    "previous": 44.9,
+    "unit": "points"
+   },
+   {
+    "change": null,
+    "current": "Neutral",
+    "dp": null,
+    "key": "fear_greed_label",
+    "label": "Fear and Greed label",
+    "previous": "Neutral",
+    "unit": null
+   },
+   {
+    "change": -3,
+    "current": 5,
+    "dp": 0,
+    "key": "rag_red",
+    "label": "RAG red",
+    "previous": 8,
+    "unit": "count"
+   },
+   {
+    "change": 0,
+    "current": 10,
+    "dp": 0,
+    "key": "rag_amber",
+    "label": "RAG amber",
+    "previous": 10,
+    "unit": "count"
+   },
+   {
+    "change": 3,
+    "current": 9,
+    "dp": 0,
+    "key": "rag_green",
+    "label": "RAG green",
+    "previous": 6,
+    "unit": "count"
+   },
+   {
+    "change": -2,
+    "current": 2,
+    "dp": 0,
+    "key": "band_critical",
+    "label": "Fragility band CRITICAL (instruments)",
+    "previous": 4,
+    "unit": "count"
+   },
+   {
+    "change": 0,
+    "current": 3,
+    "dp": 0,
+    "key": "band_elevated",
+    "label": "Fragility band ELEVATED (instruments)",
+    "previous": 3,
+    "unit": "count"
+   },
+   {
+    "change": 0,
+    "current": 2,
+    "dp": 0,
+    "key": "band_watch",
+    "label": "Fragility band WATCH (instruments)",
+    "previous": 2,
+    "unit": "count"
+   },
+   {
+    "change": 1,
+    "current": 3,
+    "dp": 0,
+    "key": "band_low",
+    "label": "Fragility band LOW (instruments)",
+    "previous": 2,
+    "unit": "count"
+   },
+   {
+    "change": null,
+    "current": "Stressed",
+    "dp": null,
+    "key": "regime",
+    "label": "Regime",
+    "previous": "Crisis",
+    "unit": null
+   },
+   {
+    "change": null,
+    "current": 7,
+    "dp": null,
+    "key": "regime_days",
+    "label": "Days in regime",
+    "previous": 12,
+    "unit": "sessions"
+   },
+   {
+    "change": null,
+    "current": "MIXED",
+    "dp": null,
+    "key": "market_tone",
+    "label": "Market tone",
+    "previous": "MIXED",
+    "unit": null
+   }
+  ],
+  "rule": "what_changed"
  }
 }

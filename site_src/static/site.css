@@ -385,3 +385,11 @@ code.rawkey { margin-left: 6px; font-size: 11px; color: var(--muted); }
   .grp-ctl { display: none !important; }
   tbody.grows[hidden] { display: table-row-group !important; }
 }
+
+/* ---- 11d: What changed since the previous session ------------------------------------------------ */
+
+.what-changed { margin-top: 24px; }
+.what-changed h2 { font-size: 20px; margin: 0 0 8px; }
+.what-changed .table-wrap { max-width: 640px; }
+.wc-events { margin: 10px 0 0; padding-left: 20px; }
+.wc-events li { margin: 2px 0; }

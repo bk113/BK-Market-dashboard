@@ -28,6 +28,7 @@ import math
 import os
 import re
 import tempfile
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import numpy as np
@@ -90,6 +91,11 @@ def _x100(v):
 def _plain(s: str) -> str:
     """HTML text -> plain text (entities decoded, tags dropped)."""
     return _html.unescape(re.sub(r"<[^>]+>", "", str(s)))
+
+
+def _pages_wording(s: str) -> str:
+    """#11d: site.json wording for the universe exclusions: 'pages', not the legacy page's 'tabs'."""
+    return re.sub(r"\btab\b", "page", re.sub(r"\btabs\b", "pages", s))
 
 
 def _clean(o):
@@ -460,6 +466,17 @@ def build_definitions(bk, df, frag_df, facts) -> dict:
         "window": "full ACWI session history (deep history spliced in front)",
         "inputs": ["ACWI"], "source": "Yahoo Finance (data/deep_history/ACWI.csv spliced in front)",
         "limitations": ["The first episode is measured from ACWI\u2019s first close, not from a full 252-session high."],
+    }
+    d["what_changed"] = {
+        "name": "What changed since the previous session",
+        "formula": ("Current value minus the value in the previously published file for the previous price date; "
+                    "events list state changes only. The comparison is between the two most recent price dates "
+                    "published (a re-run on the same price date keeps the earlier comparison)."),
+        "window": "two most recent published price dates",
+        "inputs": ["fragility system score and band", "fragility band counts", "Fear & Greed score and label",
+                   "RAG counts", "regime label and days in regime", "market tone", "CRITICAL band members"],
+        "source": "previous published site.json",
+        "limitations": ["Not shown when the data are stale or no earlier file exists"],
     }
     for k, txt in fg_defs.items():
         d[f"fg_{_slug(k)}"] = {"name": f"F&G {k}", "formula": txt, "window": "see formula",
@@ -1090,9 +1107,9 @@ def build_meta(bk, df, frag_df, prices_td, facts, now_utc):
     with_px = int(prices_td[cols].ffill(limit=5).iloc[-1].notna().sum()) if cols else 0
     scored = set(frag_df["ticker"]) if frag_df is not None and not frag_df.empty else set()
     excluded = [{"ticker": t, "scope": "display",
-                 "reason": "hidden from all user-facing tabs (DISPLAY_EXCLUSIONS)"}
+                 "reason": "hidden from all pages (DISPLAY_EXCLUSIONS)"}
                 for _s, t, _n, _b in bk.UNIVERSE if t in bk.DISPLAY_EXCLUSIONS]
-    excluded += [{"ticker": t, "scope": "fragility", "reason": _plain(bk._na_reason(t))}
+    excluded += [{"ticker": t, "scope": "fragility", "reason": _pages_wording(_plain(bk._na_reason(t)))}
                  for t in tracked if t not in scored]
     v23 = hasattr(bk, "_V23_OUTPUT_CACHE") and bk._v23_data_dir() in bk._V23_OUTPUT_CACHE
     return {
@@ -1150,12 +1167,154 @@ def build_site_payload(bk, *, df, frag_df, prices_td, regime_data, fg_data, frag
     }
 
 
+# --------------------------------------------------------------------------------------------
+# previous / what_changed (#11d): comparison with the site.json published for the previous price date
+# --------------------------------------------------------------------------------------------
+
+CHANGE_MIN_SCHEMA = (1, 1)
+CHANGE_BANDS = ("CRITICAL", "ELEVATED", "WATCH", "LOW")
+CHANGE_MAX_NAMES = 8
+
+
+def _schema_tuple(v):
+    try:
+        return tuple(int(x) for x in str(v).split("."))
+    except (TypeError, ValueError):
+        return (0,)
+
+
+def read_site_file(path) -> "dict | None":
+    """The site.json on disk before this run overwrites it; None if missing or unreadable."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def summarize_site(site: dict) -> dict:
+    """The compact summary kept as the next run's `previous` (values as published, unrounded)."""
+    fr, ov = site["fragility"], site["overview"]
+    bc = fr["band_counts"]
+    crit = sorted(({"ticker": r["ticker"], "name": r["name"]} for r in fr["rows"] if r.get("band") == "CRITICAL"),
+                  key=lambda x: (x["name"], x["ticker"]))
+    return {
+        "price_as_of_date": site["meta"]["price_as_of_date"],
+        "generated_at": site["meta"]["generated_at"],
+        "fragility": {"score": fr["system"]["score"], "band": fr["system"]["band"],
+                      "band_counts": {b: bc[b] for b in CHANGE_BANDS}},
+        "fear_greed": {"score": ov["fear_greed"]["score"], "label": ov["fear_greed"]["label"]},
+        "rag": {k: ov["rag_counts"][k] for k in ("red", "amber", "green")},
+        "regime": {k: ov["regime"][k] for k in ("label", "days_in_regime", "since")},
+        "market_tone": ov["market_tone"]["label"],
+        "critical": crit,
+    }
+
+
+def build_previous(old: "dict | None", current_date: str) -> "dict | None":
+    """`previous` for this run from the file on disk (A1). Never raises."""
+    try:
+        if not old or _schema_tuple(old["meta"]["schema_version"]) < CHANGE_MIN_SCHEMA:
+            return None
+        p = str(old["meta"]["price_as_of_date"])
+        c = str(current_date)
+        if p < c:
+            return summarize_site(old)
+        if p == c:                                     # a re-run on the same price date: keep the comparison
+            prev = old.get("previous")
+            return prev if isinstance(prev, dict) else None
+        return None
+    except Exception:
+        return None
+
+
+def _q(x, dp):
+    return Decimal(str(x)).quantize(Decimal(1).scaleb(-dp), rounding=ROUND_HALF_UP)
+
+
+def _num_row(key, label, prev, cur, dp, unit):
+    if prev is None or cur is None:
+        return {"key": key, "label": label, "previous": prev, "current": cur, "change": None, "unit": unit, "dp": dp}
+    a, b = _q(prev, dp), _q(cur, dp)
+    conv = int if dp == 0 else float
+    return {"key": key, "label": label, "previous": conv(a), "current": conv(b), "change": conv(b - a),
+            "unit": unit, "dp": dp}
+
+
+def _text_row(key, label, prev, cur, unit=None):
+    return {"key": key, "label": label, "previous": prev, "current": cur, "change": None, "unit": unit, "dp": None}
+
+
+def _names(items):
+    names = [f"{x['name']} ({x['ticker']})" for x in sorted(items, key=lambda x: (x["name"], x["ticker"]))]
+    if len(names) > CHANGE_MAX_NAMES:
+        return ", ".join(names[:CHANGE_MAX_NAMES]) + f" and {len(names) - CHANGE_MAX_NAMES} more"
+    return ", ".join(names)
+
+
+def build_what_changed(previous: "dict | None", current: dict, stale: bool) -> "dict | None":
+    """`what_changed` (A2) from two summaries; None when there is no previous or the data are stale."""
+    if previous is None or stale:
+        return None
+    P, C = previous, current
+    rows = [
+        _num_row("fragility_score", "Fragility system score", P["fragility"]["score"], C["fragility"]["score"], 1, "points"),
+        _text_row("fragility_band", "Fragility band", P["fragility"]["band"], C["fragility"]["band"]),
+        _num_row("fear_greed_score", "Fear and Greed score", P["fear_greed"]["score"], C["fear_greed"]["score"], 1, "points"),
+        _text_row("fear_greed_label", "Fear and Greed label", P["fear_greed"]["label"], C["fear_greed"]["label"]),
+    ]
+    for k in ("red", "amber", "green"):
+        rows.append(_num_row(f"rag_{k}", f"RAG {k}", P["rag"][k], C["rag"][k], 0, "count"))
+    for b in CHANGE_BANDS:
+        rows.append(_num_row(f"band_{b.lower()}", f"Fragility band {b} (instruments)",
+                             P["fragility"]["band_counts"][b], C["fragility"]["band_counts"][b], 0, "count"))
+    rows.append(_text_row("regime", "Regime", P["regime"]["label"], C["regime"]["label"]))
+    rows.append(_text_row("regime_days", "Days in regime", P["regime"]["days_in_regime"],
+                          C["regime"]["days_in_regime"], "sessions"))
+    rows.append(_text_row("market_tone", "Market tone", P["market_tone"], C["market_tone"]))
+    events = []
+    for label, a, b in (("Fragility band", P["fragility"]["band"], C["fragility"]["band"]),
+                        ("Regime", P["regime"]["label"], C["regime"]["label"]),
+                        ("Market tone", P["market_tone"], C["market_tone"]),
+                        ("Fear and Greed label", P["fear_greed"]["label"], C["fear_greed"]["label"])):
+        if a != b:
+            events.append(f"{label}: {a} to {b}")
+    was = {x["ticker"]: x for x in P.get("critical") or []}
+    now = {x["ticker"]: x for x in C.get("critical") or []}
+    entered = [now[t] for t in now if t not in was]
+    left = [was[t] for t in was if t not in now]
+    if entered:
+        events.append(f"Entered CRITICAL: {_names(entered)}")
+    if left:
+        events.append(f"Left CRITICAL: {_names(left)}")
+    return {"previous_date": P["price_as_of_date"], "current_date": C["price_as_of_date"],
+            "rows": rows, "events": events, "rule": "what_changed"}
+
+
+def add_what_changed(payload: dict, old: "dict | None") -> None:
+    """Set payload['previous'] and payload['what_changed'] in place. Never raises (both null on error)."""
+    try:
+        meta = payload["meta"]
+        prev = build_previous(old, meta["price_as_of_date"])
+        stale = str(meta["price_as_of_date"]) < str(meta["last_completed_nyse_session"])
+        payload["previous"] = prev
+        payload["what_changed"] = build_what_changed(prev, summarize_site(payload), stale)
+    except Exception as e:
+        print(f"[Site]   what_changed not built ({type(e).__name__}: {e})")
+        payload["previous"] = None
+        payload["what_changed"] = None
+
+
 def export_site_json(bk, *, out_path: Path = None, **kw) -> bool:
     """Build and atomically write docs/data/site.json. Returns True when written.
-    Any failure is printed and the previous file is kept."""
+    Any failure is printed and the previous file is kept. The file already on disk is read first
+    for `previous` / `what_changed` (#11d)."""
     out_path = Path(out_path) if out_path else REPO_DIR / "docs" / "data" / SITE_JSON_NAME
     try:
+        old = read_site_file(out_path)
         payload = build_site_payload(bk, docs_data=out_path.parent, **kw)
+        add_what_changed(payload, old)
         text = dumps(payload)
         if len(text.encode("utf-8")) > MAX_BYTES:
             print(f"[Site]   WARNING site.json is {len(text.encode('utf-8'))} bytes (limit {MAX_BYTES})")

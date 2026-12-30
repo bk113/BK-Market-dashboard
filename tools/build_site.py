@@ -368,6 +368,34 @@ def definition_view(site, def_id):
             "source": d.get("source", "")}
 
 
+def what_changed_view(site):
+    """#11d: the Overview 'What changed since the previous session' strip; None when site.json has no
+    what_changed (key missing, null, or schema 1.1 without it): nothing is rendered."""
+    wc = site.get("what_changed")
+    if wc is None:
+        return None
+    W = "what_changed"
+    rows = []
+    for i, r in enumerate(req(wc, "rows", W)):
+        at = f"{W}.rows[{i}]"
+        prev, cur, chg, dp = req(r, "previous", at), req(r, "current", at), req(r, "change", at), r.get("dp")
+
+        def show(v):
+            if v is None:
+                return fmt_num(None, 0)
+            if isinstance(v, str):
+                return v
+            return fmt_num(v, dp if dp is not None else 0)
+        rows.append({"key": req(r, "key", at), "label": req(r, "label", at), "previous": show(prev),
+                     "current": show(cur),
+                     "change": fmt_num(chg, dp, signed=True) if (chg is not None and dp is not None) else ""})
+    pd_ = req(wc, "previous_date", W)
+    events = [str(e) for e in req(wc, "events", W)]
+    return {"previous_date": pd_, "current_date": req(wc, "current_date", W), "rows": rows, "events": events,
+            "no_change": f"No state changes since {pd_}." if not events else "",
+            "def_id": req(wc, "rule", W), "def_name": req(site, f"definitions.{req(wc, 'rule', W)}.name")}
+
+
 def overview_context(site):
     ov = req(site, "overview")
     meta = req(site, "meta")
@@ -401,6 +429,7 @@ def overview_context(site):
         "price_date": req(meta, "price_as_of_date", "meta"),
         "n_tracked": fmt_num(req(meta, "universe.tracked", "meta"), 0),
         "strip": strip,
+        "what_changed": what_changed_view(site),
         "definitions": [definition_view(site, d) for d in def_ids],
         "exhibits": [exhibit_rag(site), exhibit_fear_greed(site)],
     }

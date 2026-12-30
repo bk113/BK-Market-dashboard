@@ -69,5 +69,40 @@ class Bands(unittest.TestCase):
         self.assertNotIn("0&ndash;24 = Extreme Fear", page)
 
 
+
+class GateAndColours(unittest.TestCase):
+    """#11d D1 / D2: contrarian gate on the raw score (as the label); colour chains from FG_BAND_EDGES."""
+
+    @staticmethod
+    def _old_gate(score):
+        return round(score) <= 25                              # before #11d
+
+    def test_contrarian_gate_boundary(self):
+        rows = [(x, self._old_gate(x), bk.fg_extreme_fear(x), bk.fg_band_label(x)) for x in (24.6, 25.0, 25.4, 25.6)]
+        self.assertEqual(rows, [(24.6, True, True, "Extreme Fear"), (25.0, True, True, "Extreme Fear"),
+                                (25.4, True, False, "Fear"), (25.6, False, False, "Fear")])
+        for x in [i / 20 for i in range(0, 2001)]:
+            self.assertEqual(bk.fg_extreme_fear(x), bk.fg_band_label(x) == "Extreme Fear", x)
+
+    def test_gate_used_in_page_source(self):
+        src = inspect.getsource(bk.build_web_html)
+        self.assertIn("if fg_extreme_fear(_fg_score_val):", src)
+        self.assertIn('_fg_score_val = fg_data.get("score", 50) if fg_data else 50', src)
+        self.assertNotIn("_fg_score_val <= 25", src)
+
+    def test_colour_chains_identical(self):
+        old_bg = lambda s: "#2d0f0e" if s <= 25 else "#2d1a0e" if s <= 45 else "#2d2106" if s <= 55 else "#0d2318" if s <= 75 else "#052e16"
+        old_cc = lambda s: "#f85149" if s <= 25 else "#ff7b72" if s <= 45 else "#e3b341" if s <= 55 else "#7ee787" if s <= 75 else "#3fb950"
+        bg = ("#2d0f0e", "#2d1a0e", "#2d2106", "#0d2318", "#052e16")
+        cc = ("#f85149", "#ff7b72", "#e3b341", "#7ee787", "#3fb950")
+        grid = [i / 100 for i in range(-100, 10101)] + [25, 45, 55, 75, 25.000001, 74.999999]
+        for x in grid:
+            self.assertEqual(bk.fg_band_pick(x, bg), old_bg(x), x)
+            self.assertEqual(bk.fg_band_pick(x, cc), old_cc(x), x)
+        src = inspect.getsource(bk.build_web_html)
+        self.assertIn('fg_band_pick(fg_score, ("#2d0f0e", "#2d1a0e", "#2d2106", "#0d2318", "#052e16"))', src)
+        self.assertIn('fg_band_pick(cs, ("#f85149", "#ff7b72", "#e3b341", "#7ee787", "#3fb950"))', src)
+        self.assertNotRegex(src, r"(fg_score|cs)\s*<=\s*\d")
+
 if __name__ == "__main__":
     unittest.main()

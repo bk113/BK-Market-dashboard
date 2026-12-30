@@ -107,5 +107,54 @@ class CodeMapListsModules(unittest.TestCase):
             shutil.rmtree(d)
 
 
+
+class SignatureReferences(unittest.TestCase):
+    """#11d D4: `name(a, b=None)` anchors resolve to the def and are checked exactly, also when the text
+    occurs verbatim in the source (the def line); call-like arguments stay code text."""
+
+    def _check(self, body):
+        d = tempfile.mkdtemp()
+        try:
+            path = os.path.join(d, "CODE_MAP.md")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(body)
+            refs = []
+            findings, _checked, _u, warnings = check_code_map.check(path=path, def_refs=refs)
+            return findings, refs, warnings
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def _def_line(self, rel, name):
+        with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+            return next(i for i, l in enumerate(f, 1) if l.startswith(f"def {name}("))
+
+    def test_regex(self):
+        ok = ("folder=None", "panel, bounds=None", "ranking, top_n=7, span_to=10", "a, *args, **kw", "x = 'a b'")
+        bad = ("60, min_periods=20", "fill_method=None).x(", "req, timeout=30, f(x)", "a=[1, 2]")
+        for a in ok:
+            self.assertTrue(check_code_map.SIG_ARGS_RE.fullmatch(a), a)
+        for a in bad:
+            self.assertFalse(check_code_map.SIG_ARGS_RE.fullmatch(a), a)
+
+    def test_verbatim_signature_is_def_checked(self):
+        n = self._def_line("tools/refresh_fred_manual.py", "refresh_credit")
+        body = "## 9. Related modules\n\n### 9.5 tools/refresh_fred_manual.py\n\n- `refresh_credit(folder=None)` (line {})\n"
+        findings, refs, _ = self._check(body.format(n))
+        self.assertEqual(findings, [])
+        self.assertEqual([(r[1], r[2], r[4]) for r in refs], [("refresh_credit(folder=None)", "tools/refresh_fred_manual.py", "def")])
+        findings, _, _ = self._check(body.format(n + 1))          # off by one: stale (was within 40 as code text)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("refresh_credit(folder=None)", findings[0])
+        self.assertIn(f"-> {n}", findings[0])
+
+    def test_call_like_arguments_stay_code_text(self):
+        line = next(i for i, l in enumerate(open(os.path.join(ROOT, "bk_market_dashboard.py"), encoding="utf-8"), 1)
+                    if "rolling(60, min_periods=20)" in l)
+        body = "## 3. Functions\n\n- `rets.rolling(60, min_periods=20)` (line {})\n".format(line + 30)
+        findings, refs, _ = self._check(body)
+        self.assertEqual(findings, [])                             # literal, 40-line tolerance
+        self.assertEqual(refs, [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

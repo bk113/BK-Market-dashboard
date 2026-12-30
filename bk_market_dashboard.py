@@ -2834,6 +2834,21 @@ def fg_band_label(score: float) -> str:
     return FG_BAND_LABELS[-1]
 
 
+def fg_band_pick(score: float, values: tuple):
+    """values[k] for the first FG_BAND_EDGES[k] with score <= edge, else values[-1] (5 values, one per band).
+    The same comparison as fg_band_label(); used for the F&G colour chains of the page."""
+    for edge, value in zip(FG_BAND_EDGES, values):
+        if score <= edge:
+            return value
+    return values[-1]
+
+
+def fg_extreme_fear(score: float) -> bool:
+    """Contrarian gate: the raw composite score in the Extreme Fear band (score <= FG_BAND_EDGES[0]),
+    the same comparison as the label (no rounding)."""
+    return score <= FG_BAND_EDGES[0]
+
+
 def fg_band_text(sep: str = " &nbsp;&middot;&nbsp; ") -> str:
     """Footnote text of the bands, built from FG_BAND_EDGES / FG_BAND_LABELS."""
     e, lab = FG_BAND_EDGES, FG_BAND_LABELS
@@ -3419,94 +3434,6 @@ def compute_fragility_trend(prices: pd.DataFrame, volumes: pd.DataFrame = None) 
     elif USE_V23_FRAGILITY and not _V23_AVAILABLE:
         pass  # already logged once in compute_fragility() above
     return compute_fragility_trend_legacy(prices, volumes)
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-#  AI COMMENTARY ENGINE — Claude API
-# ══════════════════════════════════════════════════════════════════════════════
-
-def generate_ai_commentary(market_data: dict) -> dict:
-    """
-    Generate AI-powered market commentary using Claude API.
-    Falls back to empty strings if API unavailable.
-    """
-    import os, json
-    if DEVELOPMENT_MODE:
-        print("[AI] DEVELOPMENT_MODE — skipping Claude API call")
-        return {}
-
-    api_key = os.environ.get("ANTHROPIC_API_KEY", "")
-
-    if not api_key:
-        print("[AI] No API key found — skipping AI commentary")
-        return {}
-    
-    try:
-        import urllib.request
-        
-        prompt = f"""You are a quantitative research assistant producing a personal, non-commercial daily market observation log. This is a private research tool — not a client-facing document and not financial advice.
-
-Current model outputs as of {market_data.get('date', 'today')}:
-- Market Regime: {market_data.get('regime', 'Unknown')} (for {market_data.get('regime_days', 0)} consecutive trading days)
-- System Fragility Score: {market_data.get('fragility_score', 50)}/100 ({market_data.get('fragility_label', 'STRESSED')})
-- Fear & Greed Index: {market_data.get('fg_score', 50)}/100 ({market_data.get('fg_label', 'Neutral')})
-- World Volatility Percentile: {market_data.get('vol_pct', 50)}{_ordinal_suffix(market_data.get('vol_pct', 50))} percentile of 10-year history
-- World Drawdown: {market_data.get('dd_pct', 0):.1f}% from peak
-- Instruments in RED signal: {market_data.get('n_red', 0)} of {market_data.get('n_total', 60)}
-- Instruments with Rising Vol: {market_data.get('vol_rising', 0)}
-- Top 1M Gainers: {', '.join(market_data.get('top_gainers', []))}
-- Top 1M Losers: {', '.join(market_data.get('top_losers', []))}
-- Backtest (full history, {market_data.get('bt_years', 'N/A')} years): BK Allocation {market_data.get('bt_bk', 'N/A')}, SPY {market_data.get('bt_spy', 'N/A')}, 60/40 {market_data.get('bt_6040', 'N/A')}
-
-Generate a JSON response with exactly these fields:
-{{
-  "narrative": "4-5 sentences describing what the model outputs and cross-asset data show today. Be specific — reference actual instruments and numbers. Use purely observational language: what is elevated, what has declined, what correlations suggest. Do NOT use the words: buy, sell, invest, allocate, position, exposure, recommend, opportunity, should, or must.",
-  "actions": [
-    "Observation 1: what the framework scores show for a specific instrument and why",
-    "Observation 2: what the framework scores show for a specific instrument and why",
-    "Observation 3: what the framework scores show for a specific instrument and why",
-    "Observation 4: what the framework scores show for a specific instrument and why"
-  ],
-  "watchlist": [
-    {{"instrument": "Name", "reason": "Data-driven observation — what the model flags and why it is notable"}},
-    {{"instrument": "Name", "reason": "Data-driven observation — what the model flags and why it is notable"}},
-    {{"instrument": "Name", "reason": "Data-driven observation — what the model flags and why it is notable"}}
-  ],
-  "fg_summary": "One sentence describing what a Fear & Greed score of {market_data.get('fg_score', 50)} indicates about current market sentiment dynamics",
-  "regime_interpretation": "2-3 sentences describing what characterises the current regime, what data points drove the classification, and what a regime shift would look like",
-  "edge_rationale": "2-3 sentences describing why the current framework weights reflect the regime and fragility readings, referencing specific asset classes and model outputs"
-}}
-
-Return ONLY valid JSON. No preamble, no markdown, no explanation."""
-
-        payload = json.dumps({
-            "model": "claude-sonnet-4-20250514",
-            "max_tokens": 1000,
-            "messages": [{"role": "user", "content": prompt}]
-        }).encode()
-        
-        req = urllib.request.Request(
-            "https://api.anthropic.com/v1/messages",
-            data=payload,
-            headers={
-                "Content-Type": "application/json",
-                "x-api-key": api_key,
-                "anthropic-version": "2023-06-01"
-            }
-        )
-        
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            result = json.loads(resp.read())
-            text = result["content"][0]["text"]
-            # Clean any markdown fences
-            text = text.replace("```json", "").replace("```", "").strip()
-            commentary = json.loads(text)
-            print(f"[AI] Commentary generated successfully")
-            return commentary
-            
-    except Exception as e:
-        print(f"[AI] Commentary generation failed: {e}")
-        return {}
 
 
 # ── D-08: News headlines ──────────────────────────────────────────────────────
@@ -5945,7 +5872,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
 
         # Gauge needle SVG
         fg_angle  = int(fg_score / 100 * 180)
-        fg_bg     = "#2d0f0e" if fg_score<=25 else "#2d1a0e" if fg_score<=45 else "#2d2106" if fg_score<=55 else "#0d2318" if fg_score<=75 else "#052e16"
+        fg_bg     = fg_band_pick(fg_score, ("#2d0f0e", "#2d1a0e", "#2d2106", "#0d2318", "#052e16"))
 
         # Component definitions
         _comp_defs = {
@@ -5964,7 +5891,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         for comp_name, comp_data in fg_details.items():
             cs = comp_data.get("score", 50)
             cv = comp_data.get("value", "")
-            cc = "#f85149" if cs<=25 else "#ff7b72" if cs<=45 else "#e3b341" if cs<=55 else "#7ee787" if cs<=75 else "#3fb950"
+            cc = fg_band_pick(cs, ("#f85149", "#ff7b72", "#e3b341", "#7ee787", "#3fb950"))
             defn = _comp_defs.get(comp_name, "")
             comp_bars += (
                 f'<div style="margin-bottom:8px;">'
@@ -6055,11 +5982,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     #    - Separate BK Top Picks section (merged into INCREASE)
     # ══════════════════════════════════════════════════════════════════════════════
 
-    ai = ai_commentary or {}
-    ai_narrative      = ai.get("narrative", "")
-    ai_actions        = ai.get("actions", [])
-    ai_fg_summary     = ai.get("fg_summary", "")
-    ai_regime_interp  = ai.get("regime_interpretation", "")
+    # ai_commentary: kept in the signature for callers; unused since the commentary API call was retired (#11d).
 
     # Signal variables
     reg_now   = regime_data.get("regime","Calm") if regime_data else "Calm"
@@ -6174,9 +6097,10 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
     # ── CONTRARIAN WATCH ─────────────────────────────────────────────────────
     # Gate: F&G ≤ 25 AND 3M return < -10%
     # Mean-reversion candidates during extreme fear — not a timing tool.
-    _fg_score_val = round(fg_data.get("score", 50)) if fg_data else 50
+    # #11d: raw score, the same comparison as the label (was round(score) <= 25: 25.4 was flagged)
+    _fg_score_val = fg_data.get("score", 50) if fg_data else 50
     contrarian_items = []
-    if _fg_score_val <= 25:
+    if fg_extreme_fear(_fg_score_val):
         for _, r in df.iterrows():
             tk = r["ticker"]
             if not is_rankable(tk):
@@ -6485,7 +6409,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         + f'<div class="fc">'
         + f'<div style="font-size:9px;font-weight:700;letter-spacing:2px;color:#e3b341;text-transform:uppercase;margin-bottom:4px;">OBSERVED FLAGS</div>'
         + f'<div style="font-size:8px;color:#8b949e;font-family:monospace;margin-bottom:8px;">F&amp;G &le; 25 AND 3M return &lt; -10%</div>'
-        + (contrarian_html if contrarian_html else f'<div style="font-size:11px;color:#8b949e;padding:6px 0;">{"F&G at " + str(_fg_score) + " — no extreme fear signal" if _fg_score_val > 25 else "No instruments down >10% in 3M"}</div>')
+        + (contrarian_html if contrarian_html else f'<div style="font-size:11px;color:#8b949e;padding:6px 0;">{"F&G at " + str(_fg_score) + " — no extreme fear signal" if not fg_extreme_fear(_fg_score_val) else "No instruments down >10% in 3M"}</div>')
         + f'</div>'
 
         # TOP RISKS card (with pillar bars)
@@ -8134,52 +8058,11 @@ def run_once(send_email_flag: bool = False, pptx_flag: bool = False,
         fg_data     = compute_fear_greed(prices_td)
         print("[HTML]   Computing fragility trend...")
         frag_trend  = compute_fragility_trend(prices, volumes)
-        print("[HTML]   Generating AI commentary...")
-        # Build market data dict for AI
-        _reg        = regime_data.get("regime","Calm") if regime_data else "Calm"
-        _streak     = regime_data.get("days_in_regime",0) if regime_data else 0
-        _drivers    = regime_data.get("drivers",{}) if regime_data else {}
-        _frag_s     = frag_df.attrs.get("system_score",50) if frag_df is not None and not frag_df.empty else 50
-        _frag_l     = frag_df.attrs.get("regime","LOW") if frag_df is not None and not frag_df.empty else "LOW"
-        _fg_s       = round(fg_data.get("score",50)) if fg_data else 50
-        _fg_l       = fg_data.get("label","Neutral") if fg_data else "Neutral"
-        _df_ai_rank = df[df["ticker"].apply(is_rankable)]
-        _gainers    = [f'{r["name"]} {r["ret_1m"]*100:+.1f}%' for _,r in _df_ai_rank.nlargest(3,"ret_1m").iterrows()]
-        _losers     = [f'{r["name"]} {r["ret_1m"]*100:+.1f}%' for _,r in _df_ai_rank.nsmallest(3,"ret_1m").iterrows()]
-        _n_red      = int((df["rag_label"].str.strip()=="RED").sum())
-        _vol_rise   = vol_direction_counts(df)["rising"]   # same rule as the Risk tab
-        market_data_for_ai = {
-            "date":          pd.Timestamp.now(tz=SGT).strftime("%A %d %b %Y"),
-            "regime":        _reg,
-            "regime_days":   _streak,
-            "fragility_score": round(_frag_s,1),
-            "fragility_label": _frag_l,
-            "fg_score":      _fg_s,
-            "fg_label":      _fg_l,
-            "vol_pct":       round(_drivers.get("vol_pct",50),0),
-            "dd_pct":        round(_drivers.get("dd_now",0),1),
-            "n_red":         _n_red,
-            "n_total":       len(df),
-            "vol_rising":    _vol_rise,
-            "top_gainers":   _gainers,
-            "top_losers":    _losers,
-            "bt_years":      "N/A",
-            "bt_bk":         "N/A",
-            "bt_spy":        "N/A",
-            "bt_6040":       "N/A",
-        }
-        ai_commentary = generate_ai_commentary(market_data_for_ai)
         print("[HTML]   Computing backtest...")
         # Trading-session panel + the regime engine's full label history
         # (not the 504-row display timeline), so no backtest date defaults to Calm.
         backtest_data = compute_backtest(
             prices_td, regime_data.get("regime_series") if regime_data else None)
-        # Update AI market data with backtest results
-        if backtest_data:
-            market_data_for_ai["bt_years"] = f'{backtest_data["years"]:.1f}'
-            market_data_for_ai["bt_bk"]   = f'{backtest_data["bk"]["total"]:+.1f}%'
-            market_data_for_ai["bt_spy"]  = f'{backtest_data["spy"]["total"]:+.1f}%'
-            market_data_for_ai["bt_6040"] = f'{backtest_data["p6040"]["total"]:+.1f}%'
         # D-08: Fetch and select today's headlines
         print("[HTML]   Fetching today's headlines...")
         _regime_label = (regime_data.get("regime", "Unknown") if regime_data else "Unknown")
@@ -8187,7 +8070,7 @@ def run_once(send_email_flag: bool = False, pptx_flag: bool = False,
         headlines_data = select_top_headlines(_news_pool, _regime_label)
         print(f"[HTML]   Headlines: {len(headlines_data)} selected from {len(_news_pool)} articles")
         _web_facts  = {}   # values build_web_html() shows, for docs/data/site.json
-        web_html    = build_web_html(df, frag_df, prices, regime_data, fg_data, frag_trend, ai_commentary, backtest_data, headlines_data, facts=_web_facts)
+        web_html    = build_web_html(df, frag_df, prices, regime_data, fg_data, frag_trend, None, backtest_data, headlines_data, facts=_web_facts)
         docs_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs")
         os.makedirs(docs_dir, exist_ok=True)
         html_path = os.path.join(docs_dir, "index.html")

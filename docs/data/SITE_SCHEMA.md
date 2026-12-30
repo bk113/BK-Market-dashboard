@@ -25,6 +25,10 @@ Top-level keys: `meta`, `definitions`, `overview`, `performance`, `risk`,
 Schema 1.1 (Task #12d): `performance.rows[].trend_20d`, `performance.fields.trend_20d`, top-level
 `regime_history`, definitions `trend_20d`, `regime_statistics`, `crisis_episodes`.
 
+Task #11d (schema stays 1.1; both keys optional, the build accepts a file without them): top-level `previous`
+and `what_changed`, definition `what_changed`; `meta.universe.excluded[].reason` says "pages" where the legacy
+text says "tabs".
+
 ---
 
 ## meta
@@ -241,6 +245,39 @@ regime statistics.
 | `episodes[]` | array | chronological (the Regime tab lists newest first): `{start, end ("Ongoing" if open), range (page text), sessions, peak_dd_pct (1 dp)}`; `crisis_episodes` |
 | `pit_status` | string | = `meta.pit_status.regime_history` |
 | `rules` | object | `{stats: "regime_statistics", episodes: "crisis_episodes"}` |
+
+## previous
+
+Summary of the site.json that was already on disk when this run wrote its own (read by
+`export_site_json()` before the write). P = that file's `meta.price_as_of_date`, C = this run's:
+
+- P < C: `previous` = the summary below of that file.
+- P = C (a re-run on the same price date): that file's own `previous`, carried forward unchanged.
+- P > C, file missing or unreadable, `schema_version` older than 1.1, or nothing to carry: `null`.
+  Never raises: on any error `previous` and `what_changed` are `null` and the run continues.
+
+| Field | Type | Unit / definition |
+|---|---|---|
+| `price_as_of_date`, `generated_at` | string | from that file's `meta` |
+| `fragility` | object | `score`, `band` (`fragility.system`), `band_counts` {CRITICAL, ELEVATED, WATCH, LOW} |
+| `fear_greed` | object | `score`, `label` (`overview.fear_greed`) |
+| `rag` | object | `red`, `amber`, `green` (`overview.rag_counts`) |
+| `regime` | object | `label`, `days_in_regime`, `since` (`overview.regime`) |
+| `market_tone` | string | `overview.market_tone.label` |
+| `critical[]` | array | `{ticker, name}` of `fragility.rows` in band CRITICAL, sorted by name |
+
+## what_changed
+
+`null` when `previous` is null or the data are stale (`meta.price_as_of_date` before
+`meta.last_completed_nyse_session`). Otherwise `{previous_date, current_date, rows, events, rule}`; `rule` =
+`what_changed`.
+
+| Field | Type | Unit / definition |
+|---|---|---|
+| `rows[]` | array | fixed order, each `{key, label, previous, current, change, unit, dp}`: `fragility_score` (1 dp, points), `fragility_band` (text), `fear_greed_score` (1 dp, points), `fear_greed_label` (text), `rag_red`, `rag_amber`, `rag_green`, `band_critical`, `band_elevated`, `band_watch`, `band_low` (integers, count), `regime` (text), `regime_days` (`days_in_regime` of each file, sessions; no change number), `market_tone` (text) |
+| `rows[].previous`, `.current` | number / string | numbers rounded to `dp` with Decimal ROUND_HALF_UP |
+| `rows[].change` | number / null | `current - previous` of the rounded values (Decimal, exact at `dp`); `null` on text rows and `regime_days` |
+| `events[]` | array of string | state changes only, in this order: "Fragility band: {prev} to {now}", "Regime: {prev} to {now}", "Market tone: {prev} to {now}", "Fear and Greed label: {prev} to {now}", "Entered CRITICAL: {names}", "Left CRITICAL: {names}"; names = "Name (TICKER)" sorted by name, at most 8 then "and {n} more". Empty list: the page prints "No state changes since {previous_date}." |
 
 ## Point-in-time
 
