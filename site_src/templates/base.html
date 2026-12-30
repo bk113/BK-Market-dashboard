@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>{{ page_title }} | {{ wordmark }}</title>
+<meta name="description" content="{{ description }}">
+{% if social %}
+<link rel="canonical" href="{{ social.url }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ social.site_name }}">
+<meta property="og:title" content="{{ social.title }}">
+<meta property="og:description" content="{{ social.description }}">
+<meta property="og:url" content="{{ social.url }}">
+<meta property="og:image" content="{{ social.image }}">
+<meta property="og:image:width" content="{{ social.image_width }}">
+<meta property="og:image:height" content="{{ social.image_height }}">
+<meta name="twitter:card" content="summary_large_image">
+{% endif %}
 <script>try{var t=localStorage.getItem("bkiq-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 {% if font_mode == "google" %}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;600&amp;family=Source+Serif+4:opsz,wght@8..60,600&amp;display=swap">
@@ -47,10 +60,12 @@
 <p>Data: {{ footer.sources }}.</p>
 <p>Price date {{ footer.price_date }}. Generated {{ footer.generated_sgt }}.</p>
 <p>{{ footer.universe }}.</p>
+{% if footer_disclosure %}
 <details>
 <summary>Disclosures</summary>
 {% include "_disclosure.html" %}
 </details>
+{% endif %}
 </div>
 </footer>
 </body>

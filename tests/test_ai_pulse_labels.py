@@ -198,7 +198,7 @@ class LessonsManualBlock(unittest.TestCase):
         self.assertEqual(inner.count('<div class="lesson">'), 13)
         self.assertEqual(rest[:m.start()].count('<div class="lesson">'), 0)
         self.assertEqual(sec.count("<div"), sec.count("</div>"))
-        self.assertIn('<a href="#watch">', _html())                  # nav link target still present
+        self.assertIn('<a href="#watch" data-manual-nav>', _html())  # nav link target still present (#13 attr)
 
     def test_lessons_expiry_boundary(self):
         if not self.NODE:
@@ -222,6 +222,118 @@ class LessonsManualBlock(unittest.TestCase):
         self.assertIn('<h2>The circular deals <span class="badge badge-static">Manual \u00b7 as of Sep 2026</span></h2>', circ)
         self.assertIn('<div class="manual-block" data-asof="2026-09-30" data-asof-label="Sep 2026" '
                       'data-ref-key="circular">', circ)
+
+
+class ManualPause(unittest.TestCase):
+    """#13 (Part G): when all four manual sections are unavailable, one note replaces them. Runs the page's
+    own applyManualExpiry / renderManualIndicators / applyManualPause in node against a stub DOM built from
+    the real ai.html blocks and docs/data/manual_indicators.json."""
+    NODE = shutil.which("node")
+    HEADING = "Manual sections: being rebuilt for 2027"
+    TEXT = ("Manual indicators, private valuations, circular deals and lessons are paused until they are refreshed "
+            "with dated, primary-source figures, with attention to off-balance-sheet debt, circular financing and "
+            "bond issuance. Each section returns only with an as-of date inside 60 days. The live market data above "
+            "is not affected.")
+    SECTIONS = ["manual-indicators", "privates", "circular", "watch"]
+
+    def _run(self, now_iso, items=None):
+        if not self.NODE:
+            self.skipTest("node not installed")
+        h = _html()
+        core = re.search(r"(const MANUAL_MAX_AGE_DAYS.*?)// \(END manual-expiry\)", h, re.S).group(1)
+        render = re.search(r"(function renderManualIndicators\(.*?\n}\n)", h, re.S).group(1)
+        blocks = re.findall(r'<section id="([\w-]+)">(?:(?!</section>).)*?<div class="manual-block" data-asof="([^"]*)" '
+                            r'data-asof-label="([^"]*)"', h, re.S)
+        self.assertEqual([b[0] for b in blocks], ["privates", "circular", "watch"])
+        if items is None:
+            with open(MANUAL_JSON, encoding="utf-8") as fh:
+                items = json.load(fh)
+        stub = """
+const ids = ['manual-indicators','privates','circular','watch','manual-paused','nav-manual-paused','manualIndicatorsGrid'];
+const els = {}; ids.forEach(id => { els[id] = {id, style: {display: ''}, innerHTML: ''}; });
+els['manual-paused'].style.display = 'none'; els['nav-manual-paused'].style.display = 'none';
+const lines = [];
+const blocks = %s.map(([sec, asof, label]) => ({dataset: {asof, asofLabel: label}, style: {},
+  closest: () => els[sec], parentNode: {insertBefore: p => lines.push([sec, p.textContent])}, nextSibling: null}));
+const navLinks = ['privates','circular','watch'].map(h => ({href: '#' + h, style: {display: ''}}));
+const document = {
+  querySelectorAll: sel => sel === '.manual-block' ? blocks : (sel === '.navbar a[data-manual-nav]' ? navLinks : []),
+  getElementById: id => els[id], createElement: () => ({}),
+};
+""" % json.dumps(blocks)
+        js = stub + core + render + (
+            "\nconst now = new Date('%sT09:00:00Z');\n"
+            "const shown = applyManualExpiry(now);\n"
+            "const ind = renderManualIndicators(%s, now);\n"
+            "const paused = applyManualPause(Object.assign({'manual-indicators': ind}, shown));\n"
+            "console.log(JSON.stringify({paused, shown, ind, lines, grid: els.manualIndicatorsGrid.innerHTML,"
+            " display: Object.fromEntries(ids.map(i => [i, els[i].style.display])),"
+            " nav: navLinks.map(a => a.style.display)}));\n" % (now_iso, json.dumps(items)))
+        out = subprocess.run([self.NODE, "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return json.loads(out.stdout)
+
+    def _assert_paused(self, r):
+        self.assertTrue(r["paused"])
+        self.assertEqual(r["display"]["manual-paused"], "")
+        self.assertEqual(r["display"]["nav-manual-paused"], "")
+        for s in self.SECTIONS:                       # headings and their "Not shown" lines are inside these
+            self.assertEqual(r["display"][s], "none", s)
+        self.assertEqual(r["nav"], ["none", "none", "none"])
+
+    def _assert_as_before(self, r):
+        self.assertFalse(r["paused"])
+        self.assertEqual(r["display"]["manual-paused"], "none")
+        self.assertEqual(r["display"]["nav-manual-paused"], "none")
+        for s in self.SECTIONS:
+            self.assertEqual(r["display"][s], "", s)
+        self.assertEqual(r["nav"], ["", "", ""])
+        # each unavailable section keeps its own line, exactly as before
+        self.assertEqual(r["lines"], [[k, f"Not shown: no data, or as-of {lab} older than 60 days"]
+                                      for k, lab in (("privates", "Sep 2026"), ("circular", "Sep 2026"),
+                                                     ("watch", "Oct 2026")) if not r["shown"][k]])
+        if not r["ind"]:
+            self.assertIn('<p class="not-shown">Not shown: no data, or as-of date older than 60 days', r["grid"])
+
+    def test_all_four_unavailable_one_note(self):
+        for day in ("2026-12-29", "2026-12-30", "2026-12-31", "2027-03-01"):
+            r = self._run(day)
+            self.assertEqual(r["shown"], {"privates": False, "circular": False, "watch": False}, day)
+            self.assertFalse(r["ind"], day)
+            self._assert_paused(r)
+
+    def test_lessons_valid_keeps_old_behaviour(self):
+        r = self._run("2026-11-15")                       # every block shown, indicators not
+        self.assertEqual(r["shown"], {"privates": True, "circular": True, "watch": True})
+        self._assert_as_before(r)
+        r = self._run("2026-12-28")                       # boundary: Lessons 60 days old, still shown
+        self.assertEqual(r["shown"], {"privates": False, "circular": False, "watch": True})
+        self._assert_as_before(r)
+        self.assertEqual(len(r["lines"]), 2)
+
+    def test_one_indicator_available_keeps_old_behaviour(self):
+        items = [{"name": "x", "value": 1.0, "date": "2026-12-20", "unit": "u"}]
+        r = self._run("2026-12-31", items)
+        self.assertTrue(r["ind"])
+        self._assert_as_before(r)
+        self.assertEqual(len(r["lines"]), 3)
+
+    def test_note_markup_and_text(self):
+        h = _html()
+        m = re.search(r'<section id="manual-paused" style="display:none">\s*<h2>(.*?)</h2>\s*'
+                      r'<p class="section-note">(.*?)</p>\s*</section>', h, re.S)
+        self.assertIsNotNone(m)
+        self.assertEqual(m.groups(), (self.HEADING, self.TEXT))
+        self.assertLess(h.index('id="manual-paused"'), h.index('<section id="manual-indicators">'))
+        self.assertIn('<a href="#manual-paused" id="nav-manual-paused" style="display:none">Manual sections</a>', h)
+        for sid in ("privates", "circular", "watch"):
+            self.assertIn(f'<a href="#{sid}" data-manual-nav>', h)
+        self.assertIn("applyManualPause(Object.assign({ 'manual-indicators': indicatorsShown }, manualBlocksShown))", h)
+        # nothing deleted: every manual section and its text is still in the file
+        for sid in self.SECTIONS:
+            self.assertIn(f'<section id="{sid}">', h)
+        self.assertIn("Oracle</td>", h)
+        self.assertEqual(h.count('<div class="lesson">'), 13)
 
 
 class CircularRefs(unittest.TestCase):

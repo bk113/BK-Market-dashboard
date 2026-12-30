@@ -40,3 +40,5 @@
 ## docs/next (new site) is built by CI
 - Do not commit docs/next/* in a PR. The daily workflow builds and commits it from docs/data/site.json.
 - A PR that changes site_src/, tools/build_site.py or tools/next_charts.py (or the site.json contract) is published by BK clicking Run workflow once after the merge; say so in the PR report.
+- Since #13 the site root is also built by CI (`python tools/build_site.py --out docs --in-place --root-prefix ""`) and so is the legacy page (`bk_market_dashboard.py --html` writes docs/legacy/index.html). Do not commit in a PR: docs/index.html (the new Overview after the swap), docs/performance, docs/risk, docs/opportunities, docs/ai-pulse, docs/trust, docs/assets/site.* and tokens.css, docs/legacy/ and docs/next. docs/assets/og-card.png is the one committed file there (made by hand with tools/make_og_card.py).
+- A PR that changes bk_market_dashboard.py legacy output is also published by BK clicking Run workflow once after the merge.

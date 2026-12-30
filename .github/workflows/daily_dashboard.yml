@@ -56,6 +56,11 @@ jobs:
         continue-on-error: true
         run: python tools/build_site.py
 
+      - name: Build site root (docs, in place)
+        timeout-minutes: 5
+        continue-on-error: true
+        run: python tools/build_site.py --out docs --in-place --root-prefix ""
+
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
@@ -66,6 +71,13 @@ jobs:
           git add docs/data/market_pulse.json || true
           git add docs/data/site.json || true
           git add -A docs/next || true
+          git add docs/legacy/index.html || true
+          git add -A docs/performance || true
+          git add -A docs/risk || true
+          git add -A docs/opportunities || true
+          git add -A docs/ai-pulse || true
+          git add -A docs/trust || true
+          git add -A docs/assets || true
           git add data/panel_v22_prices.csv || true
           git add data/panel_v22_returns.csv || true
           git add data/panel_v22_volumes.csv || true
