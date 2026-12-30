@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Trust | BKIQ Markets</title>
+<meta name="description" content="Daily risk notes on 115 instruments across equities, rates, credit, FX, commodities and crypto: fragility, regime and drawdown signals. Personal research, not investment advice.">
+<link rel="canonical" href="https://dashboard.bkiqmarkets.com/trust/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BKIQ Markets">
+<meta property="og:title" content="Trust | BKIQ Markets">
+<meta property="og:description" content="Daily risk notes on 115 instruments across equities, rates, credit, FX, commodities and crypto: fragility, regime and drawdown signals. Personal research, not investment advice.">
+<meta property="og:url" content="https://dashboard.bkiqmarkets.com/trust/">
+<meta property="og:image" content="https://dashboard.bkiqmarkets.com/assets/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>try{var t=localStorage.getItem("bkiq-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;600&amp;family=Source+Serif+4:opsz,wght@8..60,600&amp;display=swap">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="column header-row">
+<a class="wordmark" href="../index.html">BKIQ Markets</a>
+<div class="theme" role="group" aria-label="Colour theme">Theme:
+<button type="button" data-mode="light" aria-pressed="false">Light</button>
+<button type="button" data-mode="dark" aria-pressed="false">Dark</button>
+<button type="button" data-mode="system" aria-pressed="true">System</button>
+</div>
+</div>
+<nav aria-label="Main">
+<ul class="column nav">
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../performance/index.html">Performance</a></li>
+<li><a href="../risk/index.html">Risk</a></li>
+<li><a href="../opportunities/index.html">Opportunities</a></li>
+<li><a href="../ai-pulse/index.html">AI Pulse</a></li>
+<li><a href="index.html" aria-current="page">Trust</a></li>
+</ul>
+</nav>
+</header>
+<main id="main" class="column" tabindex="-1">
+<h1 class="page-title">Trust</h1>
+<nav class="toc" aria-label="On this page">
+<ul>
+<li><a href="#status">Status</a></li>
+<li><a href="#sources">Data sources and freshness</a></li>
+<li><a href="#validation">Validation</a></li>
+<li><a href="#pit">Point-in-time audit</a></li>
+<li><a href="#definitions">Definitions</a></li>
+<li><a href="#limitations">Known limitations</a></li>
+<li><a href="#about">About and contact</a></li></ul>
+</nav>
+
+<section class="block" id="status" aria-labelledby="h-status">
+<h2 class="section-title" id="h-status">Status</h2>
+<div class="disclosure">
+<h3>1. Nature of This Tool</h3>
+<p>These notes are a <strong>personal, non-commercial research project</strong>. They are built and maintained by Bhavesh Kamdar in a personal capacity and shared publicly for discussion among risk professionals. They are not a financial product, not a regulated service, and are not offered commercially to any third party.</p>
+<h3>2. Not Investment Advice</h3>
+<p>Nothing on this site constitutes investment advice, a solicitation to buy or sell any security, or a recommendation of any investment strategy. All content is <strong>observational and descriptive</strong> — it describes what the models output, not what any person should do with their capital.</p>
+<h3>3. Model Outputs Are Not Predictions</h3>
+<p>Framework scores (fragility, regime, fear &amp; greed, composite) are <strong>quantitative model outputs</strong> derived from historical price and volume data. They describe current statistical conditions — they do not predict future prices, returns, or market behaviour. Past model performance is not indicative of future results.</p>
+<h3>4. Data Limitations</h3>
+<p>Price and volume data is sourced from Yahoo Finance via yfinance. Data may contain errors, gaps, stale prices, or corporate-action anomalies (the download step re-fetches a ticker's full history when it detects a corporate-action step). <strong>No warranty is made as to data accuracy or completeness.</strong></p>
+<h3>5. No Commercial Relationship</h3>
+<p>This tool is not affiliated with, endorsed by, or sponsored by any employer or institution. It is developed independently in a personal capacity. <strong>No subscription, payment, or commercial arrangement exists or is offered.</strong></p>
+<h3>6. Your Own Responsibility</h3>
+<p>This site is hosted publicly on GitHub Pages. Anyone who views it does so for their own information and takes sole responsibility for any use they make of the content.</p>
+</div>
+</section>
+
+<section class="block" id="sources" aria-labelledby="h-sources">
+<h2 class="section-title" id="h-sources">Data sources and freshness</h2>
+<ul class="facts" data-key="freshness">
+<li><span class="lbl">Price source:</span> <span data-key="price-source">Yahoo Finance</span></li>
+<li><span class="lbl">Price date:</span> <span data-key="price-date">2026-12-29</span></li>
+<li><span class="lbl">Last completed NYSE session:</span> <span data-key="session">2026-12-29</span></li>
+<li><span class="lbl">Generated:</span> <span data-key="generated">2026-12-30 16:58 SGT</span></li>
+</ul>
+<p class="legend" data-key="stale-rule">When the price date is older than the last completed NYSE session, every page shows a notice with both dates.</p>
+<div class="table-wrap" role="region" aria-labelledby="cap-sources" tabindex="0">
+<table class="perf small" id="sources-table">
+<caption id="cap-sources">Data and provider</caption>
+<thead><tr><th scope="col" class="t">Data</th><th scope="col" class="t">Provider</th></tr></thead>
+<tbody>
+<tr data-key="credit_spreads"><th scope="row">credit spreads</th><td class="t">FRED</td></tr>
+<tr data-key="fragility_levels"><th scope="row">fragility levels</th><td class="t">FRED</td></tr>
+<tr data-key="prices"><th scope="row">prices</th><td class="t">Yahoo Finance</td></tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap" role="region" aria-labelledby="cap-credit" tabindex="0">
+<table class="perf small" id="credit-table">
+<caption id="cap-credit">Credit spread series, last observation</caption>
+<thead><tr><th scope="col" class="t">Series</th><th scope="col" class="t">ID</th><th scope="col" class="t">Last observation</th></tr></thead>
+<tbody>
+<tr data-key="BAMLC0A0CM"><th scope="row">IG OAS</th><td class="t">BAMLC0A0CM</td><td class="t">2026-12-28</td></tr>
+<tr data-key="BAMLH0A2HYB"><th scope="row">Single-B OAS</th><td class="t">BAMLH0A2HYB</td><td class="t">2026-12-28</td></tr>
+<tr data-key="BAMLH0A3HYC"><th scope="row">CCC OAS</th><td class="t">BAMLH0A3HYC</td><td class="t">2026-12-28</td></tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap" role="region" aria-labelledby="cap-engines" tabindex="0">
+<table class="perf small" id="engines-table">
+<caption id="cap-engines">Engine versions</caption>
+<thead><tr><th scope="col" class="t">Engine</th><th scope="col" class="t">Version</th></tr></thead>
+<tbody>
+<tr data-key="fear_greed"><th scope="row">fear_greed</th><td class="t">7 components</td></tr>
+<tr data-key="fragility"><th scope="row">fragility</th><td class="t">v2.3</td></tr>
+<tr data-key="opportunity"><th scope="row">opportunity</th><td class="t">5-factor composite</td></tr>
+<tr data-key="regime"><th scope="row">regime</th><td class="t">state machine + HMM + GMM</td></tr>
+<tr data-key="site_contract"><th scope="row">site_contract</th><td class="t">1.1</td></tr>
+</tbody>
+</table>
+</div>
+<ul class="facts" data-key="universe">
+<li><span class="lbl">Tracked:</span> <span data-key="tracked">115</span></li>
+<li><span class="lbl">With price data:</span> <span data-key="with-price-data">115</span></li>
+<li><span class="lbl">Fragility scored:</span> <span data-key="scored">44</span></li>
+</ul>
+<details class="ref" id="excluded-display">
+<summary>Excluded, scope display (3)</summary>
+<div class="table-wrap" role="region" aria-labelledby="cap-excluded-display" tabindex="0">
+<table class="perf small" id="excluded-display-table">
+<caption id="cap-excluded-display">Excluded tickers, scope display</caption>
+<thead><tr><th scope="col" class="t">Ticker</th><th scope="col" class="t">Reason</th></tr></thead>
+<tbody>
+<tr><th scope="row">^VIX3M</th><td class="t">hidden from all pages (DISPLAY_EXCLUSIONS)</td></tr>
+<tr><th scope="row">GVZ</th><td class="t">hidden from all pages (DISPLAY_EXCLUSIONS)</td></tr>
+<tr><th scope="row">OVX</th><td class="t">hidden from all pages (DISPLAY_EXCLUSIONS)</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="ref" id="excluded-fragility">
+<summary>Excluded, scope fragility (71)</summary>
+<div class="table-wrap" role="region" aria-labelledby="cap-excluded-fragility" tabindex="0">
+<table class="perf small" id="excluded-fragility-table">
+<caption id="cap-excluded-fragility">Excluded tickers, scope fragility</caption>
+<thead><tr><th scope="col" class="t">Ticker</th><th scope="col" class="t">Reason</th></tr></thead>
+<tbody>
+<tr><th scope="row">XLU</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">XLP</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">XLY</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">XLI</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">XLB</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">XLC</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">FLGB</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">GURU</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">ARKK</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">SKYY</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">ICLN</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">GRID</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">SOXX</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">EIDO</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">VNM</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">KSA</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">SMIN</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">AAXJ</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">VPL</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">CNYA</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">ASEA</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">THD</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">EPHE</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">XAR</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">ITA</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">BIL</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">BKLN</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">MUB</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">CWB</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">VCSH</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">PFF</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">HYD</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">BNDW</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">IHY</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">IGIB</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">IGOV</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">^TNX</th><td class="t">N/A — yield/rate instrument, not in v23&#39;s scored universe (see Performance &amp; Risk pages)</td></tr>
+<tr><th scope="row">^IRX</th><td class="t">N/A — yield/rate instrument, not in v23&#39;s scored universe (see Performance &amp; Risk pages)</td></tr>
+<tr><th scope="row">^FVX</th><td class="t">N/A — yield/rate instrument, not in v23&#39;s scored universe (see Performance &amp; Risk pages)</td></tr>
+<tr><th scope="row">^TYX</th><td class="t">N/A — yield/rate instrument, not in v23&#39;s scored universe (see Performance &amp; Risk pages)</td></tr>
+<tr><th scope="row">COPX</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">PPLT</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">URA</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">WEAT</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">LIT</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">VALE</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">CORN</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">SOYB</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">PALL</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">SOL-USD</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">AUDUSD=X</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">EURUSD=X</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">GBPUSD=X</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">DX-Y.NYB</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">CHF=X</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">JPY=X</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">SGD=X</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">CAD=X</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">MXN=X</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">KRW=X</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">BRL=X</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">^VIX</th><td class="t">N/A — computed proxy / fear index (not scored)</td></tr>
+<tr><th scope="row">VXX</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">VIXY</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">IFRA</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">PSP</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">AMLP</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">REET</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">BCI</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">PDBC</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+<tr><th scope="row">KBWY</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+</section>
+
+<section class="block" id="validation" aria-labelledby="h-validation">
+<h2 class="section-title" id="h-validation">Validation</h2>
+<div class="table-wrap" role="region" aria-labelledby="cap-validation" tabindex="0">
+<table class="perf small" id="validation-table">
+<caption id="cap-validation">Fragility validation</caption>
+<thead><tr><th scope="col" class="t">Field</th><th scope="col">Value</th></tr></thead>
+<tbody>
+<tr data-key="T1_composite_ic"><th scope="row">T1 composite IC <code class="rawkey">T1_composite_ic</code></th><td class="n">0.100</td></tr>
+<tr data-key="T1_pass"><th scope="row">T1 pass <code class="rawkey">T1_pass</code></th><td class="n">pass</td></tr>
+<tr data-key="T2_baseline_ic"><th scope="row">T2 baseline IC <code class="rawkey">T2_baseline_ic</code></th><td class="n">0.079</td></tr>
+<tr data-key="T2_gain"><th scope="row">T2 gain <code class="rawkey">T2_gain</code></th><td class="n">+0.021</td></tr>
+<tr data-key="T2_pass"><th scope="row">T2 pass <code class="rawkey">T2_pass</code></th><td class="n">pass</td></tr>
+</tbody>
+</table>
+</div>
+<div class="def" id="validation-rule">
+<h3 id="h-val-fragility_validation">Fragility validation T1 / T2</h3>
+<p class="key"><span class="lbl">Key:</span> <code>fragility_validation</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">T1: Spearman IC of the composite score vs forward drawdown; T2: IC gain of the weighted composite over the equal-weight baseline (run_validation() in the same compute run)</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">fragility_score, adjusted close</span></p><p><span class="lbl">Window:</span> <span data-f="window">full panel</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p>
+</div>
+</section>
+
+<section class="block" id="pit" aria-labelledby="h-pit">
+<h2 class="section-title" id="h-pit">Point-in-time audit</h2>
+<div class="table-wrap" role="region" aria-labelledby="cap-pit" tabindex="0">
+<table class="perf small" id="pit-table">
+<caption id="cap-pit">Point-in-time verdict by series</caption>
+<thead><tr><th scope="col" class="t">Series</th><th scope="col" class="t">Verdict</th></tr></thead>
+<tbody>
+<tr data-key="backtest_regime_labels"><th scope="row"><code>backtest_regime_labels</code></th><td class="t">pass</td></tr>
+<tr data-key="correlation_history"><th scope="row"><code>correlation_history</code></th><td class="t">pass</td></tr>
+<tr data-key="credit_spreads"><th scope="row"><code>credit_spreads</code></th><td class="t">not_audited</td></tr>
+<tr data-key="fragility_trend_2y"><th scope="row"><code>fragility_trend_2y</code></th><td class="t">fail</td></tr>
+<tr data-key="hmm_gmm_labels"><th scope="row"><code>hmm_gmm_labels</code></th><td class="t">pass</td></tr>
+<tr data-key="regime_history"><th scope="row"><code>regime_history</code></th><td class="t">pass</td></tr>
+<tr data-key="robust_z_inputs"><th scope="row"><code>robust_z_inputs</code></th><td class="t">pass</td></tr>
+<tr data-key="winsorization_bounds"><th scope="row"><code>winsorization_bounds</code></th><td class="t">fail</td></tr>
+</tbody>
+</table>
+</div>
+<p class="notes" data-key="pit-note">Series with a fail verdict are not charted on this site.</p>
+<p data-key="pit-audit">tools/PIT_AUDIT.md (tools/pit_audit.py, run 2026-12-29 on the 29 Dec cache)</p>
+</section>
+
+<section class="block" id="definitions" aria-labelledby="h-definitions">
+<h2 class="section-title" id="h-definitions">Definitions</h2>
+<nav class="toc" aria-label="Definitions">
+<ul class="cols">
+<li><a href="#def-vol_change_pp">30D change in vol</a></li>
+<li><a href="#def-corr_pair_change">Change in pair correlation</a></li>
+<li><a href="#def-pillar_corr">Co-movement</a></li>
+<li><a href="#def-crisis_episodes">Crisis episodes</a></li>
+<li><a href="#def-drawdown_1y">DD 1Y high</a></li>
+<li><a href="#def-pillar_dd">Drawdown</a></li>
+<li><a href="#def-fg_breadth">F&amp;G Breadth</a></li>
+<li><a href="#def-fg_junk_bonds">F&amp;G Junk Bonds</a></li>
+<li><a href="#def-fg_momentum">F&amp;G Momentum</a></li>
+<li><a href="#def-fg_safe_haven">F&amp;G Safe Haven</a></li>
+<li><a href="#def-fg_strength">F&amp;G Strength</a></li>
+<li><a href="#def-fg_term_structure">F&amp;G Term Structure</a></li>
+<li><a href="#def-fg_volatility">F&amp;G Volatility</a></li>
+<li><a href="#def-fear_greed">Fear &amp; Greed index</a></li>
+<li><a href="#def-pc1_share">First principal component share</a></li>
+<li><a href="#def-fragility_score">Fragility score</a></li>
+<li><a href="#def-fragility_band">Fragility status (per instrument)</a></li>
+<li><a href="#def-fragility_validation">Fragility validation T1 / T2</a></li>
+<li><a href="#def-regime_gmm">Gaussian Mixture (cross-validation)</a></li>
+<li><a href="#def-perf_best_worst">Group Best / Worst</a></li>
+<li><a href="#def-group_median">Group median</a></li>
+<li><a href="#def-regime_hmm">Hidden Markov Model (conviction)</a></li>
+<li><a href="#def-with_price_data">Instruments with price data</a></li>
+<li><a href="#def-market_tone">Market tone</a></li>
+<li><a href="#def-model_agreement">Model agreement</a></li>
+<li><a href="#def-opp_score">Opportunity score (BK Composite)</a></li>
+<li><a href="#def-credit_oas">Option-adjusted spread (ICE BofA)</a></li>
+<li><a href="#def-corr_noise_rule">Pair change flag</a></li>
+<li><a href="#def-fragility_pillar_contribution">Pillar contribution</a></li>
+<li><a href="#def-rankable">Rankable instrument</a></li>
+<li><a href="#def-regime_labels">Regime (state machine, headline)</a></li>
+<li><a href="#def-regime_statistics">Regime statistics</a></li>
+<li><a href="#def-price_return">Return 1D / 1W / 1M / 3M / YTD</a></li>
+<li><a href="#def-risk_appetite_score">Risk Appetite Score</a></li>
+<li><a href="#def-rf">Risk-free rate (Sharpe)</a></li>
+<li><a href="#def-corr_window">Rolling cross-asset correlation</a></li>
+<li><a href="#def-rag_share_stressed">Share of instruments with an AMBER or RED signal</a></li>
+<li><a href="#def-sharpe_1y">Sharpe</a></li>
+<li><a href="#def-rag_signal">Signal (RAG)</a></li>
+<li><a href="#def-opp_screens">Signal screens</a></li>
+<li><a href="#def-stress_rank">Stress percentile</a></li>
+<li><a href="#def-fragility_system">System fragility</a></li>
+<li><a href="#def-pillar_cvar">Tail risk (CVaR)</a></li>
+<li><a href="#def-pillar_trend">Trend</a></li>
+<li><a href="#def-trend_20d">Trend 20D</a></li>
+<li><a href="#def-vol_1m_ago">Vol 1M Ago</a></li>
+<li><a href="#def-vol21d">Vol 21D</a></li>
+<li><a href="#def-vol_direction">Vol direction</a></li>
+<li><a href="#def-pillar_vol">Volatility</a></li>
+<li><a href="#def-pillar_volz">Volume</a></li>
+<li><a href="#def-what_changed">What changed since the previous session</a></li>
+<li><a href="#def-yield_change_bp">Yield change</a></li>
+</ul>
+</nav>
+<section class="def" id="def-vol_change_pp" aria-labelledby="h-def-vol_change_pp">
+<h3 id="h-def-vol_change_pp">30D change in vol</h3>
+<p class="key"><span class="lbl">Key:</span> <code>vol_change_pp</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">arithmetic difference in pp (Vol 21D - Vol 1M Ago)</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">vol21d, vol_1m_ago</span></p><p><span class="lbl">Window:</span> <span data-f="window">as vol_direction</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">pp</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p>
+</section>
+<section class="def" id="def-corr_pair_change" aria-labelledby="h-def-corr_pair_change">
+<h3 id="h-def-corr_pair_change">Change in pair correlation</h3>
+<p class="key"><span class="lbl">Key:</span> <code>corr_pair_change</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">delta = r_now - r_21; dz = atanh(r_now) - atanh(r_21) (r clipped to +/-0.999999); top 5 increases and decreases by delta</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">corr_window</span></p><p><span class="lbl">Window:</span> <span data-f="window">two 60-return windows 21 sessions apart</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">correlation points</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Returns use adjusted closes, which Yahoo can revise after dividends and splits.</li><li>60 returns give a standard error near 0.13 for a single correlation near zero.</li><li>The two windows share 39 of 60 returns.</li></ul>
+</section>
+<section class="def" id="def-pillar_corr" aria-labelledby="h-def-pillar_corr">
+<h3 id="h-def-pillar_corr">Co-movement</h3>
+<p class="key"><span class="lbl">Key:</span> <code>pillar_corr</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">60-day correlation to PC1 of the system-wide universe (PC1 fit monthly on a trailing 252-day window)</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close, volume</span></p><p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Weight:</span> <span data-f="weight">0.103</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-crisis_episodes" aria-labelledby="h-def-crisis_episodes">
+<h3 id="h-def-crisis_episodes">Crisis episodes</h3>
+<p class="key"><span class="lbl">Key:</span> <code>crisis_episodes</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">Drawdown from the 252-session high: first close below −15% to the first close at or above −10%, both counted; at least 5 sessions (MIN_EPISODE_DAYS = 5). Peak DD = the deepest drawdown in the episode.</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">ACWI</span></p><p><span class="lbl">Window:</span> <span data-f="window">full ACWI session history (deep history spliced in front)</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance (data/deep_history/ACWI.csv spliced in front)</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>The first episode is measured from ACWI’s first close, not from a full 252-session high.</li></ul>
+</section>
+<section class="def" id="def-drawdown_1y" aria-labelledby="h-def-drawdown_1y">
+<h3 id="h-def-drawdown_1y">DD 1Y high</h3>
+<p class="key"><span class="lbl">Key:</span> <code>drawdown_1y</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">last close / highest close of the last 252 sessions - 1 (the current drawdown, not the maximum over a period)</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close</span></p><p><span class="lbl">Window:</span> <span data-f="window">252 sessions</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">pct</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-pillar_dd" aria-labelledby="h-def-pillar_dd">
+<h3 id="h-def-pillar_dd">Drawdown</h3>
+<p class="key"><span class="lbl">Key:</span> <code>pillar_dd</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">drawdown magnitude from rolling 120-day peak</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close, volume</span></p><p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Weight:</span> <span data-f="weight">0.188</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-fg_breadth" aria-labelledby="h-def-fg_breadth">
+<h3 id="h-def-fg_breadth">F&amp;G Breadth</h3>
+<p class="key"><span class="lbl">Key:</span> <code>fg_breadth</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">raw share: % of instruments above their 50-session average</span></p>
+<p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">score 0-100</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-fg_junk_bonds" aria-labelledby="h-def-fg_junk_bonds">
+<h3 id="h-def-fg_junk_bonds">F&amp;G Junk Bonds</h3>
+<p class="key"><span class="lbl">Key:</span> <code>fg_junk_bonds</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">percentile rank: HYG minus IEF 20-session return</span></p>
+<p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">score 0-100</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-fg_momentum" aria-labelledby="h-def-fg_momentum">
+<h3 id="h-def-fg_momentum">F&amp;G Momentum</h3>
+<p class="key"><span class="lbl">Key:</span> <code>fg_momentum</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">percentile rank: SPY vs its 125-session average</span></p>
+<p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">score 0-100</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-fg_safe_haven" aria-labelledby="h-def-fg_safe_haven">
+<h3 id="h-def-fg_safe_haven">F&amp;G Safe Haven</h3>
+<p class="key"><span class="lbl">Key:</span> <code>fg_safe_haven</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">percentile rank (inverted): TLT minus SPY 20-session return</span></p>
+<p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">score 0-100</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-fg_strength" aria-labelledby="h-def-fg_strength">
+<h3 id="h-def-fg_strength">F&amp;G Strength</h3>
+<p class="key"><span class="lbl">Key:</span> <code>fg_strength</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">raw share: % of instruments within 5% of their 252-session high</span></p>
+<p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">score 0-100</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-fg_term_structure" aria-labelledby="h-def-fg_term_structure">
+<h3 id="h-def-fg_term_structure">F&amp;G Term Structure</h3>
+<p class="key"><span class="lbl">Key:</span> <code>fg_term_structure</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">percentile rank (inverted, last 504 sessions): VIX/VIX3M ratio</span></p>
+<p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">score 0-100</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-fg_volatility" aria-labelledby="h-def-fg_volatility">
+<h3 id="h-def-fg_volatility">F&amp;G Volatility</h3>
+<p class="key"><span class="lbl">Key:</span> <code>fg_volatility</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">percentile rank (inverted): ^VIX vs its 50-session average</span></p>
+<p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">score 0-100</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-fear_greed" aria-labelledby="h-def-fear_greed">
+<h3 id="h-def-fear_greed">Fear &amp; Greed index</h3>
+<p class="key"><span class="lbl">Key:</span> <code>fear_greed</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">equal-weighted mean of the available components (0-100)</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">fg_momentum, fg_breadth, fg_safe_haven, fg_volatility, fg_junk_bonds, fg_strength, fg_term_structure</span></p><p><span class="lbl">Window:</span> <span data-f="window">per component</span></p><p class="lbl">Thresholds:</p><ul data-f="thresholds"><li>Extreme Fear: score &lt;= 25</li><li>Fear: 25 &lt; score &lt;= 45</li><li>Neutral: 45 &lt; score &lt;= 55</li><li>Greed: 55 &lt; score &lt;= 75</li><li>Extreme Greed: score &gt; 75</li></ul><p><span class="lbl">Unit:</span> <span data-f="unit">score 0-100</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Volatility, Momentum, Safe Haven, Junk Bonds and Term Structure are percentile ranks of today&#39;s reading in its own history (full history; Term Structure the last 504 sessions); Breadth and Strength are raw shares of instruments.</li><li>Bands as computed by compute_fear_greed() (FG_BAND_EDGES); the index.html footnote states the same rule.</li></ul>
+</section>
+<section class="def" id="def-pc1_share" aria-labelledby="h-def-pc1_share">
+<h3 id="h-def-pc1_share">First principal component share</h3>
+<p class="key"><span class="lbl">Key:</span> <code>pc1_share</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">largest eigenvalue of the correlation matrix / number of names; null if the matrix has a null</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">corr_window</span></p><p><span class="lbl">Window:</span> <span data-f="window">60 sessions (same matrix as corr_window)</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">ratio</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Returns use adjusted closes, which Yahoo can revise after dividends and splits.</li><li>60 returns give a standard error near 0.13 for a single correlation near zero.</li></ul>
+</section>
+<section class="def" id="def-fragility_score" aria-labelledby="h-def-fragility_score">
+<h3 id="h-def-fragility_score">Fragility score</h3>
+<p class="key"><span class="lbl">Key:</span> <code>fragility_score</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">v2.3 engine: six pillars, each a robust z-score (trailing 252-day median and MAD, +/-4 clip), weighted sum, 10-day EWMA, 100 x logistic -&gt; 0..100</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close, volume, FRED levels (system context)</span></p><p><span class="lbl">Window:</span> <span data-f="window">pillar windows 20 to 252 days; robust z 252 days</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">score 0-100</span></p><p><span class="lbl">Weights:</span> <span data-f="weights">corr: 0.103; cvar: 0.264; dd: 0.188; trend: 0.118; vol: 0.278; volz: 0.049</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance; FRED</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Fragility tracks price stress characteristics, not the safety or quality of an instrument. A safe-haven asset can show elevated fragility when its price is declining.</li><li>FX pairs: excluded; FX is used as system-context only (correlation-pillar PC1 fitting), not directly scored.</li><li>Yield tickers (^TNX etc.): excluded; not in the v2.3 engine&#39;s scored universe.</li><li>Returns are winsorized at whole-sample 0.1% / 99.9% per-instrument bounds (data/winsorization_report.csv) before the pillars are computed.</li><li>Framework scores (fragility, regime, fear &amp; greed, composite) are quantitative model outputs derived from historical price and volume data. They describe current statistical conditions; they do not predict future prices, returns, or market behaviour. Past model performance is not indicative of future results.</li></ul>
+</section>
+<section class="def" id="def-fragility_band" aria-labelledby="h-def-fragility_band">
+<h3 id="h-def-fragility_band">Fragility status (per instrument)</h3>
+<p class="key"><span class="lbl">Key:</span> <code>fragility_band</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">score against the class thresholds (critical / elevated / watch); LOW = below watch</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">fragility_score</span></p><p><span class="lbl">Window:</span> <span data-f="window">last session row</span></p><p><span class="lbl">Thresholds by class:</span> <span data-f="thresholds_by_class">CMD: critical 75, elevated 58, watch 40; CRYPTO: critical 80, elevated 65, watch 50; EQ: critical 70, elevated 55, watch 40; FI: critical 55, elevated 38, watch 25; default: critical 70, elevated 55, watch 40</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p>
+</section>
+<section class="def" id="def-fragility_validation" aria-labelledby="h-def-fragility_validation">
+<h3 id="h-def-fragility_validation">Fragility validation T1 / T2</h3>
+<p class="key"><span class="lbl">Key:</span> <code>fragility_validation</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">T1: Spearman IC of the composite score vs forward drawdown; T2: IC gain of the weighted composite over the equal-weight baseline (run_validation() in the same compute run)</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">fragility_score, adjusted close</span></p><p><span class="lbl">Window:</span> <span data-f="window">full panel</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p>
+</section>
+<section class="def" id="def-regime_gmm" aria-labelledby="h-def-regime_gmm">
+<h3 id="h-def-regime_gmm">Gaussian Mixture (cross-validation)</h3>
+<p class="key"><span class="lbl">Key:</span> <code>regime_gmm</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">3-component GMM on [returns, vol, dd]. Walk-forward retrain every 21 days.</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">ACWI</span></p><p><span class="lbl">Window:</span> <span data-f="window">expanding training window, 252-row minimum</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-perf_best_worst" aria-labelledby="h-def-perf_best_worst">
+<h3 id="h-def-perf_best_worst">Group Best / Worst</h3>
+<p class="key"><span class="lbl">Key:</span> <code>perf_best_worst</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">highest and lowest 1M value in the group (RATES: 1M bp change); FX: none (pairs are quoted both ways, so a higher number is not comparable across rows)</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">price_return, yield_change_bp</span></p><p><span class="lbl">Window:</span> <span data-f="window">1M (21 sessions)</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p>
+</section>
+<section class="def" id="def-group_median" aria-labelledby="h-def-group_median">
+<h3 id="h-def-group_median">Group median</h3>
+<p class="key"><span class="lbl">Key:</span> <code>group_median</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">median over the cells shown (N/A and missing excluded); n of N when some are excluded</span></p>
+<p><span class="lbl">Window:</span> <span data-f="window">as the field</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p>
+</section>
+<section class="def" id="def-regime_hmm" aria-labelledby="h-def-regime_hmm">
+<h3 id="h-def-regime_hmm">Hidden Markov Model (conviction)</h3>
+<p class="key"><span class="lbl">Key:</span> <code>regime_hmm</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">3-state Gaussian HMM on [returns, vol, dd]. Walk-forward retrain every 21 days. Probabilities = filtered posterior over the trailing 252 rows (data to today only).</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">ACWI</span></p><p><span class="lbl">Window:</span> <span data-f="window">expanding training window, 504-row minimum</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-with_price_data" aria-labelledby="h-def-with_price_data">
+<h3 id="h-def-with_price_data">Instruments with price data</h3>
+<p class="key"><span class="lbl">Key:</span> <code>with_price_data</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">tracked instruments with a close on one of the last 6 session rows (the 5-row carry-forward bound of compute_metrics)</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close</span></p><p><span class="lbl">Window:</span> <span data-f="window">last 6 sessions</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-market_tone" aria-labelledby="h-def-market_tone">
+<h3 id="h-def-market_tone">Market tone</h3>
+<p class="key"><span class="lbl">Key:</span> <code>market_tone</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">three-way gate over regime score, system fragility and the share of instruments with rising vol</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">regime_label, fragility_score, vol_direction</span></p><p><span class="lbl">Window:</span> <span data-f="window">current session</span></p><p class="lbl">Thresholds:</p><ul data-f="thresholds"><li>RISK-ON: Regime &gt;= Neutral (score &gt;= 4), Fragility &lt; 55, Rising-risk &lt; 40% of instruments: all three must hold</li><li>RISK-OFF: regime score &lt;= 1 (Crisis) or fragility &gt;= 75</li><li>MIXED: otherwise</li></ul><p><span class="lbl">Regime scores:</span> <span data-f="regime_scores">Bear: 2; Bull: 5; Calm: 4; Crisis: 1; Neutral: 4; Stressed: 2; Volatile: 3</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p>
+</section>
+<section class="def" id="def-model_agreement" aria-labelledby="h-def-model_agreement">
+<h3 id="h-def-model_agreement">Model agreement</h3>
+<p class="key"><span class="lbl">Key:</span> <code>model_agreement</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">Consensus: union-of-risk, most severe model call wins. Agreement: count of models on the consensus call.</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">regime_labels, regime_hmm, regime_gmm</span></p><p><span class="lbl">Window:</span> <span data-f="window">current session</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p>
+</section>
+<section class="def" id="def-opp_score" aria-labelledby="h-def-opp_score">
+<h3 id="h-def-opp_score">Opportunity score (BK Composite)</h3>
+<p class="key"><span class="lbl">Key:</span> <code>opp_score</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">0.30 x Mom + 0.25 x Frag Inv + 0.20 x Fit + 0.15 x Signal + 0.10 x Vol, each factor 0-100</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">fragility_score, rag_signal, vol21d, vol_1m_ago, regime_labels</span></p><p><span class="lbl">Window:</span> <span data-f="window">momentum 21 / 63 / 126 rows of the calendar panel</span></p><p><span class="lbl">Factors:</span> <span data-f="factors">frag_inv: 100 minus the fragility score; mom: percentile rank, within the scored names, of the blended return over 21 / 63 / 126 daily rows (weights 0.2 / 0.5 / 0.3); regime_fit: regime-fit matrix: bucket x current regime; signal: RAG signal mapped to score: GREEN=100, AMBER=50, RED=0; vol_trend: 100 if Vol 21D &lt; Vol 1M Ago, else 0 (50 when either is missing)</span></p><p><span class="lbl">Weights:</span> <span data-f="weights">frag_inv: 0.25; mom: 0.3; regime_fit: 0.2; signal: 0.15; vol_trend: 0.1</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Scored universe = the instruments with a Fragility score.</li><li>The rows are on the calendar panel passed in (weekend rows included), so the windows are about 3 / 9 / 18 weeks, not 1M / 3M / 6M.</li><li>Specific instruments named are the highest-scoring instrument in each bucket on the composite metric as of today. They are not recommendations.</li></ul>
+</section>
+<section class="def" id="def-credit_oas" aria-labelledby="h-def-credit_oas">
+<h3 id="h-def-credit_oas">Option-adjusted spread (ICE BofA)</h3>
+<p class="key"><span class="lbl">Key:</span> <code>credit_oas</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">FRED observation (percent) x 100</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">BAMLC0A0CM, BAMLH0A2HYB, BAMLH0A3HYC</span></p><p><span class="lbl">Window:</span> <span data-f="window">daily, last 2 years</span></p><p class="lbl">Thresholds:</p><ul data-f="thresholds"><li>fresh: last observation within 5 weekdays of price_as_of_date</li></ul><p><span class="lbl">Unit:</span> <span data-f="unit">bp</span></p><p><span class="lbl">Source:</span> <span data-f="source">FRED (tools/fragility_migration/fred_manual/&lt;ID&gt;.csv)</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>The three series are read from the stored CSVs; tools/refresh_fred_manual.py (CREDIT_CODES) refreshes them before each daily run, keeping older rows (FRED serves a rolling window).</li></ul>
+</section>
+<section class="def" id="def-corr_noise_rule" aria-labelledby="h-def-corr_noise_rule">
+<h3 id="h-def-corr_noise_rule">Pair change flag</h3>
+<p class="key"><span class="lbl">Key:</span> <code>corr_noise_rule</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">flagged when |dz| &gt; 1.96 * sqrt(2 / (n - 3)), n = the smaller n_obs of the two windows</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">corr_pair_change</span></p><p><span class="lbl">Window:</span> <span data-f="window">two 60-return windows 21 sessions apart</span></p><p class="lbl">Thresholds:</p><ul data-f="thresholds"><li>flagged: |dz| &gt; 1.96 * sqrt(2 / (n - 3))</li></ul><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Returns use adjusted closes, which Yahoo can revise after dividends and splits.</li><li>60 returns give a standard error near 0.13 for a single correlation near zero.</li><li>Conservative: the rule treats the two windows as independent samples, but they overlap by 39 of 60 returns, so the true sampling variance of dz is smaller and fewer pairs are flagged than a test on independent windows would.</li></ul>
+</section>
+<section class="def" id="def-fragility_pillar_contribution" aria-labelledby="h-def-fragility_pillar_contribution">
+<h3 id="h-def-fragility_pillar_contribution">Pillar contribution</h3>
+<p class="key"><span class="lbl">Key:</span> <code>fragility_pillar_contribution</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">Pillar numbers are contribution points = pillar weight x robust z-score x 100; positive = above-average stress</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">fragility_score</span></p><p><span class="lbl">Window:</span> <span data-f="window">last valid value per pillar</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Top Driver = highest contributing pillar</li></ul>
+</section>
+<section class="def" id="def-rankable" aria-labelledby="h-def-rankable">
+<h3 id="h-def-rankable">Rankable instrument</h3>
+<p class="key"><span class="lbl">Key:</span> <code>rankable</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">not in RANKING_EXCLUSIONS (computed vol proxies, yield indices, volatility instruments, FX pairs)</span></p>
+<p><span class="lbl">Window:</span> <span data-f="window">n/a</span></p><p><span class="lbl">Excluded:</span> <span data-f="excluded">GVZ, OVX, ^TNX, ^IRX, ^FVX, ^TYX, ^VIX, ^VIX3M, VIXY, VXX, EURUSD=X, GBPUSD=X, AUDUSD=X, SGD=X, CHF=X, JPY=X, CAD=X, MXN=X, KRW=X, BRL=X, DX-Y.NYB</span></p><p><span class="lbl">Source:</span> <span data-f="source">code constant</span></p>
+</section>
+<section class="def" id="def-regime_labels" aria-labelledby="h-def-regime_labels">
+<h3 id="h-def-regime_labels">Regime (state machine, headline)</h3>
+<p class="key"><span class="lbl">Key:</span> <code>regime_labels</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">Deterministic classifier on ACWI NYSE sessions (20-session vol, drawdown from the 252-session high). Stressed: vol &gt;= 70th pct OR dd &lt;= 30th pct. Crisis: vol &gt;= 90th pct OR dd &lt;= 10th pct. Ex-ante expanding quantiles, shifted t-1.</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">ACWI</span></p><p><span class="lbl">Window:</span> <span data-f="window">expanding (from the first ACWI close, deep history spliced in front), 252-session minimum</span></p><p class="lbl">Thresholds:</p><ul data-f="thresholds"><li>Crisis: vol &gt;= expanding P90 or dd &lt;= expanding P10 (through the previous session)</li><li>Stressed: vol &gt;= expanding P70 or dd &lt;= expanding P30</li><li>Moderate: otherwise (internal key &#39;Calm&#39;, shown as Moderate)</li></ul><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance (data/deep_history/ACWI.csv spliced in front)</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Framework scores (fragility, regime, fear &amp; greed, composite) are quantitative model outputs derived from historical price and volume data. They describe current statistical conditions; they do not predict future prices, returns, or market behaviour. Past model performance is not indicative of future results.</li></ul>
+</section>
+<section class="def" id="def-regime_statistics" aria-labelledby="h-def-regime_statistics">
+<h3 id="h-def-regime_statistics">Regime statistics</h3>
+<p class="key"><span class="lbl">Key:</span> <code>regime_statistics</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">per regime over the labelled history: sessions, percent of sessions (1 dp), spells (runs of consecutive sessions with the same label), mean and median spell length</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">regime_labels</span></p><p><span class="lbl">Window:</span> <span data-f="window">full labelled history (regime_history.first_label_date to last_label_date)</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Lengths in NYSE sessions.</li></ul>
+</section>
+<section class="def" id="def-price_return" aria-labelledby="h-def-price_return">
+<h3 id="h-def-price_return">Return 1D / 1W / 1M / 3M / YTD</h3>
+<p class="key"><span class="lbl">Key:</span> <code>price_return</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">last known close / close n sessions earlier - 1 (1D needs a close on the last session); YTD base = last close on or before 31 Dec of the prior year, at most 7 calendar days before it</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close</span></p><p><span class="lbl">Window:</span> <span data-f="window">1D = 1, 1W = 5, 1M = 21, 3M = 63 NYSE sessions; YTD from the prior year-end close</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">pct</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Change in an index or yield level, not the price return of a traded security (yields in basis points; volatility indices in percent).</li><li>Returns are price return in USD (ETF prices); FX returns reflect USD rate changes</li><li>The 1D column is shown only when the US equity market traded on the last session row (market_open)</li><li>Price and volume data is sourced from Yahoo Finance via yfinance. Data may contain errors, gaps, stale prices, or corporate-action anomalies (the download step re-fetches a ticker&#39;s full history when it detects a corporate-action step).</li></ul>
+</section>
+<section class="def" id="def-risk_appetite_score" aria-labelledby="h-def-risk_appetite_score">
+<h3 id="h-def-risk_appetite_score">Risk Appetite Score</h3>
+<p class="key"><span class="lbl">Key:</span> <code>risk_appetite_score</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">0.35 x regime score/5 x 100 + 0.30 x (100 - system fragility) + 0.20 x F&amp;G (pre-D9 VIXY volatility input) + 0.15 x (100 - vol percentile)</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">regime_labels, fragility_system, fear_greed</span></p><p><span class="lbl">Window:</span> <span data-f="window">current session; vol percentile over the last 252 rows</span></p><p class="lbl">Thresholds:</p><ul data-f="thresholds"><li>Risk-On: RAS &gt;= 75</li><li>Mild Risk-On: 55 &lt;= RAS &lt; 75</li><li>Neutral: 40 &lt;= RAS &lt; 55</li><li>Defensive: 25 &lt;= RAS &lt; 40</li><li>Risk-Off: RAS &lt; 25</li></ul><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Illustrative methodology output: not a portfolio recommendation.</li></ul>
+</section>
+<section class="def" id="def-rf" aria-labelledby="h-def-rf">
+<h3 id="h-def-rf">Risk-free rate (Sharpe)</h3>
+<p class="key"><span class="lbl">Key:</span> <code>rf</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">trailing 252-session mean of the 13-week bill (^IRX), in percent</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">^IRX</span></p><p><span class="lbl">Window:</span> <span data-f="window">252 sessions</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">pct</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>rf 4.5% (fallback: ^IRX unavailable)</li></ul>
+</section>
+<section class="def" id="def-corr_window" aria-labelledby="h-def-corr_window">
+<h3 id="h-def-corr_window">Rolling cross-asset correlation</h3>
+<p class="key"><span class="lbl">Key:</span> <code>corr_window</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">Pearson correlation of simple session returns (pct_change, no fill) on the pairwise-complete returns among the last 60; null when fewer than 50 joint observations</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close of the 20 HEATMAP_ORDER names (NYSE session panel)</span></p><p><span class="lbl">Window:</span> <span data-f="window">60 NYSE sessions ending at the as-of session (now, 21 and 63 sessions earlier)</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">correlation</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Returns use adjusted closes, which Yahoo can revise after dividends and splits.</li><li>60 returns give a standard error near 0.13 for a single correlation near zero.</li></ul>
+</section>
+<section class="def" id="def-rag_share_stressed" aria-labelledby="h-def-rag_share_stressed">
+<h3 id="h-def-rag_share_stressed">Share of instruments with an AMBER or RED signal</h3>
+<p class="key"><span class="lbl">Key:</span> <code>rag_share_stressed</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">(RED + AMBER) / instruments in the class x 100</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">rag_signal</span></p><p><span class="lbl">Window:</span> <span data-f="window">current session</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">pct</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p>
+</section>
+<section class="def" id="def-sharpe_1y" aria-labelledby="h-def-sharpe_1y">
+<h3 id="h-def-sharpe_1y">Sharpe</h3>
+<p class="key"><span class="lbl">Key:</span> <code>sharpe_1y</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">1Y excess return / vol: (mean daily return x 252 - rf) / (daily std x sqrt(252), floored at 0.5%), clipped to [-5, 5]</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close, rf</span></p><p><span class="lbl">Window:</span> <span data-f="window">252 sessions</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">ratio</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>N/A for ^TNX, ^IRX, ^FVX, ^TYX, BIL, SHY (yield levels; T-bill ETFs whose total return is almost entirely distributions)</li></ul>
+</section>
+<section class="def" id="def-rag_signal" aria-labelledby="h-def-rag_signal">
+<h3 id="h-def-rag_signal">Signal (RAG)</h3>
+<p class="key"><span class="lbl">Key:</span> <code>rag_signal</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">drawdown from the 1Y high (drawdown_1y) against the instrument&#39;s own history of that drawdown: RED below its P10, AMBER below its P30, else GREEN</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">drawdown_1y</span></p><p><span class="lbl">Window:</span> <span data-f="window">full cached history (at least 300 observations), 252-session rolling peak</span></p><p class="lbl">Thresholds:</p><ul data-f="thresholds"><li>RED: drawdown_1y &lt; own P10</li><li>AMBER: drawdown_1y &lt; own P30</li><li>GREEN: otherwise</li><li>fallback: history &lt; 300 observations: RED &lt; -15%, AMBER &lt; -7%, else GREEN</li><li>AMBER (missing): missing drawdown -&gt; AMBER, so the RED/AMBER/GREEN counts reconcile with the universe size</li></ul><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>For volatility indices, volatility funds and FX pairs the signal is the self-relative drawdown of that series.</li><li>The P10/P30 percentiles are taken over the whole cached history (later data included)</li></ul>
+</section>
+<section class="def" id="def-opp_screens" aria-labelledby="h-def-opp_screens">
+<h3 id="h-def-opp_screens">Signal screens</h3>
+<p class="key"><span class="lbl">Key:</span> <code>opp_screens</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">REDUCE: fragility &gt;= 70 and regime fit &lt;= 25. INCREASE: regime fit &gt;= 75, fragility &lt;= 55, RAG GREEN, ranked by Opportunity score. CONTRARIAN: F&amp;G &lt;= 25 and 3M return &lt; -10%. TOP RISKS: CRITICAL or ELEVATED fragility. Rankable names only, at most 5 each.</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">opp_score, fragility_score, rag_signal, fear_greed</span></p><p><span class="lbl">Window:</span> <span data-f="window">current session</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p>
+</section>
+<section class="def" id="def-stress_rank" aria-labelledby="h-def-stress_rank">
+<h3 id="h-def-stress_rank">Stress percentile</h3>
+<p class="key"><span class="lbl">Key:</span> <code>stress_rank</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">the higher of two whole-sample percentiles of the instrument&#39;s own history: 20-row annualised vol (higher = more stressed) and drawdown from the 252-row peak (deeper = more stressed)</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close</span></p><p><span class="lbl">Window:</span> <span data-f="window">whole cached history (calendar panel, weekend and holiday rows carried forward)</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>The regime state machine uses ACWI alone, on NYSE sessions; this ranking is not one of its inputs.</li></ul>
+</section>
+<section class="def" id="def-fragility_system" aria-labelledby="h-def-fragility_system">
+<h3 id="h-def-fragility_system">System fragility</h3>
+<p class="key"><span class="lbl">Key:</span> <code>fragility_system</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">median fragility score across the v2.3 native scored names on the last session row</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">fragility_score</span></p><p><span class="lbl">Window:</span> <span data-f="window">last session row</span></p><p class="lbl">Thresholds:</p><ul data-f="thresholds"><li>CRITICAL: score &gt;= 70</li><li>ELEVATED: 55 &lt;= score &lt; 70</li><li>WATCH: 40 &lt;= score &lt; 55</li><li>LOW: score &lt; 40</li></ul><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p>
+</section>
+<section class="def" id="def-pillar_cvar" aria-labelledby="h-def-pillar_cvar">
+<h3 id="h-def-pillar_cvar">Tail risk (CVaR)</h3>
+<p class="key"><span class="lbl">Key:</span> <code>pillar_cvar</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">60-day Conditional Value-at-Risk / expected shortfall: average loss in the worst 5% of days</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close, volume</span></p><p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Weight:</span> <span data-f="weight">0.264</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-pillar_trend" aria-labelledby="h-def-pillar_trend">
+<h3 id="h-def-pillar_trend">Trend</h3>
+<p class="key"><span class="lbl">Key:</span> <code>pillar_trend</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">distance below 200-day moving average</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close, volume</span></p><p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Weight:</span> <span data-f="weight">0.118</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-trend_20d" aria-labelledby="h-def-trend_20d">
+<h3 id="h-def-trend_20d">Trend 20D</h3>
+<p class="key"><span class="lbl">Key:</span> <code>trend_20d</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">(close / first of the last 20 session closes - 1) x 100, one value per session (2 dp)</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close</span></p><p><span class="lbl">Window:</span> <span data-f="window">last 20 NYSE sessions</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">pct</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>each line is drawn on its own vertical scale</li><li>fewer than 20 valid closes in the window: no line</li></ul>
+</section>
+<section class="def" id="def-vol_1m_ago" aria-labelledby="h-def-vol_1m_ago">
+<h3 id="h-def-vol_1m_ago">Vol 1M Ago</h3>
+<p class="key"><span class="lbl">Key:</span> <code>vol_1m_ago</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">the same on the 21 returns ending 21 sessions earlier</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close</span></p><p><span class="lbl">Window:</span> <span data-f="window">21 returns ending 21 sessions before the last session</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">pct</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-vol21d" aria-labelledby="h-def-vol21d">
+<h3 id="h-def-vol21d">Vol 21D</h3>
+<p class="key"><span class="lbl">Key:</span> <code>vol21d</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">standard deviation of the last 21 daily returns x sqrt(252)</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close</span></p><p><span class="lbl">Window:</span> <span data-f="window">21 returns (NYSE sessions)</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">pct</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>volatility indices shown N/A (^VIX, ^VIX3M)</li></ul>
+</section>
+<section class="def" id="def-vol_direction" aria-labelledby="h-def-vol_direction">
+<h3 id="h-def-vol_direction">Vol direction</h3>
+<p class="key"><span class="lbl">Key:</span> <code>vol_direction</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">ratio = Vol 21D / Vol 1M Ago</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">vol21d, vol_1m_ago</span></p><p><span class="lbl">Window:</span> <span data-f="window">21 returns vs the 21 returns before them</span></p><p class="lbl">Thresholds:</p><ul data-f="thresholds"><li>rising: ratio &gt;= 1.10</li><li>stable: 0.90 &lt; ratio &lt; 1.10</li><li>easing: ratio &lt;= 0.90</li><li>n/a: missing or zero base; volatility indices shown N/A</li></ul><p><span class="lbl">Unit:</span> <span data-f="unit">ratio</span></p><p><span class="lbl">Source:</span> <span data-f="source">computed</span></p>
+</section>
+<section class="def" id="def-pillar_vol" aria-labelledby="h-def-pillar_vol">
+<h3 id="h-def-pillar_vol">Volatility</h3>
+<p class="key"><span class="lbl">Key:</span> <code>pillar_vol</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">20-day annualised realised volatility</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close, volume</span></p><p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Weight:</span> <span data-f="weight">0.278</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-pillar_volz" aria-labelledby="h-def-pillar_volz">
+<h3 id="h-def-pillar_volz">Volume</h3>
+<p class="key"><span class="lbl">Key:</span> <code>pillar_volz</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">60-day volume z-score, clipped at zero (abnormally high volume only)</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close, volume</span></p><p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Weight:</span> <span data-f="weight">0.049</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+<section class="def" id="def-what_changed" aria-labelledby="h-def-what_changed">
+<h3 id="h-def-what_changed">What changed since the previous session</h3>
+<p class="key"><span class="lbl">Key:</span> <code>what_changed</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">Current value minus the value in the previously published file for the previous price date; events list state changes only. The comparison is between the two most recent price dates published (a re-run on the same price date keeps the earlier comparison).</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">fragility system score and band, fragility band counts, Fear &amp; Greed score and label, RAG counts, regime label and days in regime, market tone, CRITICAL band members</span></p><p><span class="lbl">Window:</span> <span data-f="window">two most recent published price dates</span></p><p><span class="lbl">Source:</span> <span data-f="source">previous published site.json</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Not shown when the data are stale or no earlier file exists</li></ul>
+</section>
+<section class="def" id="def-yield_change_bp" aria-labelledby="h-def-yield_change_bp">
+<h3 id="h-def-yield_change_bp">Yield change</h3>
+<p class="key"><span class="lbl">Key:</span> <code>yield_change_bp</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">(yield now - yield n sessions earlier) x 100, yields in percent</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">^TNX, ^IRX, ^FVX, ^TYX</span></p><p><span class="lbl">Window:</span> <span data-f="window">same windows as price_return</span></p><p><span class="lbl">Unit:</span> <span data-f="unit">bp</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
+</section>
+</section>
+
+<section class="block" id="limitations" aria-labelledby="h-limitations">
+<h2 class="section-title" id="h-limitations">Known limitations</h2>
+<h3 id="h-lim-corr_pair_change"><a href="#def-corr_pair_change">Change in pair correlation</a></h3>
+<ul data-def="corr_pair_change">
+<li>Returns use adjusted closes, which Yahoo can revise after dividends and splits.</li><li>60 returns give a standard error near 0.13 for a single correlation near zero.</li><li>The two windows share 39 of 60 returns.</li></ul>
+<h3 id="h-lim-crisis_episodes"><a href="#def-crisis_episodes">Crisis episodes</a></h3>
+<ul data-def="crisis_episodes">
+<li>The first episode is measured from ACWI’s first close, not from a full 252-session high.</li></ul>
+<h3 id="h-lim-fear_greed"><a href="#def-fear_greed">Fear &amp; Greed index</a></h3>
+<ul data-def="fear_greed">
+<li>Volatility, Momentum, Safe Haven, Junk Bonds and Term Structure are percentile ranks of today&#39;s reading in its own history (full history; Term Structure the last 504 sessions); Breadth and Strength are raw shares of instruments.</li><li>Bands as computed by compute_fear_greed() (FG_BAND_EDGES); the index.html footnote states the same rule.</li></ul>
+<h3 id="h-lim-pc1_share"><a href="#def-pc1_share">First principal component share</a></h3>
+<ul data-def="pc1_share">
+<li>Returns use adjusted closes, which Yahoo can revise after dividends and splits.</li><li>60 returns give a standard error near 0.13 for a single correlation near zero.</li></ul>
+<h3 id="h-lim-fragility_score"><a href="#def-fragility_score">Fragility score</a></h3>
+<ul data-def="fragility_score">
+<li>Fragility tracks price stress characteristics, not the safety or quality of an instrument. A safe-haven asset can show elevated fragility when its price is declining.</li><li>FX pairs: excluded; FX is used as system-context only (correlation-pillar PC1 fitting), not directly scored.</li><li>Yield tickers (^TNX etc.): excluded; not in the v2.3 engine&#39;s scored universe.</li><li>Returns are winsorized at whole-sample 0.1% / 99.9% per-instrument bounds (data/winsorization_report.csv) before the pillars are computed.</li><li>Framework scores (fragility, regime, fear &amp; greed, composite) are quantitative model outputs derived from historical price and volume data. They describe current statistical conditions; they do not predict future prices, returns, or market behaviour. Past model performance is not indicative of future results.</li></ul>
+<h3 id="h-lim-opp_score"><a href="#def-opp_score">Opportunity score (BK Composite)</a></h3>
+<ul data-def="opp_score">
+<li>Scored universe = the instruments with a Fragility score.</li><li>The rows are on the calendar panel passed in (weekend rows included), so the windows are about 3 / 9 / 18 weeks, not 1M / 3M / 6M.</li><li>Specific instruments named are the highest-scoring instrument in each bucket on the composite metric as of today. They are not recommendations.</li></ul>
+<h3 id="h-lim-credit_oas"><a href="#def-credit_oas">Option-adjusted spread (ICE BofA)</a></h3>
+<ul data-def="credit_oas">
+<li>The three series are read from the stored CSVs; tools/refresh_fred_manual.py (CREDIT_CODES) refreshes them before each daily run, keeping older rows (FRED serves a rolling window).</li></ul>
+<h3 id="h-lim-corr_noise_rule"><a href="#def-corr_noise_rule">Pair change flag</a></h3>
+<ul data-def="corr_noise_rule">
+<li>Returns use adjusted closes, which Yahoo can revise after dividends and splits.</li><li>60 returns give a standard error near 0.13 for a single correlation near zero.</li><li>Conservative: the rule treats the two windows as independent samples, but they overlap by 39 of 60 returns, so the true sampling variance of dz is smaller and fewer pairs are flagged than a test on independent windows would.</li></ul>
+<h3 id="h-lim-fragility_pillar_contribution"><a href="#def-fragility_pillar_contribution">Pillar contribution</a></h3>
+<ul data-def="fragility_pillar_contribution">
+<li>Top Driver = highest contributing pillar</li></ul>
+<h3 id="h-lim-regime_labels"><a href="#def-regime_labels">Regime (state machine, headline)</a></h3>
+<ul data-def="regime_labels">
+<li>Framework scores (fragility, regime, fear &amp; greed, composite) are quantitative model outputs derived from historical price and volume data. They describe current statistical conditions; they do not predict future prices, returns, or market behaviour. Past model performance is not indicative of future results.</li></ul>
+<h3 id="h-lim-regime_statistics"><a href="#def-regime_statistics">Regime statistics</a></h3>
+<ul data-def="regime_statistics">
+<li>Lengths in NYSE sessions.</li></ul>
+<h3 id="h-lim-price_return"><a href="#def-price_return">Return 1D / 1W / 1M / 3M / YTD</a></h3>
+<ul data-def="price_return">
+<li>Change in an index or yield level, not the price return of a traded security (yields in basis points; volatility indices in percent).</li><li>Returns are price return in USD (ETF prices); FX returns reflect USD rate changes</li><li>The 1D column is shown only when the US equity market traded on the last session row (market_open)</li><li>Price and volume data is sourced from Yahoo Finance via yfinance. Data may contain errors, gaps, stale prices, or corporate-action anomalies (the download step re-fetches a ticker&#39;s full history when it detects a corporate-action step).</li></ul>
+<h3 id="h-lim-risk_appetite_score"><a href="#def-risk_appetite_score">Risk Appetite Score</a></h3>
+<ul data-def="risk_appetite_score">
+<li>Illustrative methodology output: not a portfolio recommendation.</li></ul>
+<h3 id="h-lim-rf"><a href="#def-rf">Risk-free rate (Sharpe)</a></h3>
+<ul data-def="rf">
+<li>rf 4.5% (fallback: ^IRX unavailable)</li></ul>
+<h3 id="h-lim-corr_window"><a href="#def-corr_window">Rolling cross-asset correlation</a></h3>
+<ul data-def="corr_window">
+<li>Returns use adjusted closes, which Yahoo can revise after dividends and splits.</li><li>60 returns give a standard error near 0.13 for a single correlation near zero.</li></ul>
+<h3 id="h-lim-sharpe_1y"><a href="#def-sharpe_1y">Sharpe</a></h3>
+<ul data-def="sharpe_1y">
+<li>N/A for ^TNX, ^IRX, ^FVX, ^TYX, BIL, SHY (yield levels; T-bill ETFs whose total return is almost entirely distributions)</li></ul>
+<h3 id="h-lim-rag_signal"><a href="#def-rag_signal">Signal (RAG)</a></h3>
+<ul data-def="rag_signal">
+<li>For volatility indices, volatility funds and FX pairs the signal is the self-relative drawdown of that series.</li><li>The P10/P30 percentiles are taken over the whole cached history (later data included)</li></ul>
+<h3 id="h-lim-stress_rank"><a href="#def-stress_rank">Stress percentile</a></h3>
+<ul data-def="stress_rank">
+<li>The regime state machine uses ACWI alone, on NYSE sessions; this ranking is not one of its inputs.</li></ul>
+<h3 id="h-lim-trend_20d"><a href="#def-trend_20d">Trend 20D</a></h3>
+<ul data-def="trend_20d">
+<li>each line is drawn on its own vertical scale</li><li>fewer than 20 valid closes in the window: no line</li></ul>
+<h3 id="h-lim-vol21d"><a href="#def-vol21d">Vol 21D</a></h3>
+<ul data-def="vol21d">
+<li>volatility indices shown N/A (^VIX, ^VIX3M)</li></ul>
+<h3 id="h-lim-what_changed"><a href="#def-what_changed">What changed since the previous session</a></h3>
+<ul data-def="what_changed">
+<li>Not shown when the data are stale or no earlier file exists</li></ul>
+</section>
+
+<section class="block" id="about" aria-labelledby="h-about">
+<h2 class="section-title" id="h-about">About and contact</h2>
+<div data-key="about-text">
+<p>Bhavesh Kamdar is a senior risk professional with 25 years of experience in global asset management, spent building risk frameworks across equities, fixed income, commodities, and alternatives.</p>
+<p>Holding both the Financial Risk Manager (FRM) designation and the Certificate in Quantitative Finance (CQF), Bhavesh combines deep quantitative expertise with practical investment risk management experience across equities, fixed income, commodities and alternatives.</p>
+<p>The BK Fragility Framework was born from a simple observation: traditional risk models measure volatility after it has arrived. Bhavesh built the framework to measure structural vulnerability as it builds, rather than after losses arrive.</p>
+<p>Investment philosophy: “Risk is not something to be avoided — it is something to be understood, measured and navigated. After 25 years managing risk across global asset management firms, I have seen every market cycle, every crisis and every recovery. The pattern is always the same: fragility builds slowly, then breaks suddenly.”</p>
+</div><p data-key="linkedin"><a href="https://www.linkedin.com/in/bhavesh-kamdar-frm-cqf-8ba4178" rel="noopener noreferrer">LinkedIn</a></p></section>
+</main>
+<footer class="site-footer">
+<div class="column">
+<h2 class="vh">Site notice</h2>
+<p class="notice">Personal research, not investment advice, not for sale.</p>
+<p>Data: FRED (credit spreads, fragility levels); Yahoo Finance (prices).</p>
+<p>Price date 2026-12-29. Generated 2026-12-30 16:58 SGT.</p>
+<p>115 tracked, 44 scored.</p>
+</div>
+</footer>
+</body>
+</html>
