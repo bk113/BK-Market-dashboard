@@ -70,7 +70,7 @@
 <li><span class="lbl">Price source:</span> <span data-key="price-source">Yahoo Finance</span></li>
 <li><span class="lbl">Price date:</span> <span data-key="price-date">2026-12-29</span></li>
 <li><span class="lbl">Last completed NYSE session:</span> <span data-key="session">2026-12-29</span></li>
-<li><span class="lbl">Generated:</span> <span data-key="generated">2026-12-30 10:47 SGT</span></li>
+<li><span class="lbl">Generated:</span> <span data-key="generated">2026-12-30 15:46 SGT</span></li>
 </ul>
 <p class="legend" data-key="stale-rule">When the price date is older than the last completed NYSE session, every page shows a notice with both dates.</p>
 <div class="table-wrap" role="region" aria-labelledby="cap-sources" tabindex="0">
@@ -120,9 +120,9 @@
 <caption id="cap-excluded-display">Excluded tickers, scope display</caption>
 <thead><tr><th scope="col" class="t">Ticker</th><th scope="col" class="t">Reason</th></tr></thead>
 <tbody>
-<tr><th scope="row">^VIX3M</th><td class="t">hidden from all user-facing tabs (DISPLAY_EXCLUSIONS)</td></tr>
-<tr><th scope="row">GVZ</th><td class="t">hidden from all user-facing tabs (DISPLAY_EXCLUSIONS)</td></tr>
-<tr><th scope="row">OVX</th><td class="t">hidden from all user-facing tabs (DISPLAY_EXCLUSIONS)</td></tr>
+<tr><th scope="row">^VIX3M</th><td class="t">hidden from all pages (DISPLAY_EXCLUSIONS)</td></tr>
+<tr><th scope="row">GVZ</th><td class="t">hidden from all pages (DISPLAY_EXCLUSIONS)</td></tr>
+<tr><th scope="row">OVX</th><td class="t">hidden from all pages (DISPLAY_EXCLUSIONS)</td></tr>
 </tbody>
 </table>
 </div>
@@ -170,10 +170,10 @@
 <tr><th scope="row">IHY</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
 <tr><th scope="row">IGIB</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
 <tr><th scope="row">IGOV</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
-<tr><th scope="row">^TNX</th><td class="t">N/A — yield/rate instrument, not in v23&#39;s scored universe (see Performance &amp; Risk tabs)</td></tr>
-<tr><th scope="row">^IRX</th><td class="t">N/A — yield/rate instrument, not in v23&#39;s scored universe (see Performance &amp; Risk tabs)</td></tr>
-<tr><th scope="row">^FVX</th><td class="t">N/A — yield/rate instrument, not in v23&#39;s scored universe (see Performance &amp; Risk tabs)</td></tr>
-<tr><th scope="row">^TYX</th><td class="t">N/A — yield/rate instrument, not in v23&#39;s scored universe (see Performance &amp; Risk tabs)</td></tr>
+<tr><th scope="row">^TNX</th><td class="t">N/A — yield/rate instrument, not in v23&#39;s scored universe (see Performance &amp; Risk pages)</td></tr>
+<tr><th scope="row">^IRX</th><td class="t">N/A — yield/rate instrument, not in v23&#39;s scored universe (see Performance &amp; Risk pages)</td></tr>
+<tr><th scope="row">^FVX</th><td class="t">N/A — yield/rate instrument, not in v23&#39;s scored universe (see Performance &amp; Risk pages)</td></tr>
+<tr><th scope="row">^TYX</th><td class="t">N/A — yield/rate instrument, not in v23&#39;s scored universe (see Performance &amp; Risk pages)</td></tr>
 <tr><th scope="row">COPX</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
 <tr><th scope="row">PPLT</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
 <tr><th scope="row">URA</th><td class="t">N/A — not in v23&#39;s scored universe (EQ / FI / CMD / CRYPTO prefixes only)</td></tr>
@@ -310,6 +310,7 @@
 <li><a href="#def-vol_direction">Vol direction</a></li>
 <li><a href="#def-pillar_vol">Volatility</a></li>
 <li><a href="#def-pillar_volz">Volume</a></li>
+<li><a href="#def-what_changed">What changed since the previous session</a></li>
 <li><a href="#def-yield_change_bp">Yield change</a></li>
 </ul>
 </nav>
@@ -613,6 +614,12 @@
 <p><span class="lbl">Formula:</span> <span data-f="formula">60-day volume z-score, clipped at zero (abnormally high volume only)</span></p>
 <p><span class="lbl">Inputs:</span> <span data-f="inputs">adjusted close, volume</span></p><p><span class="lbl">Window:</span> <span data-f="window">see formula</span></p><p><span class="lbl">Weight:</span> <span data-f="weight">0.049</span></p><p><span class="lbl">Source:</span> <span data-f="source">Yahoo Finance</span></p>
 </section>
+<section class="def" id="def-what_changed" aria-labelledby="h-def-what_changed">
+<h3 id="h-def-what_changed">What changed since the previous session</h3>
+<p class="key"><span class="lbl">Key:</span> <code>what_changed</code></p>
+<p><span class="lbl">Formula:</span> <span data-f="formula">Current value minus the value in the previously published file for the previous price date; events list state changes only. The comparison is between the two most recent price dates published (a re-run on the same price date keeps the earlier comparison).</span></p>
+<p><span class="lbl">Inputs:</span> <span data-f="inputs">fragility system score and band, fragility band counts, Fear &amp; Greed score and label, RAG counts, regime label and days in regime, market tone, CRITICAL band members</span></p><p><span class="lbl">Window:</span> <span data-f="window">two most recent published price dates</span></p><p><span class="lbl">Source:</span> <span data-f="source">previous published site.json</span></p><p class="lbl">Limitations:</p><ul data-f="limitations"><li>Not shown when the data are stale or no earlier file exists</li></ul>
+</section>
 <section class="def" id="def-yield_change_bp" aria-labelledby="h-def-yield_change_bp">
 <h3 id="h-def-yield_change_bp">Yield change</h3>
 <p class="key"><span class="lbl">Key:</span> <code>yield_change_bp</code></p>
@@ -683,6 +690,9 @@
 <h3 id="h-lim-vol21d"><a href="#def-vol21d">Vol 21D</a></h3>
 <ul data-def="vol21d">
 <li>volatility indices shown N/A (^VIX, ^VIX3M)</li></ul>
+<h3 id="h-lim-what_changed"><a href="#def-what_changed">What changed since the previous session</a></h3>
+<ul data-def="what_changed">
+<li>Not shown when the data are stale or no earlier file exists</li></ul>
 </section>
 
 <section class="block" id="about" aria-labelledby="h-about">
@@ -694,7 +704,7 @@
 <h2 class="vh">Site notice</h2>
 <p class="notice">Personal research, not investment advice, not for sale.</p>
 <p>Data: FRED (credit spreads, fragility levels); Yahoo Finance (prices).</p>
-<p>Price date 2026-12-29. Generated 2026-12-30 10:47 SGT.</p>
+<p>Price date 2026-12-29. Generated 2026-12-30 15:46 SGT.</p>
 <p>115 tracked, 44 scored.</p>
 <details>
 <summary>Disclosures</summary>

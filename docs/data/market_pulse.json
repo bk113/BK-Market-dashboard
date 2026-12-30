@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-12-30T02:47:43Z",
+    "generated_at": "2026-12-30T07:46:54Z",
     "price_as_of_date": "2026-12-29",
     "fresh": true,
     "instrument_count": 115,
@@ -989,31 +989,31 @@
       "name": "Bitcoin",
       "ticker": "BTC-USD",
       "asset_class": "CRYPTO",
-      "close": 48270.17,
+      "close": 48033.08,
       "unit": "%",
-      "chg_1d": -1.42,
-      "chg_5d": 7.3,
-      "chg_mtd": -18.92
+      "chg_1d": -1.9,
+      "chg_5d": 6.78,
+      "chg_mtd": -19.32
     },
     {
       "name": "Ethereum",
       "ticker": "ETH-USD",
       "asset_class": "CRYPTO",
-      "close": 1547.88,
+      "close": 1536.23,
       "unit": "%",
-      "chg_1d": -1.59,
-      "chg_5d": 4.19,
-      "chg_mtd": -6.93
+      "chg_1d": -2.33,
+      "chg_5d": 3.4,
+      "chg_mtd": -7.63
     },
     {
       "name": "Solana",
       "ticker": "SOL-USD",
       "asset_class": "CRYPTO",
-      "close": 59.5,
+      "close": 59.28,
       "unit": "%",
-      "chg_1d": -0.85,
-      "chg_5d": 2.57,
-      "chg_mtd": -17.9
+      "chg_1d": -1.22,
+      "chg_5d": 2.19,
+      "chg_mtd": -18.2
     },
     {
       "name": "AUD/USD (USD per AUD)",
@@ -1049,11 +1049,11 @@
       "name": "US Dollar Index (higher = USD stronger)",
       "ticker": "DX-Y.NYB",
       "asset_class": "FX",
-      "close": 106.78,
+      "close": 106.81,
       "unit": "%",
-      "chg_1d": 0.36,
-      "chg_5d": 0.58,
-      "chg_mtd": 2.29
+      "chg_1d": 0.39,
+      "chg_5d": 0.61,
+      "chg_mtd": 2.32
     },
     {
       "name": "USD/CHF (CHF per USD)",
@@ -1271,11 +1271,11 @@
       "name": "US Dollar Index (higher = USD stronger)",
       "ticker": "DX-Y.NYB",
       "asset_class": "FX",
-      "close": 106.78,
+      "close": 106.81,
       "unit": "%",
-      "chg_1d": 0.36,
-      "chg_5d": 0.58,
-      "chg_mtd": 2.29
+      "chg_1d": 0.39,
+      "chg_5d": 0.61,
+      "chg_mtd": 2.32
     },
     {
       "name": "USD/JPY (JPY per USD)",
@@ -1351,15 +1351,35 @@
       "name": "Bitcoin",
       "ticker": "BTC-USD",
       "asset_class": "CRYPTO",
-      "close": 48270.17,
+      "close": 48033.08,
       "unit": "%",
-      "chg_1d": -1.42,
-      "chg_5d": 7.3,
-      "chg_mtd": -18.92
+      "chg_1d": -1.9,
+      "chg_5d": 6.78,
+      "chg_mtd": -19.32
     }
   ],
   "top_movers": {
     "losers": [
+      {
+        "name": "Ethereum",
+        "ticker": "ETH-USD",
+        "asset_class": "CRYPTO",
+        "close": 1536.23,
+        "unit": "%",
+        "chg_1d": -2.33,
+        "chg_5d": 3.4,
+        "chg_mtd": -7.63
+      },
+      {
+        "name": "Bitcoin",
+        "ticker": "BTC-USD",
+        "asset_class": "CRYPTO",
+        "close": 48033.08,
+        "unit": "%",
+        "chg_1d": -1.9,
+        "chg_5d": 6.78,
+        "chg_mtd": -19.32
+      },
       {
         "name": "Semiconductors",
         "ticker": "SOXX",
@@ -1381,16 +1401,6 @@
         "chg_mtd": -4.43
       },
       {
-        "name": "Ethereum",
-        "ticker": "ETH-USD",
-        "asset_class": "CRYPTO",
-        "close": 1547.88,
-        "unit": "%",
-        "chg_1d": -1.59,
-        "chg_5d": 4.19,
-        "chg_mtd": -6.93
-      },
-      {
         "name": "Copper Miners",
         "ticker": "COPX",
         "asset_class": "CMD_EQ",
@@ -1399,16 +1409,6 @@
         "chg_1d": -1.47,
         "chg_5d": -1.77,
         "chg_mtd": -4.21
-      },
-      {
-        "name": "Gold",
-        "ticker": "GLD",
-        "asset_class": "CMD",
-        "close": 324.24,
-        "unit": "%",
-        "chg_1d": -1.45,
-        "chg_5d": -2.13,
-        "chg_mtd": -2.38
       }
     ],
     "gainers": [
