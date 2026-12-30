@@ -320,9 +320,10 @@
 
   <nav class="navbar">
     <a href="#pulse">Equities + credit</a>
-    <a href="#privates">Privates</a>
-    <a href="#circular">Circular deals</a>
-    <a href="#watch">Lessons</a>
+    <a href="#privates" data-manual-nav>Privates</a>
+    <a href="#circular" data-manual-nav>Circular deals</a>
+    <a href="#watch" data-manual-nav>Lessons</a>
+    <a href="#manual-paused" id="nav-manual-paused" style="display:none">Manual sections</a>
   </nav>
 
   <section id="pulse">
@@ -478,6 +479,12 @@
       above are medians, not averages, so one extreme name can't distort
       the headline number. Swipe a table sideways on mobile to see all columns.
     </p>
+  </section>
+
+  <!-- Shown instead of the four manual sections only when all four are unavailable (applyManualPause). -->
+  <section id="manual-paused" style="display:none">
+    <h2>Manual sections: being rebuilt for 2027</h2>
+    <p class="section-note">Manual indicators, private valuations, circular deals and lessons are paused until they are refreshed with dated, primary-source figures, with attention to off-balance-sheet debt, circular financing and bond issuance. Each section returns only with an as-of date inside 60 days. The live market data above is not affected.</p>
   </section>
 
   <section id="manual-indicators">
@@ -1050,9 +1057,13 @@ function manualRefText(original, blockShown, style = '') {
   return style === 'inline' ? `; ${note}` : `(${note})`;
 }
 
+// Returns {section id: shown} for the manual blocks (the section that holds each block).
 function applyManualExpiry(now) {
+  const shown = {};
   document.querySelectorAll('.manual-block').forEach(block => {
     const st = manualAsOfStatus(block.dataset.asof, now, true, block.dataset.asofLabel);
+    const sec = block.closest ? block.closest('section') : null;
+    if (sec && sec.id) shown[sec.id] = st.show;
     if (block.dataset.refKey) {
       document.querySelectorAll(`.manual-ref[data-ref="${block.dataset.refKey}"]`).forEach(span => {
         span.textContent = manualRefText(span.textContent, st.show, span.dataset.refStyle);
@@ -1065,17 +1076,42 @@ function applyManualExpiry(now) {
     p.textContent = st.line;
     block.parentNode.insertBefore(p, block.nextSibling);
   });
+  return shown;
+}
+
+// The four manual sections. When every one is unavailable (state[id] === false, from the decisions
+// above and renderManualIndicators), one note (#manual-paused) replaces them: the four sections (their
+// headings and "Not shown" lines) and their nav links are hidden, nothing is deleted. Otherwise the
+// page is left exactly as the per-section decisions made it.
+const MANUAL_SECTIONS = ['manual-indicators', 'privates', 'circular', 'watch'];
+
+function manualAllUnavailable(state) {
+  return MANUAL_SECTIONS.every(id => state[id] === false);
+}
+
+function applyManualPause(state) {
+  if (!manualAllUnavailable(state)) return false;
+  MANUAL_SECTIONS.forEach(id => {
+    const s = document.getElementById(id);
+    if (s) s.style.display = 'none';
+  });
+  document.querySelectorAll('.navbar a[data-manual-nav]').forEach(a => { a.style.display = 'none'; });
+  const note = document.getElementById('manual-paused');
+  if (note) note.style.display = '';
+  const link = document.getElementById('nav-manual-paused');
+  if (link) link.style.display = '';
+  return true;
 }
 // (END manual-expiry)
 
 // ---------------------------------------------------------------------------
-// Manual indicators
+// Manual indicators (returns true when at least one card is shown)
 // ---------------------------------------------------------------------------
 function renderManualIndicators(items, now = new Date()) {
   const grid = document.getElementById('manualIndicatorsGrid');
   if (!items || items.length === 0) {
     grid.innerHTML = '<div class="empty-state">No manual indicator data found.</div>';
-    return;
+    return false;
   }
   // Cards only for items with a value and an as-of date (`date`) within 60 days.
   const status = items.map(item => manualAsOfStatus(item.date, now, item.value != null));
@@ -1129,22 +1165,25 @@ function renderManualIndicators(items, now = new Date()) {
       ${sourceHtml}
     </div>`;
   }).join('');
+  return shown.length > 0;
 }
 
 async function loadManualIndicators() {
   try {
     const res = await fetch('data/manual_indicators.json', { cache: 'no-store' });
     const items = await res.json();
-    renderManualIndicators(items);
+    return renderManualIndicators(items);
   } catch (e) {
     const grid = document.getElementById('manualIndicatorsGrid');
     if (grid) grid.innerHTML = '<div class="empty-state">Manual indicator data unavailable.</div>';
+    return false;
   }
 }
 
 loadPulse();
-loadManualIndicators();
-applyManualExpiry(new Date());
+const manualBlocksShown = applyManualExpiry(new Date());
+loadManualIndicators().then(indicatorsShown =>
+  applyManualPause(Object.assign({ 'manual-indicators': indicatorsShown }, manualBlocksShown)));
 </script>
 
 </body>

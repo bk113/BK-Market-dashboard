@@ -9,8 +9,9 @@ contributors, Opportunity cards and allocation picks, Top 5 gainers / laggards,
 RAG by asset class). Any mismatch fails. Schema: keys present, no NaN / Infinity,
 every number finite, deterministic key order, size under 1.5 MB.
 
-Paths: SITE_JSON_PATH and INDEX_HTML_PATH (default docs/data/site.json and
-docs/index.html). The parity and schema tests are skipped when site.json is absent
+Paths: SITE_JSON_PATH and INDEX_HTML_PATH (default docs/data/site.json and the legacy page from
+tests/legacy_page.py: docs/legacy/index.html, or docs/index.html while it is still the legacy page).
+The parity and schema tests are skipped when site.json is absent
 (it first appears after a dashboard --html run).
 
 Run: python -m unittest tests.test_site_contract -v
@@ -31,11 +32,14 @@ sys.path.insert(0, str(ROOT))
 import site_contract as sc  # noqa: E402
 
 SITE = Path(os.environ.get("SITE_JSON_PATH", ROOT / "docs" / "data" / "site.json"))
-HTML = Path(os.environ.get("INDEX_HTML_PATH", ROOT / "docs" / "index.html"))
+sys.path.insert(0, str(ROOT / "tests"))
+from legacy_page import LEGACY_SKIP, legacy_page_path  # noqa: E402
+_LEGACY = os.environ.get("INDEX_HTML_PATH") or legacy_page_path()
+HTML = Path(_LEGACY) if _LEGACY else None
 MIN_COMPARISONS = 150
 
-HAVE_FILES = SITE.exists() and HTML.exists()
-SKIP_WHY = "site.json / index.html not present (written by a --html run)"
+HAVE_FILES = SITE.exists() and HTML is not None and HTML.exists()
+SKIP_WHY = "site.json / legacy page not present (written by a --html run); " + LEGACY_SKIP
 
 
 # ── page formatting (as in build_web_html) ───────────────────────────────────

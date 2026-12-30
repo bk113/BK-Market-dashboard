@@ -33,7 +33,9 @@ FIXTURE = os.path.join(ROOT, "tests", "fixtures", "site_min.json")
 # committed file. The live tests need the current contract (schema 1.1 adds trend_20d and
 # regime_history): a site.json written by an older contract (before the next daily run) skips them.
 LIVE_SITE = os.environ.get("NEXT_SITE_JSON") or os.path.join(ROOT, "docs", "data", "site.json")
-LIVE_HTML = os.path.join(ROOT, "docs", "index.html")
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from legacy_page import LEGACY_SKIP, legacy_page_path  # noqa: E402
+LIVE_HTML = legacy_page_path()          # #13: docs/legacy/index.html, or docs/index.html while it is still legacy
 LIVE_MIN_SCHEMA = "1.1"
 
 
@@ -45,7 +47,7 @@ def _live_schema():
         return None
 
 
-HAVE_LIVE = (os.path.exists(LIVE_SITE) and os.path.exists(LIVE_HTML)
+HAVE_LIVE = (os.path.exists(LIVE_SITE) and LIVE_HTML is not None
              and (_live_schema() or "0") >= LIVE_MIN_SCHEMA)
 NOTICE = "personal research, not investment advice, not for sale"
 # compliance wording in _disclosure.html (legacy About text -> new site)
@@ -77,6 +79,8 @@ ABOUT_PARAS = [
     "and navigated. After 25 years managing risk across global asset management firms, I have seen every market "
     "cycle, every crisis and every recovery. The pattern is always the same: fragility builds slowly, then breaks "
     "suddenly.\u201d"]
+# #13: docs/ai.html as of Part G (one note for four unavailable manual sections), LF line endings
+AI_HTML_SHA256 = "421751fafd507f3eba9ba8c0a3f4de8f42bdc81d5e50ad53d6a8ca8be1056400"
 # #14: items 1 and 6 of _disclosure.html, exact markup (every built page carries the disclosure)
 DISCLOSURE_ITEM1 = ("<h3>1. Nature of This Tool</h3>\n<p>These notes are a <strong>personal, non-commercial research "
                     "project</strong>. They are built and maintained by Bhavesh Kamdar in a personal capacity and "
@@ -629,7 +633,7 @@ class Contrast(unittest.TestCase):
         self.assertGreater(self.ratio("#000000", "#ffffff"), 20.9)
 
 
-@unittest.skipUnless(HAVE_LIVE, "docs/data/site.json / docs/index.html not present")
+@unittest.skipUnless(HAVE_LIVE, "docs/data/site.json (schema 1.1) or the legacy page not present: " + LEGACY_SKIP)
 class LegacyParity(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -1141,7 +1145,7 @@ class RiskFixture(unittest.TestCase, RiskOppChecks):
         self.assertEqual(bs.render(s), bs.render(self.site))
 
 
-@unittest.skipUnless(HAVE_LIVE, "docs/data/site.json / docs/index.html not present")
+@unittest.skipUnless(HAVE_LIVE, "docs/data/site.json (schema 1.1) or the legacy page not present: " + LEGACY_SKIP)
 class FragScoreRounding(unittest.TestCase):
     """#14: the 1 dp Fragility score display rounds half up (synthetic, no live files).
     Replaces the EWJ 82.5 / GLD 62.5 pin of 28 Dec data in RiskLive."""
@@ -1527,6 +1531,22 @@ class TrustChecks:
                 self.assertIsNotNone(m, (p, b[:120]))
                 self.assertEqual(html.unescape(m.group(2)), self.site["definitions"][m.group(1)]["name"])
 
+    def test_disclosure_once_per_page(self):
+        # #13 H1: Trust keeps the copy in its Status section and drops the footer copy; every other page
+        # keeps the footer copy (collapsed under "Disclosures").
+        for p in PAGES_ALL:
+            doc = page(self.out, p)
+            self.assertEqual(doc.count('<div class="disclosure">'), 1, p)
+            self.assertEqual(doc.count(DISCLOSURE_ITEM1), 1, p)
+            footer = doc[doc.index('<footer class="site-footer">'):]
+            if p == "trust/index.html":
+                self.assertNotIn('<div class="disclosure">', footer)
+                self.assertNotIn("<summary>Disclosures</summary>", doc)
+                self.assertIn('<div class="disclosure">', section(doc, "status"))
+            else:
+                self.assertIn("<summary>Disclosures</summary>", footer, p)
+                self.assertIn('<div class="disclosure">', footer, p)
+
     def test_no_email_and_c2_sentence(self):
         for p in PAGES_ALL:
             doc = page(self.out, p)
@@ -1630,30 +1650,18 @@ class TrustFixture(unittest.TestCase, TrustChecks):
         css = open(os.path.join(ROOT, "site_src", "static", "site.css"), encoding="utf-8").read()
         self.assertRegex(css, r"\.ai-frame\s*\{[^}]*min-height:\s*\d+px")
 
-    @unittest.skipUnless(shutil.which("git"), "git not available")
     def test_ai_html_unchanged(self):
-        def blob(rev):
-            r = subprocess.run(["git", "show", f"{rev}:docs/ai.html"], cwd=ROOT, capture_output=True)
-            return r.stdout if r.returncode == 0 else None
-        base = blob("origin/main")
-        if base is None:
-            self.skipTest("origin/main not available")
-        # #14 (feat/pre-share) deliberately wrapped the Lessons section in a manual block
-        # (badge, comment, wrapper open/close). Both sides drop exactly that edit, so the
-        # check holds before and after the merge and any other ai.html change still fails.
-        def norm(b):
-            b = b.replace(b"\r\n", b"\n")
-            b = b.replace("<span class=\"badge badge-static\">Manual \u00b7 as of Oct 2026</span></h2>".encode(),
-                          b"<span class=\"badge badge-static\">Narrative</span></h2>")
-            b = b.replace(b'    <!-- Manual block: as-of = data-asof (2026-10-29, label "Oct 2026").\n'
-                          b"         Shown for 60 days after it; expiry is computed at page load (applyManualExpiry). -->\n"
-                          b'    <div class="manual-block" data-asof="2026-10-29" data-asof-label="Oct 2026">\n', b"")
-            return b.replace(b"not the money itself.</p>\n    </div>\n\n    </div>\n  </section>",
-                             b"not the money itself.</p>\n    </div>\n\n  </section>")
-        sha = lambda b: hashlib.sha256(norm(b)).hexdigest()  # noqa: E731
-        self.assertEqual(sha(blob("HEAD")), sha(base))
+        # #13: was "equal to origin/main" (with the #14 Lessons edit normalised out). #13 Part G changes
+        # ai.html on purpose, so the check now pins the expected file: SHA-256 of docs/ai.html with LF line
+        # endings, in the working tree and (when git is available) at HEAD. Any other ai.html change fails
+        # here until this pin is updated on purpose.
+        sha = lambda b: hashlib.sha256(b.replace(b"\r\n", b"\n")).hexdigest()  # noqa: E731
         with open(os.path.join(ROOT, "docs", "ai.html"), "rb") as f:
-            self.assertEqual(sha(f.read()), sha(base))
+            self.assertEqual(sha(f.read()), AI_HTML_SHA256)
+        if shutil.which("git"):
+            r = subprocess.run(["git", "show", "HEAD:docs/ai.html"], cwd=ROOT, capture_output=True)
+            if r.returncode == 0:
+                self.assertEqual(sha(r.stdout), AI_HTML_SHA256)
 
     def test_pit_fail_chart_refused(self):
         s = copy.deepcopy(self.site)

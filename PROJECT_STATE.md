@@ -71,7 +71,19 @@ Last updated: 2026-12-30
   docs/next; after such a PR merges, BK clicks Run workflow once to publish it.
 
 ## Open
-- Branch `feat/pre-share` (Task #14; pushed, no PR; from origin/main 208136c). AI Pulse Lessons section is a manual
+- Branch `feat/site-root` (Task #13; pushed, no PR; from origin/main 7e45cb6). The new site goes to the docs root:
+  `tools/build_site.py --out docs --in-place --root-prefix ""` (new daily-workflow step after the docs/next build)
+  writes only the six pages and docs/assets/site.css, site.js, tokens.css; the legacy page moves to
+  docs/legacy/index.html (ai.html links one level up, noindex, notice "This is the previous version of the site.
+  Open the current version."). Root pages carry canonical / Open Graph tags and the committed social card
+  docs/assets/og-card.png; every page has a description meta with the tracked count. AI Pulse: one note "Manual
+  sections: being rebuilt for 2027" replaces the four manual sections when all four are unavailable (from 29 Dec
+  2026 with the current data). Trust shows the disclosure once. Tests find the legacy page through
+  tests/legacy_page.py, so they pass before and after the first run. After the merge BK clicks Run workflow once:
+  that run replaces the root page with the new site and creates /legacy/. Rollback: revert the merge commit on main
+  and click Run workflow once (docs/index.html is the legacy page again at the next run; the CI-built root folders
+  and docs/legacy/ stay on disk until removed by hand).
+- Merged as PR #42 (f969e5c): branch `feat/pre-share` (Task #14; from origin/main 208136c). AI Pulse Lessons section is a manual
   block (as-of 2026-10-29, "Oct 2026", same 60-day rule, existing `applyManualExpiry`): hidden from 29 Dec 2026,
   one line "Not shown: no data, or as-of Oct 2026 older than 60 days"; text kept in ai.html. Trust About shows four
   paragraphs (about.json); disclosure items 1 and 6 reworded (BK approved, items 2-5 unchanged). RiskLive EWJ/GLD

@@ -5,7 +5,7 @@ BK Market Dashboard — Consolidated
 Last updated: 2026-09-20
 
 Outputs:
-  docs/index.html   3-tab web page (GitHub Pages — auto-updated daily)
+  docs/legacy/index.html   previous web page (GitHub Pages /legacy/ — auto-updated daily)
   PNG + PDF         visual report
   PPTX              PowerPoint deck
   Email             HTML brief via Gmail
@@ -6781,7 +6781,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         f'<div class="fc" style="margin-bottom:14px;">'
         f'<div class="lbl" style="margin-bottom:8px;">RELATED</div>'
         f'<div style="font-size:12px;color:#8b949e;line-height:1.7;">'
-        f'<a href="ai.html" style="color:#58a6ff;text-decoration:none;font-weight:700;">AI Pulse &rarr;</a>'
+        f'<a href="../ai.html" style="color:#58a6ff;text-decoration:none;font-weight:700;">AI Pulse &rarr;</a>'
         f'<br>Daily-refreshed AI-markets equity/credit basket, plus manually curated private-company '
         f'valuations and circular-deal tracking.'
         f'</div></div>'
@@ -6953,6 +6953,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         "<!DOCTYPE html><html lang='en'><head>"
         "<meta charset='UTF-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        "<meta name='robots' content='noindex'>"
         "<!-- auto-refresh disabled for institutional use -->"
         "<title>BK Market Dashboard</title>"
         + (f"<script async src='https://www.googletagmanager.com/gtag/js?id={GA}'></script>"
@@ -6960,6 +6961,9 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
            f"gtag('js',new Date());gtag('config','{GA}');</script>" if GA else "<!-- GA not configured -->")
         + f"<style>{css}</style>"
         + "</head><body><div class='wrap'>"
+        + "<p data-key='legacy-notice' style='margin:0 0 10px;font-size:12px;color:#8b949e;'>"
+          "This is the previous version of the site. "
+          "<a href='../' style='color:#58a6ff;'>Open the current version</a>.</p>"
         + "<div class='hdr'><div>"
         + "<div class='logo'>BKIQ <span>MARKETS</span></div>"
         + f"<div class='sub'>{N_INSTRUMENTS}-INSTRUMENT UNIVERSE &nbsp;&#183;&nbsp; Daily snapshot</div>"
@@ -6978,7 +6982,7 @@ def build_web_html(df: pd.DataFrame, frag_df: pd.DataFrame = None, prices: pd.Da
         "<button class='tb' onclick=\"sw('edge',this)\">Edge</button>"
         "<button class='tb' onclick=\"sw('about',this)\">About</button>"
         "<button class='tb' onclick=\"sw('future',this)\">Research</button>"
-        "<a class='tb' href='ai.html' style='text-decoration:none;display:inline-flex;align-items:center;'>AI Pulse &rarr;</a>"
+        "<a class='tb' href='../ai.html' style='text-decoration:none;display:inline-flex;align-items:center;'>AI Pulse &rarr;</a>"
         "</div>"
         + _health_strip
         + f"<div id='t-intel' class='tab on'>{summary_tab}</div>"
@@ -8073,7 +8077,8 @@ def run_once(send_email_flag: bool = False, pptx_flag: bool = False,
         web_html    = build_web_html(df, frag_df, prices, regime_data, fg_data, frag_trend, None, backtest_data, headlines_data, facts=_web_facts)
         docs_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs")
         os.makedirs(docs_dir, exist_ok=True)
-        html_path = os.path.join(docs_dir, "index.html")
+        os.makedirs(os.path.join(docs_dir, "legacy"), exist_ok=True)
+        html_path = os.path.join(docs_dir, "legacy", "index.html")
         with open(html_path, "w", encoding="utf-8") as fh:
             fh.write(web_html)
         # Always write CNAME to preserve custom domain
@@ -8152,7 +8157,7 @@ examples:
     parser.add_argument("--pptx",     action="store_true",
                         help="Generate PowerPoint deck (5 slides per asset class)")
     parser.add_argument("--html",     action="store_true",
-                        help="Generate docs/index.html for GitHub Pages")
+                        help="Generate docs/legacy/index.html for GitHub Pages")
     parser.add_argument("--lookback",  type=int, default=2520, metavar="DAYS",
                         help="Price history lookback in days (default: 2520 = 10yr, use 504 for 2yr)")
     parser.add_argument("--schedule", action="store_true",
